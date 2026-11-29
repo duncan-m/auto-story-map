@@ -572,7 +572,7 @@ The workflows pass [zizmor](https://docs.zizmor.sh)'s strictest audit (ESM-193).
 
 `test/workflows.test.mjs` checks all four, so CI catches a workflow that drops one.
 
-`security-scans.yml` runs two scans on every PR, on pushes to `main` and weekly (ESM-194). Each fails on any finding:
+`security-scans.yml` runs two scans on every PR, on pushes to `main` and weekly (ESM-194). Each fails on a finding, and both jobs, `zizmor audits the workflows` and `Trivy scans the repository`, are required checks in the "Protect main" ruleset. Renaming either job means updating the ruleset in the same change:
 
 - **zizmor** runs its `auditor` audit on the workflows and `.github/dependabot.yml`, with annotations on the PR diff. To check a change before you push, run `zizmor --persona=auditor .` from the repository root, as CI does. The audits that look up actions on GitHub need `GH_TOKEN`, such as `GH_TOKEN=$(gh auth token)`.
 - **Trivy** scans the repository for vulnerable dependencies, secrets and misconfigurations. It skips vulnerabilities that have no fixed version yet. To run the same scan locally, use `trivy fs --scanners vuln,secret,misconfig --include-dev-deps --ignore-unfixed .`.
