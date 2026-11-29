@@ -11,13 +11,18 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  # Cancel a pull request's superseded run. Each commit on main gets its own group, so every one is checked.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   analyze:
     name: Analyze JavaScript and TypeScript
     runs-on: ubuntu-latest
     permissions:
-      actions: read
-      contents: read
+      actions: read # read workflow run details for the analysis
+      contents: read # check out the code to analyse
       security-events: write # upload CodeQL results
 
     steps:

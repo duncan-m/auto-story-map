@@ -561,6 +561,15 @@ Tests that check code runs in linear time, such as ESM-175's, time it with `asse
 
 Actions are pinned to commit SHAs with the version in a comment. `templates/story-map-ci.yml` uses the same pins; update both together.
 
+The workflows pass [zizmor](https://docs.zizmor.sh)'s strictest audit (ESM-193). Keep them that way when you change one:
+
+- Give each workflow a `concurrency` group. Pull request runs cancel the run they replace. `ci.yml` and `codeql.yml` group each commit on `main` on its own, so every commit is still checked.
+- Comment each permission a job is granted with what it is for.
+- Give each job a `name`.
+- Never restore a dependency cache in `release.yml`. See [Releasing](#releasing).
+
+`test/workflows.test.mjs` checks the first four, so CI catches a workflow that drops one. Run `zizmor --persona=auditor .github/workflows` before you push a workflow change, and fix what it reports. It needs `GH_TOKEN` for the audits that look up actions on GitHub, such as `GH_TOKEN=$(gh auth token)`.
+
 ## Releasing
 
 [The release steps](releasing.md) are the full procedure. In short: bump `package.json` with `npm version <version> --no-git-tag-version`, add a `## <version>` section to `CHANGELOG.md`, merge, then push a `v<version>` tag.
@@ -568,6 +577,8 @@ Actions are pinned to commit SHAs with the version in a comment. `templates/stor
 `release.yml` reruns the full CI matrix, then a `pack` job with read-only permissions builds and packs the package and uploads the tarball. The `publish` job downloads it, checks the tag matches `package.json`, the tarball's version and a changelog section, publishes the tarball with `npm publish --provenance` using npm trusted publishing (OpenID Connect, no stored token), and creates a GitHub release from the changelog section. It runs in the `npm` GitHub environment, where maintainers can require approval. If the version is already on npm, it only creates the GitHub release.
 
 The `publish` job installs nothing. It can mint an npm publishing token, so a dependency's install script running there could publish a malicious version with valid provenance. Keep build and test steps in `check` or `pack`, which install with `npm ci --ignore-scripts` and build explicitly.
+
+No job in `release.yml` restores a dependency cache: each sets `package-manager-cache: false` on `setup-node`. A tag run can restore caches saved on `main`, so a cache poisoned by any run there would reach the tarball that is published (ESM-193).
 
 Before 1.0.0, a minor version may contain breaking changes. Each one needs a changelog entry marked **Breaking**, an upgrade section in `docs/story-map.md`, and updated upgrade links in `README.md` and `AGENTS.md`.
 

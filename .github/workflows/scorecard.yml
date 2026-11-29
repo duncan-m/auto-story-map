@@ -9,13 +9,19 @@ on:
 permissions: {}
 cache-mode: none
 
+concurrency:
+  group: ${{ github.workflow }}
+  # Scorecard rates the repository as it is now, so a newer run replaces an older one.
+  cancel-in-progress: true
+
 jobs:
   scorecard:
+    name: Rate the repository with OpenSSF Scorecard
     runs-on: ubuntu-latest
 
     permissions:
-      contents: read
-      id-token: write
+      contents: read # check out the repository to rate
+      id-token: write # sign the results published to the OpenSSF API
 
     steps:
       - name: Check out repository

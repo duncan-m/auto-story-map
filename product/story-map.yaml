@@ -2467,6 +2467,23 @@ stories:
     summary: Add each target's prerequisites and readiness to the handoff brief, put waiting and at-risk targets in its open decisions, and list a release brief's targets in suggested order. Also print personas and jobs once, list related stories as context, say plainly when there is nothing to build, and narrow the hint for stories left out.
     sources:
       - docs/plans/visual-dependency-map.md#3-list-prerequisites-in-agent-briefs
+  - id: ESM-193
+    title: Close the zizmor findings in the GitHub workflows
+    activity: review
+    release: v0-8-1
+    status: merged
+    jobs:
+      - plan-and-build
+    personas:
+      - founder
+    summary: |-
+      The release workflow no longer restores a dependency cache, so a cache poisoned by a run on main can't reach the published package.
+      The other workflows cancel superseded pull request runs, say what each permission is for and name each job.
+      A local zizmor scan found these. Done when its strictest audit reports nothing for .github/workflows.
+      Leaves out running zizmor in CI and the host CI template.
+    sources:
+      - docs/ENGINEERING-OVERVIEW.md#tests-and-ci
+      - docs/releasing.md#how-the-workflow-publishes
   - id: ESM-161
     title: Check plan mockups and their links
     activity: review
