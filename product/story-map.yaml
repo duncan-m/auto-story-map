@@ -2478,7 +2478,7 @@ stories:
       - founder
     summary: |-
       The release workflow no longer restores a dependency cache, so a cache poisoned by a run on main can't reach the published package.
-      The other workflows cancel superseded pull request runs, say what each permission is for and name each job.
+      The pull request workflows cancel superseded runs, and every workflow says what each permission is for and names each job.
       A local zizmor scan found these. Done when its strictest audit reports nothing for .github/workflows.
       Leaves out running zizmor in CI and the host CI template.
     sources:

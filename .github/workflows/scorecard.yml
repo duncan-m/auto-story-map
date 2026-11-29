@@ -11,8 +11,8 @@ cache-mode: none
 
 concurrency:
   group: ${{ github.workflow }}
-  # Scorecard rates the repository as it is now, so a newer run replaces an older one.
-  cancel-in-progress: true
+  # Queue rather than cancel, so a run is never stopped while it publishes its results.
+  cancel-in-progress: false
 
 jobs:
   scorecard:

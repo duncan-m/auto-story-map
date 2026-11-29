@@ -3,7 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { parse } from "yaml";
+import { isMap, parse, parseDocument } from "yaml";
 
 const dir = fileURLToPath(new URL("../.github/workflows/", import.meta.url));
 const names = (await readdir(dir)).filter(name => name.endsWith(".yml")).sort();
@@ -42,20 +42,14 @@ test("ESM-193: each job that runs its own steps has a name", () => {
 });
 
 test("ESM-193: each permission a job is granted says what it is for", () => {
-  for (const { name, text } of workflows) {
-    const lines = text.split("\n");
-    let inJobPermissions = false;
-    for (const [index, line] of lines.entries()) {
-      if (/^ {4}permissions:\s*$/.test(line)) {
-        inJobPermissions = true;
-        continue;
+  for (const { name, text, workflow } of workflows) {
+    const document = parseDocument(text);
+    for (const id of Object.keys(workflow.jobs)) {
+      const permissions = document.getIn(["jobs", id, "permissions"], true);
+      if (!isMap(permissions)) continue;
+      for (const { key, value } of permissions.items) {
+        assert.match(value?.comment ?? "", /\S/, `${name}: job ${id} grants ${key.value} without a comment on its line`);
       }
-      if (!inJobPermissions || /^\s*(#.*)?$/.test(line)) continue;
-      if (!/^ {6}\S/.test(line)) {
-        inJobPermissions = false;
-        continue;
-      }
-      assert.match(line, /#\s*\S/, `${name}:${index + 1} grants a permission without a comment`);
     }
   }
 });

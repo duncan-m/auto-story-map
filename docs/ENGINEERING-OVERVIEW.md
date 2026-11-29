@@ -563,12 +563,12 @@ Actions are pinned to commit SHAs with the version in a comment. `templates/stor
 
 The workflows pass [zizmor](https://docs.zizmor.sh)'s strictest audit (ESM-193). Keep them that way when you change one:
 
-- Give each workflow a `concurrency` group. Pull request runs cancel the run they replace. `ci.yml` and `codeql.yml` group each commit on `main` on its own, so every commit is still checked.
+- Give each workflow that runs its own jobs a `concurrency` group. The OSV-Scanner workflows only call Google's reusable workflows, so they have none. Pull request runs cancel the run they replace. `ci.yml` and `codeql.yml` group each commit on `main` on its own, so every commit is still checked.
 - Comment each permission a job is granted with what it is for.
 - Give each job a `name`.
 - Never restore a dependency cache in `release.yml`. See [Releasing](#releasing).
 
-`test/workflows.test.mjs` checks the first four, so CI catches a workflow that drops one. Run `zizmor --persona=auditor .github/workflows` before you push a workflow change, and fix what it reports. It needs `GH_TOKEN` for the audits that look up actions on GitHub, such as `GH_TOKEN=$(gh auth token)`.
+`test/workflows.test.mjs` checks all four, so CI catches a workflow that drops one. Run `zizmor --persona=auditor .github/workflows` before you push a workflow change, and fix what it reports. It needs `GH_TOKEN` for the audits that look up actions on GitHub, such as `GH_TOKEN=$(gh auth token)`.
 
 ## Releasing
 
