@@ -14,6 +14,11 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  # Only the newest run for a pull request matters.
+  cancel-in-progress: true
+
 jobs:
   vsdx-opens:
     name: LibreOffice opens the .vsdx

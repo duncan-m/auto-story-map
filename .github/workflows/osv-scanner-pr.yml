@@ -12,10 +12,7 @@ permissions: {}
 jobs:
   scan-pr:
     permissions:
-      # Required to upload SARIF file to CodeQL. See: https://github.com/github/codeql-action/issues/2117
-      actions: read
-      # Only need to read contents
-      contents: read
-      # Require writing security events to upload SARIF file to security tab
-      security-events: write
+      actions: read # upload the SARIF file to code scanning, see https://github.com/github/codeql-action/issues/2117
+      contents: read # check out the lockfiles to scan
+      security-events: write # upload OSV-Scanner results to the Security tab
     uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1

@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  # Cancel a pull request's superseded run. Each commit on main gets its own group, so every one is checked.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   library-and-package:
     name: Node ${{ matrix.node }} / React ${{ matrix.react }}

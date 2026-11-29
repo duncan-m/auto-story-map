@@ -9,13 +9,19 @@ on:
 permissions: {}
 cache-mode: none
 
+concurrency:
+  group: ${{ github.workflow }}
+  # Queue rather than cancel, so a run is never stopped while it publishes its results.
+  cancel-in-progress: false
+
 jobs:
   scorecard:
+    name: Rate the repository with OpenSSF Scorecard
     runs-on: ubuntu-latest
 
     permissions:
-      contents: read
-      id-token: write
+      contents: read # check out the repository to rate
+      id-token: write # sign the results published to the OpenSSF API
 
     steps:
       - name: Check out repository

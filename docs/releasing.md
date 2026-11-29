@@ -12,6 +12,8 @@ The workflow has three jobs:
 
 The publish job must never install dependencies or run `npm ci`. It has `id-token: write`, so any step in it can ask GitHub for the OpenID Connect token that npm trusted publishing accepts. A compromised dependency's install script could use that token to publish a malicious version, and npm would give it a valid provenance statement. Publishing a tarball runs no lifecycle scripts, so nothing but the workflow's own steps runs there. Keep any new build or test step in **check** or **pack**.
 
+No job restores a dependency cache, so `setup-node` runs with `package-manager-cache: false` in all three. A run for a tag can restore caches that runs on `main` saved. If one of those runs were compromised, a poisoned cache could change what **pack** builds and **publish** ships. Releases are rare, so a fresh install costs little.
+
 The tarball itself is untrusted for the same reason: **pack** runs dependency code during the build, which could rewrite `package.json` before it is packed. `npm publish` reads `publishConfig` from the tarball, so a changed `publishConfig` could send the publish, and its OpenID Connect token, to another registry or through a proxy. The publish job therefore fails unless the packed `package.json` equals the one committed at the tag, and `publishConfig` may only set `access`. It also passes the registry, proxy and TLS settings on the command line, which take precedence over `publishConfig`. If you need another `publishConfig` key, add it to the allowed list in the workflow in the same PR.
 
 ## Set up publishing once

@@ -6,6 +6,11 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  # Only the run for the newest branch name and title matters.
+  cancel-in-progress: true
+
 jobs:
   check:
     name: Branch and title are descriptive
