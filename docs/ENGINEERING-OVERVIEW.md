@@ -74,6 +74,8 @@ Once a person agrees a consequential decision in a plan or a PR, as [Record arch
 - **One map file.** A product keeps a single `product/story-map.yaml`. Agreed in the [0.4.0 plan](plans/0.4.0-enhancements.md#decisions-already-made). Revisit if a map grows too large to review in one file.
 - **Hosts are offered the review step and architecture decisions through the upgrade review.** The `review-before-ready` and `architecture-decisions` rules reach a host's `AGENTS.md` only when a person accepts them in the upgrade review, or from `init` (ESM-186). Agreed by the repository owner after the ten-PR pilot, in the [code review plan](plans/code-review.md#architecture-decisions). Revisit if the pilot's finding, that reviews before ready catch what CodeQL and the tests would not, stops holding.
 - **Simple-mode upgrades record `settings.architectureDecisions: required`.** When a run adds the `architecture-decisions` rule and the map has no value, it records `required` rather than asking another question (ESM-186). Agreed by the repository owner on 2026-11-28, in #204. Revisit if hosts often set it back to `recommended` after upgrading.
+- **CI installs Trivy from a checksum-verified release binary, not a Trivy action.** `security-scans.yml` downloads the release and checks it against the SHA-256 in the workflow, rather than use `trivy-action` or `setup-trivy`, whose tags were hijacked in March 2026 (ESM-194). The alternative was `trivy-action` pinned to a commit after 2025-04-09, which the advisory says is safe. Agreed by the repository owner on 2026-11-29, in #215. Revisit if Trivy publishes an action under immutable releases with provenance.
+- **The security scans annotate the PR rather than upload SARIF.** zizmor and Trivy fail their jobs and annotate the diff, so neither job needs `security-events: write` (ESM-194). The alternative was uploading both to the Security tab. Agreed by the repository owner on 2026-11-29, in #215. Revisit if findings come to be triaged in the Security tab.
 
 ## Code map
 
@@ -568,7 +570,16 @@ The workflows pass [zizmor](https://docs.zizmor.sh)'s strictest audit (ESM-193).
 - Give each job a `name`.
 - Never restore a dependency cache in `release.yml`. See [Releasing](#releasing).
 
-`test/workflows.test.mjs` checks all four, so CI catches a workflow that drops one. Run `zizmor --persona=auditor .github/workflows` before you push a workflow change, and fix what it reports. It needs `GH_TOKEN` for the audits that look up actions on GitHub, such as `GH_TOKEN=$(gh auth token)`.
+`test/workflows.test.mjs` checks all four, so CI catches a workflow that drops one.
+
+`security-scans.yml` runs two scans on every PR, on pushes to `main` and weekly (ESM-194). Each fails on any finding:
+
+- **zizmor** runs its `auditor` audit on the workflows and `.github/dependabot.yml`, with annotations on the PR diff. To check a change before you push, run `zizmor --persona=auditor .` from the repository root, as CI does. The audits that look up actions on GitHub need `GH_TOKEN`, such as `GH_TOKEN=$(gh auth token)`.
+- **Trivy** scans the repository for vulnerable dependencies, secrets and misconfigurations. It skips vulnerabilities that have no fixed version yet. To run the same scan locally, use `trivy fs --scanners vuln,secret,misconfig --include-dev-deps --ignore-unfixed .`.
+
+The Trivy job downloads a release binary and checks it against the SHA-256 in the workflow. It doesn't use `trivy-action` or `setup-trivy`, whose tags were hijacked in March 2026 ([GHSA-69fq-xp46-6x23](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23)). To upgrade Trivy, change `TRIVY_VERSION` and `TRIVY_SHA256` together, taking the hash for `Linux-64bit.tar.gz` from that release's `checksums.txt`. The tests check that every action and reusable workflow is pinned to a commit SHA, and that no workflow uses the Trivy actions.
+
+If a finding can't be fixed, record why rather than turn off the scan. For zizmor, add an `# zizmor: ignore[<audit>]` comment with the reason. For Trivy, add the ID to `.trivyignore` with a comment.
 
 ## Releasing
 

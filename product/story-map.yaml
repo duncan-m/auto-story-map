@@ -2486,6 +2486,27 @@ stories:
     sources:
       - docs/ENGINEERING-OVERVIEW.md#tests-and-ci
       - docs/releasing.md#how-the-workflow-publishes
+  - id: ESM-194
+    title: Run zizmor and Trivy on every pull request
+    activity: review
+    release: v0-8-1
+    status: merged
+    tokens: 6906757
+    estimatedCostUsd: 2.24
+    dependsOn:
+      - ESM-193
+    jobs:
+      - plan-and-build
+    personas:
+      - founder
+    summary: |-
+      CI now runs zizmor on the GitHub workflows and Trivy on the repository, on every pull request, push to main and once a week.
+      Each fails on a finding, except that Trivy skips vulnerabilities with no fix yet.
+      It keeps the workflows as ESM-193 left them, and catches vulnerable dependencies and committed secrets before they merge.
+      Trivy comes from a checksum-verified release, not the actions hijacked in March 2026.
+      Leaves out the host CI template and the required checks.
+    sources:
+      - docs/ENGINEERING-OVERVIEW.md#tests-and-ci
   - id: ESM-161
     title: Check plan mockups and their links
     activity: review
