@@ -572,12 +572,14 @@ The workflows pass [zizmor](https://docs.zizmor.sh)'s strictest audit (ESM-193).
 
 `test/workflows.test.mjs` checks all four, so CI catches a workflow that drops one.
 
-`security-scans.yml` runs two scans on every PR, on pushes to `main` and weekly (ESM-194). Each fails on a finding, and both jobs, `zizmor audits the workflows` and `Trivy scans the repository`, are required checks in the "Protect main" ruleset. Renaming either job means updating the ruleset in the same change:
+`security-scans.yml` runs two scans on every PR, on pushes to `main` and weekly (ESM-194). Each fails on a finding, and both jobs, `zizmor audits the workflows` and `Trivy scans the repository`, are required checks in the "Protect main" ruleset. Renaming either job means updating the ruleset in the same change. The two scans:
 
 - **zizmor** runs its `auditor` audit on the workflows and `.github/dependabot.yml`, with annotations on the PR diff. To check a change before you push, run `zizmor --persona=auditor .` from the repository root, as CI does. The audits that look up actions on GitHub need `GH_TOKEN`, such as `GH_TOKEN=$(gh auth token)`.
 - **Trivy** scans the repository for vulnerable dependencies, secrets and misconfigurations. It skips vulnerabilities that have no fixed version yet. To run the same scan locally, use `trivy fs --scanners vuln,secret,misconfig --include-dev-deps --ignore-unfixed .`.
 
 The Trivy job downloads a release binary and checks it against the SHA-256 in the workflow. It doesn't use `trivy-action` or `setup-trivy`, whose tags were hijacked in March 2026 ([GHSA-69fq-xp46-6x23](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23)). To upgrade Trivy, change `TRIVY_VERSION` and `TRIVY_SHA256` together, taking the hash for `Linux-64bit.tar.gz` from that release's `checksums.txt`. The tests check that every action and reusable workflow is pinned to a commit SHA, and that no workflow uses the Trivy actions.
+
+Because both are required, a scan can block a PR that didn't cause its failure. If Trivy fails to download its database, re-run the job. If a new advisory names a dependency the PR didn't touch, fix it in its own PR, or ignore it as below, rather than merge around the check.
 
 If a finding can't be fixed, record why rather than turn off the scan. For zizmor, add an `# zizmor: ignore[<audit>]` comment with the reason. For Trivy, add the ID to `.trivyignore` with a comment.
 
