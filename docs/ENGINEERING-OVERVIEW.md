@@ -572,7 +572,7 @@ The workflows pass [zizmor](https://docs.zizmor.sh)'s strictest audit (ESM-193).
 
 `security-scans.yml` runs two scans on every PR, on pushes to `main` and weekly (ESM-194). Each fails on any finding:
 
-- **zizmor** runs its `auditor` audit on the workflows, with annotations on the PR diff. To check a workflow change before you push, run `zizmor --persona=auditor .github/workflows`. The audits that look up actions on GitHub need `GH_TOKEN`, such as `GH_TOKEN=$(gh auth token)`.
+- **zizmor** runs its `auditor` audit on the workflows and `.github/dependabot.yml`, with annotations on the PR diff. To check a change before you push, run `zizmor --persona=auditor .` from the repository root, as CI does. The audits that look up actions on GitHub need `GH_TOKEN`, such as `GH_TOKEN=$(gh auth token)`.
 - **Trivy** scans the repository for vulnerable dependencies, secrets and misconfigurations. It skips vulnerabilities that have no fixed version yet. To run the same scan locally, use `trivy fs --scanners vuln,secret,misconfig --include-dev-deps --ignore-unfixed .`.
 
 The Trivy job downloads a release binary and checks it against the SHA-256 in the workflow. It doesn't use `trivy-action` or `setup-trivy`, whose tags were hijacked in March 2026 ([GHSA-69fq-xp46-6x23](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23)). To upgrade Trivy, change `TRIVY_VERSION` and `TRIVY_SHA256` together, taking the hash for `Linux-64bit.tar.gz` from that release's `checksums.txt`. The tests check that every action and reusable workflow is pinned to a commit SHA, and that no workflow uses the Trivy actions.

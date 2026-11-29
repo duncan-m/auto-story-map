@@ -73,6 +73,8 @@ test("ESM-194: Trivy is a release binary checked against its SHA-256", () => {
   assert.match(env.TRIVY_SHA256, /^[0-9a-f]{64}$/);
   const install = trivySteps.find(step => step.name === "Install Trivy").run;
   assert.match(install, /sha256sum --check --strict/);
+  assert.match(install, /curl [^\n]*--proto '=https'/);
+  assert.match(install, /"https:\/\/github\.com\/aquasecurity\/trivy\/releases\/download\/v\$\{TRIVY_VERSION\}\/\$\{archive\}"/);
   for (const { name, workflow } of workflows) {
     for (const step of steps(workflow)) {
       assert.doesNotMatch(step.uses ?? "", /^aquasecurity\/(trivy-action|setup-trivy)@/, `${name} uses a Trivy action`);

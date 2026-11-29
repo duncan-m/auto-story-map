@@ -2498,10 +2498,11 @@ stories:
     personas:
       - founder
     summary: |-
-      Every pull request, push to main and weekly run now runs zizmor on the GitHub workflows and Trivy on the repository, and fails on any finding.
-      This keeps the workflows as ESM-193 left them, and catches vulnerable dependencies, committed secrets and misconfigurations before they merge.
-      Trivy is installed from a checksum-verified release, not the actions hijacked in March 2026.
-      Leaves out the host CI template, and adding the scans to the required checks.
+      CI now runs zizmor on the GitHub workflows and Trivy on the repository, on every pull request, push to main and once a week.
+      Each fails on a finding, except that Trivy skips vulnerabilities with no fix yet.
+      It keeps the workflows as ESM-193 left them, and catches vulnerable dependencies and committed secrets before they merge.
+      Trivy comes from a checksum-verified release, not the actions hijacked in March 2026.
+      Leaves out the host CI template and the required checks.
     sources:
       - docs/ENGINEERING-OVERVIEW.md#tests-and-ci
   - id: ESM-161
