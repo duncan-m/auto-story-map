@@ -568,7 +568,16 @@ The workflows pass [zizmor](https://docs.zizmor.sh)'s strictest audit (ESM-193).
 - Give each job a `name`.
 - Never restore a dependency cache in `release.yml`. See [Releasing](#releasing).
 
-`test/workflows.test.mjs` checks all four, so CI catches a workflow that drops one. Run `zizmor --persona=auditor .github/workflows` before you push a workflow change, and fix what it reports. It needs `GH_TOKEN` for the audits that look up actions on GitHub, such as `GH_TOKEN=$(gh auth token)`.
+`test/workflows.test.mjs` checks all four, so CI catches a workflow that drops one.
+
+`security-scans.yml` runs two scans on every PR, on pushes to `main` and weekly (ESM-194). Each fails on any finding:
+
+- **zizmor** runs its `auditor` audit on the workflows, with annotations on the PR diff. To check a workflow change before you push, run `zizmor --persona=auditor .github/workflows`. The audits that look up actions on GitHub need `GH_TOKEN`, such as `GH_TOKEN=$(gh auth token)`.
+- **Trivy** scans the repository for vulnerable dependencies, secrets and misconfigurations. It skips vulnerabilities that have no fixed version yet. To run the same scan locally, use `trivy fs --scanners vuln,secret,misconfig --include-dev-deps --ignore-unfixed .`.
+
+The Trivy job downloads a release binary and checks it against the SHA-256 in the workflow. It doesn't use `trivy-action` or `setup-trivy`, whose tags were hijacked in March 2026 ([GHSA-69fq-xp46-6x23](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23)). To upgrade Trivy, change `TRIVY_VERSION` and `TRIVY_SHA256` together, taking the hash for `Linux-64bit.tar.gz` from that release's `checksums.txt`. The tests check that every action and reusable workflow is pinned to a commit SHA, and that no workflow uses the Trivy actions.
+
+If a finding can't be fixed, record why rather than turn off the scan. For zizmor, add an `# zizmor: ignore[<audit>]` comment with the reason. For Trivy, add the ID to `.trivyignore` with a comment.
 
 ## Releasing
 

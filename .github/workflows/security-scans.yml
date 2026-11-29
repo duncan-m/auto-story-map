@@ -1,0 +1,67 @@
+name: Security scans
+
+# zizmor audits the workflows, and Trivy scans the repository for vulnerable
+# dependencies, secrets and misconfigurations (ESM-194). Both fail on any finding.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 12 * * 1" # weekly, to catch newly published advisories
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  # Cancel a pull request's superseded run. Each commit on main gets its own group, so every one is checked.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  zizmor:
+    name: zizmor audits the workflows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # check out the workflows to audit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: 1.33.1
+          persona: auditor
+          # Fail the job and annotate the diff, rather than upload to the Security tab.
+          advanced-security: false
+          annotations: true
+
+  trivy:
+    name: Trivy scans the repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # check out the repository to scan
+    env:
+      # A release binary checked against its published SHA-256, not trivy-action or
+      # setup-trivy, whose tags were hijacked in March 2026 (GHSA-69fq-xp46-6x23).
+      # To upgrade, take both values from the release's trivy_<version>_checksums.txt.
+      TRIVY_VERSION: 0.76.2
+      TRIVY_SHA256: bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Trivy
+        run: |
+          archive="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -fsSL --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${archive}"
+          echo "${TRIVY_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/trivy"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/trivy" trivy
+          "$RUNNER_TEMP/trivy/trivy" --version
+      - name: Scan for vulnerabilities, secrets and misconfigurations
+        # --ignore-unfixed: a vulnerability with no fixed version can't be acted on, so it doesn't fail the run.
+        run: |
+          "$RUNNER_TEMP/trivy/trivy" fs --scanners vuln,secret,misconfig --include-dev-deps \
+            --ignore-unfixed --exit-code 1 --no-progress .

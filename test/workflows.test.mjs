@@ -53,3 +53,39 @@ test("ESM-193: each permission a job is granted says what it is for", () => {
     }
   }
 });
+
+const security = workflows.find(({ name }) => name === "security-scans.yml").workflow;
+
+test("ESM-194: zizmor and Trivy run on every pull request and push to main", () => {
+  assert.ok("pull_request" in security.on);
+  assert.deepEqual(security.on.push.branches, ["main"]);
+  const zizmor = security.jobs.zizmor.steps.find(step => step.uses?.startsWith("zizmorcore/zizmor-action@"));
+  assert.equal(zizmor.with.persona, "auditor");
+  assert.equal(zizmor.with["advanced-security"], false);
+  assert.match(String(zizmor.with.version), /^\d+\.\d+\.\d+$/, "zizmor is pinned to an exact version");
+  const scan = security.jobs.trivy.steps.map(step => step.run ?? "").join("\n");
+  assert.match(scan, /trivy" fs --scanners vuln,secret,misconfig .*--exit-code 1/s);
+});
+
+test("ESM-194: Trivy is a release binary checked against its SHA-256", () => {
+  const { env, steps: trivySteps } = security.jobs.trivy;
+  assert.match(String(env.TRIVY_VERSION), /^\d+\.\d+\.\d+$/);
+  assert.match(env.TRIVY_SHA256, /^[0-9a-f]{64}$/);
+  const install = trivySteps.find(step => step.name === "Install Trivy").run;
+  assert.match(install, /sha256sum --check --strict/);
+  for (const { name, workflow } of workflows) {
+    for (const step of steps(workflow)) {
+      assert.doesNotMatch(step.uses ?? "", /^aquasecurity\/(trivy-action|setup-trivy)@/, `${name} uses a Trivy action`);
+    }
+  }
+});
+
+test("ESM-194: every action and reusable workflow is pinned to a commit SHA", () => {
+  for (const { name, workflow } of workflows) {
+    const uses = [...steps(workflow), ...Object.values(workflow.jobs)].map(item => item.uses).filter(Boolean);
+    for (const ref of uses) {
+      if (ref.startsWith("./")) continue;
+      assert.match(ref, /@[0-9a-f]{40}$/, `${name} uses ${ref} without a commit SHA`);
+    }
+  }
+});
