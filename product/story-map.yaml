@@ -2472,6 +2472,8 @@ stories:
     activity: review
     release: v0-8-1
     status: merged
+    tokens: 6290895
+    estimatedCostUsd: 3.04
     jobs:
       - plan-and-build
     personas:
