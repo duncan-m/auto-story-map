@@ -2,6 +2,10 @@
 
 All notable changes to `auto-story-map` are recorded here. The project follows [semantic versioning](https://semver.org). Before 1.0.0, a minor version can include breaking changes, and each one is listed with its upgrade steps.
 
+## Unreleased
+
+- **Audit the map on a schedule:** `story-map init --audit` adds a weekly workflow that runs a coding agent on the map, using the Claude Code GitHub Action by default, and opens one pull request of corrections for a person to review. It builds on `story-map evidence`, and its prompt is in `.github/story-map-audit.md` for your team to edit. `story-map pr-check --audit` fails an audit that moves a story backwards, marks one shipped or cut, or adds or removes one. See [Audit the map on a schedule](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#audit-the-map-on-a-schedule).
+
 ## 0.7.11
 
 0.7.11 helps host teams plan work and keep their set-up current, checks the map's rules in CI, and asks for a review and the architecture decisions before each pull request is ready. It brings together 0.7.7 to 0.7.10, which were not published on their own.

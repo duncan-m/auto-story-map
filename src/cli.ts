@@ -23,11 +23,11 @@ import validate from "./commands/validate.js";
 import { defaultExportMaxStories } from "./export.js";
 
 const usage = `Usage:
-  story-map init [--no-ci] [--skill] [--dir <path>] [--mode simple|advanced] [--apply <parts>] [--plans <folder>|off] [--story-ids next|lowest-free]
+  story-map init [--no-ci] [--skill] [--audit] [--dir <path>] [--mode simple|advanced] [--apply <parts>] [--plans <folder>|off] [--story-ids next|lowest-free]
   story-map upgrade [--format text|markdown|json] [--diff] [--root <path>] [--map <path>] [--mode simple|advanced] [--apply <parts>] [--plans <folder>|off] [--story-ids next|lowest-free] [--write]
   story-map validate [--format text|github|json] [--strict] [--check-sources] [--plans <path>] [--tests <path>] <map.yaml> [...]
   story-map diff [--format markdown|json] [--map <path>] <base-ref>
-  story-map pr-check [--format text|github|json] [--map <path>] [--head <ref>] [--bot-names <names>] [--approved] [--body-file <file>|-] [--draft true|false] [--strict] <base-ref>
+  story-map pr-check [--format text|github|json] [--map <path>] [--head <ref>] [--bot-names <names>] [--approved] [--body-file <file>|-] [--draft true|false] [--strict] [--audit] <base-ref>
   story-map history [--map <path>] [--ref <ref>] [--out <file>] [--bot-names <names>] [--allow-shallow]
   story-map tests [--tests <path>] [--root <path>] [--out <file>] [<map.yaml>]
   story-map export --format vsdx|csv|json [--output <file>] [--history <file>] [--tests-index <file>] [--collapsed <release IDs>] [--max-stories <n>] [<map.yaml>]
@@ -70,6 +70,11 @@ init
   nothing until you run it with --write.
 
   --no-ci            Skip the GitHub Actions workflow.
+  --audit            Also add the scheduled map audit: a weekly workflow in
+                     .github/workflows/story-map-audit.yml that runs a coding
+                     agent and opens one pull request of corrections, and its
+                     prompt in .github/story-map-audit.md. In a repository that
+                     is already set up, it adds only these two files.
   --dir <path>       Repository root. Defaults to the current directory.
   --mode <mode>      simple or advanced. Defaults to the map's
                      settings.upgrade, or simple.
@@ -182,6 +187,10 @@ pr-check
                      Whether the pull request is a draft. Only false checks
                      the Review section, so a draft is never warned.
   --strict           Exit 1 on warnings too.
+  --audit            Check the pull request as a scheduled audit's: it may not
+                     add or remove a story, move one out of merged, shipped or
+                     cut, mark one shipped or cut, move one back to planned or
+                     set updatedBy. --approved does not lift these.
 
 history
   Reads the map's Git history and writes when each story was added, each

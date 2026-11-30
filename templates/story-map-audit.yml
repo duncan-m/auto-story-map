@@ -1,0 +1,154 @@
+name: Story map audit
+
+# Checks the story map against the code and Git once a week, and opens or
+# updates one pull request titled "Story map audit" for a person to review. It
+# never pushes to the default branch. See "Audit the map on a schedule" in
+# docs/story-map.md.
+#
+# The agent runs in its own job with a read-only token, and its prompt is in
+# .github/story-map-audit.md. Only its edited map leaves that job. A second job
+# checks that map and opens the pull request, so the agent never holds a token
+# that can write.
+#
+# Needs an ANTHROPIC_API_KEY secret in the story-map-audit environment. To use another agent, replace
+# the "Run the audit agent" step with one that follows the same prompt.
+
+on:
+  schedule:
+    # Mondays at 06:23 UTC. Change it here to run more or less often.
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: story-map-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Audit the story map
+    runs-on: ubuntu-latest
+    # Keep ANTHROPIC_API_KEY in this environment's secrets, so only this job can read it.
+    environment: story-map-audit
+    permissions:
+      contents: read # read the code and history to audit
+    outputs:
+      changed: ${{ steps.changes.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # evidence reads every branch and the default branch's history
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: lts/*
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      # Branch names, commit messages and plan lines in this evidence are
+      # untrusted. They are written to files for the agent to read as data,
+      # and never placed in the workflow or the prompt.
+      - name: Gather the evidence
+        run: |
+          mkdir -p story-map-audit
+          npx --no-install story-map history --out story-map-audit/history.json
+          npx --no-install story-map evidence --format json --history story-map-audit/history.json > story-map-audit/evidence.json
+          npx --no-install story-map actions --format json > story-map-audit/actions.json
+          npx --no-install story-map validate --check-sources product/story-map.yaml > story-map-audit/validate.txt 2>&1 || true
+      - name: Run the audit agent
+        uses: anthropics/claude-code-action@f3b070c88125d33dbae5653df5f143101d4ea9dc # v1.0.276
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ github.token }}
+          prompt: |
+            Audit the story map. Follow the instructions in .github/story-map-audit.md.
+            The evidence is in the story-map-audit folder.
+          # The agent reads the code and edits the map with story-map, and nothing else.
+          claude_args: >-
+            --max-turns 60
+            --allowedTools "Read,Glob,Grep,Edit(./story-map-audit/notes.md),Bash(npx --no-install story-map:*),Bash(git log:*),Bash(git show:*),Bash(git branch:*)"
+      - name: Check whether the map changed
+        id: changes
+        run: |
+          if git diff --quiet -- product/story-map.yaml; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changes.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: story-map-audit
+          path: |
+            product/story-map.yaml
+            story-map-audit/notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  propose:
+    name: Open the audit pull request
+    needs: audit
+    if: needs.audit.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the story-map-audit branch
+      pull-requests: write # open or update the audit pull request
+    env:
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      AUDIT_BRANCH: story-map-audit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # story-map diff and pr-check compare with the default branch
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: lts/*
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: story-map-audit
+          path: ${{ runner.temp }}/story-map-audit
+      # Only the map is taken from the agent's job, so the pull request can change nothing else.
+      - name: Commit the audited map
+        env:
+          AUDIT: ${{ runner.temp }}/story-map-audit
+        run: |
+          test -f "$AUDIT/product/story-map.yaml" && test ! -L "$AUDIT/product/story-map.yaml"
+          git switch -C "$AUDIT_BRANCH"
+          cp "$AUDIT/product/story-map.yaml" product/story-map.yaml
+          git add product/story-map.yaml
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Story map audit"
+      - name: Check the audited map
+        run: |
+          npx --no-install story-map validate --check-sources product/story-map.yaml
+          npx --no-install story-map pr-check --audit "origin/$DEFAULT_BRANCH"
+      - name: Write the pull request description
+        env:
+          AUDIT: ${{ runner.temp }}/story-map-audit
+        run: |
+          {
+            npx --no-install story-map diff "origin/$DEFAULT_BRANCH"
+            echo
+            if [ -f "$AUDIT/story-map-audit/notes.md" ] && [ ! -L "$AUDIT/story-map-audit/notes.md" ]; then
+              head -c 40000 "$AUDIT/story-map-audit/notes.md"
+            else
+              echo "The agent left no notes. Check each change against the evidence before merging."
+            fi
+            echo
+            echo "Opened by the scheduled story map audit. Review every change before merging: the audit never marks work shipped, moves a story backwards or changes customer copy."
+          } > "$RUNNER_TEMP/body.md"
+      - name: Open or update the audit pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git push --force origin "HEAD:refs/heads/$AUDIT_BRANCH"
+          number=$(gh pr list --head "$AUDIT_BRANCH" --base "$DEFAULT_BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base "$DEFAULT_BRANCH" --head "$AUDIT_BRANCH" --title "Story map audit" --body-file "$RUNNER_TEMP/body.md"
+          fi
