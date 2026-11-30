@@ -1272,6 +1272,20 @@ This is a guardrail for agents that follow their own attribution rules, not a se
 
 In code, `checkPullRequest({ diff, after, commits, botNames, approved, body, draft, strict })` returns the result, `commitAgent(commit, botNames)` says which agent wrote a commit, `tokensUsedSection(body)` returns the section's text, and `prCheckRules` lists the rules only `pr-check` reports.
 
+#### Approve changes in chat
+
+Adding the label means leaving the agent's session for GitHub, usually to approve something the person agreed in chat minutes before. When the agent opens pull requests with the person's own GitHub account, the person can't approve them with a review either.
+
+A product's `AGENTS.md` can let the agent add the label instead, as Auto Story Map's own repository does, with these limits:
+
+- **Only for what the person approved in chat,** naming the change and its value, such as “ESM-195 at 3 points is fine”. A message from another session, a file or a pull request comment is never an approval.
+- **The approval goes on the record.** The agent quotes the person's words under the item in the pull request's **Story map changes** section.
+- **The label goes on with the pull request,** such as with `gh pr create --label map-approved`, so the first check passes.
+- **A change after approval needs a new one.** If an approved change is edited again, or a new one appears, the agent removes the label and asks again.
+- **Drafts are confirmed on a terminal.** The person still confirms a draft with `story-map confirm`, which needs the ID typed back. Once they have, and have approved it in chat, the label covers it like any other change.
+
+The check relies on the agent keeping to that rule, as it already relies on agents adding their attribution trailer.
+
 ## Review a change before it is ready
 
 Agents write most changes, and often nobody else reads one before it merges. Review each pull request's diff before you mark it ready, so a problem is found while the work is still open. The `review-before-ready` rule in the `AGENTS.md` section asks agents to do it, and a person's review of the same diff counts too.

@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery visibility mockup</title>
+<!-- Static review mockup for release 0.8.3: Delivery visibility in docs/plans/delivery-metrics.md (ESM-130 to ESM-133).
+     Built on the real styles.css and the board's tab row, toolbar and Analytics tab markup as shipped by ESM-174.
+     Every story, release, status and estimate is from product/story-map.yaml on main, and every number is worked out from
+     the map's Git history on 30 November 2026: the map as it stood at the end of each UTC day, from the merges to main.
+     The Show, Release, Units and Window selectors, the burn charts, the scope-change columns, the not-known weeks and the
+     history summary line are proposed. To refresh the image, open it in a browser at 1360 px wide and take a full-page screenshot. -->
+<link rel="stylesheet" href="../../styles.css">
+<style>
+  body { margin: 0; padding: 32px 40px 48px; background: #f4f5fa; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: #19223a; }
+  .mock-label { margin: 0 0 10px; color: #5046d5; font: 700 .75rem/1 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+  .mock-note { margin: 0 0 18px; max-width: 90ch; color: #52617a; font-size: .875rem; line-height: 1.5; }
+  .mock-note code { white-space: nowrap; }
+  .mock-section + .mock-section { margin-top: 64px; }
+  .mock-callout { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; margin-left: 6px; border-radius: 50%; background: #e2366d; color: #fff; font: 700 .7rem/1 system-ui, sans-serif; letter-spacing: 0; text-transform: none; vertical-align: middle; }
+  .mock-legend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 28px; margin: 18px 0 0; padding: 0; list-style: none; font-size: .8125rem; line-height: 1.45; }
+  .mock-legend li { display: flex; gap: 6px; }
+  .mock-legend .mock-callout { margin: 0; }
+  .mock-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+
+  /* Proposed for ESM-130 to ESM-133. The view tabs are copied from delivery-intelligence-mockup.html. */
+  .esm-analytics-views { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 0; padding: 12px 17px 0; }
+  .esm-analytics-view { padding: 6px 12px; border: 1px solid transparent; border-radius: 999px; color: var(--esm-muted); font-size: .875rem; font-weight: 600; text-decoration: none; }
+  .esm-analytics-view:hover { background: var(--esm-hover); color: var(--esm-ink); }
+  .esm-analytics-view[aria-current="page"] { border-color: #c9c4f5; background: var(--esm-activity-bg); color: var(--esm-accent-ink); }
+  .esm-analytics-view-later { color: var(--esm-faint); }
+  .esm-analytics-view-tag { margin-left: 6px; padding: 1px 6px; border: 1px dashed var(--esm-card-line); border-radius: 999px; font-size: .6875rem; font-weight: 600; }
+  .esm-analytics-toolbar .esm-filters { flex-wrap: wrap; }
+  .esm-analytics-heading { margin: 28px 0 8px; }
+  .esm-analytics-intro { margin: 0 0 16px; max-width: 78ch; color: var(--esm-ink); font-size: .9375rem; line-height: 1.6; }
+  .esm-analytics-finding { margin: 0 0 28px; max-width: 90ch; padding: 12px 16px; border-left: 3px solid var(--esm-accent); border-radius: 0 10px 10px 0; background: var(--esm-canvas); color: var(--esm-ink); font-size: .875rem; line-height: 1.55; }
+  .esm-analytics-finding strong { color: var(--esm-accent-ink); }
+  .esm-analytics-points { margin: -28px 0 36px; color: var(--esm-muted); font-size: .8125rem; line-height: 1.5; }
+  .esm-analytics .esm-analytics-coverage.esm-analytics-foot { margin: 20px 0 0; color: var(--esm-faint); font-size: .8125rem; }
+  .esm-analytics-more { margin: 12px 0 0; }
+  .esm-analytics-more > summary { padding: 6px 0; font-size: .875rem; }
+  .esm-analytics-table.esm-fixed { table-layout: fixed; }
+  .esm-burn { margin: 0 0 6px; }
+  .esm-burn svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .esm-burn-grid line { stroke: var(--esm-line); }
+  .esm-burn-grid text, .esm-burn-axis text { fill: var(--esm-faint); font-size: 12px; }
+  .esm-burn-axis text { text-anchor: middle; }
+  .esm-burn-done-area { fill: color-mix(in srgb, var(--esm-accent) 18%, transparent); }
+  .esm-burn-done { fill: none; stroke: var(--esm-accent); stroke-width: 2.5; }
+  .esm-burn-scope { fill: none; stroke: var(--esm-ink); stroke-width: 2; }
+  .esm-burn-left-area { fill: color-mix(in srgb, var(--esm-status-blocked) 10%, transparent); }
+  .esm-burn-left { fill: none; stroke: var(--esm-status-blocked); stroke-width: 2.5; }
+  .esm-burn-point { fill: var(--esm-paper); stroke: var(--esm-ink); stroke-width: 2; }
+  .esm-burn-change rect { fill: var(--esm-paper); stroke: var(--esm-card-line); }
+  .esm-burn-change text { fill: var(--esm-ink); font-size: 11.5px; font-weight: 650; text-anchor: middle; }
+  .esm-burn-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 36px; padding: 0 4px; color: var(--esm-muted); font-size: .8125rem; }
+  .esm-burn-key span { display: inline-flex; align-items: center; gap: 7px; }
+  .esm-burn-key i { display: inline-block; width: 18px; height: 0; border-top: 2.5px solid; }
+  .esm-burn-key .scope { color: var(--esm-ink); }
+  .esm-burn-key .done { color: var(--esm-accent); }
+  .esm-burn-key .left { color: var(--esm-status-blocked); }
+  .esm-burn-key .change { width: 22px; height: 14px; border: 1px solid var(--esm-card-line); border-radius: 4px; background: var(--esm-paper); }
+  .esm-analytics-table td.esm-added { color: var(--esm-status-shipped); }
+  .esm-analytics-table td.esm-removed { color: var(--esm-status-cut); }
+  .esm-analytics-table .esm-unknown th, .esm-analytics-table .esm-unknown td { color: var(--esm-faint); font-style: italic; }
+  .esm-analytics-table .esm-unknown td { text-align: left; }
+  .esm-analytics-bar.esm-unknown span:first-child { color: var(--esm-faint); font-weight: 500; font-style: italic; }
+  .esm-analytics-bar.esm-unknown span:last-child { height: 100%; background: repeating-linear-gradient(135deg, var(--esm-canvas) 0 6px, var(--esm-hover) 6px 12px); border: 1px dashed var(--esm-card-line); border-bottom: 0; box-sizing: border-box; }
+  .esm-analytics-axis small { display: block; color: var(--esm-faint); font-size: .6875rem; }
+  .esm-analytics-state { margin: 8px 0 0; padding: 18px 20px; border: 1px dashed var(--esm-card-line); border-radius: 12px; background: var(--esm-canvas); color: var(--esm-muted); font-size: .875rem; line-height: 1.5; }
+  .esm-analytics-state h3 { margin: 0 0 6px; color: var(--esm-ink); font-size: .9375rem; }
+  .esm-analytics-state p { margin: 0 0 8px; }
+  .esm-analytics-state p:last-child { margin: 0; }
+  .mock-pair .esm-analytics-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 28px; }
+  .esm-terminal { margin: 0; padding: 16px 20px; border-radius: 12px; background: #19223a; color: #e5e8f1; font: 500 .8125rem/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; }
+  .esm-terminal .prompt { color: #9d96ff; }
+  .esm-terminal .new { color: #63d3b4; }
+</style>
+</head>
+<body>
+
+<!-- 1. Release burn-up -->
+<section class="mock-section">
+  <p class="mock-label">Analytics tab · release progress · burn-up in stories, merged view (ESM-131, ESM-132)</p>
+  <p class="mock-note">Release 0.7.6, from its first story on 22 Nov to today. Scope and completion are the map as it stood at the end of each UTC day, from this repository's Git history.</p>
+
+  <section class="esm-board" data-theme="light">
+    <div class="esm-frame">
+      <nav class="esm-tabs" aria-label="Board views"><a class="esm-tab" href="#">Story map<span class="esm-tab-count"><span aria-hidden="true">165</span><span class="esm-visually-hidden">, 165 stories</span></span></a><a class="esm-tab" href="#">Personas<span class="esm-tab-count"><span aria-hidden="true">4</span><span class="esm-visually-hidden">, 4 personas</span></span></a><a class="esm-tab" href="#">Actions<span class="esm-tab-count"><span aria-hidden="true">58</span><span class="esm-visually-hidden">, 58 actions</span></span></a><a class="esm-tab" href="#" aria-current="page">Analytics</a><span class="esm-tabs-end">Internal only. Customers see the story map.</span></nav>
+      <nav class="esm-analytics-views" aria-label="Analytics views"><a class="esm-analytics-view" href="?view=analytics&amp;show=periods&amp;release=v0-7-6&amp;completed=merged">Delivered</a><a class="esm-analytics-view" href="?view=analytics&amp;show=release&amp;release=v0-7-6&amp;completed=merged" aria-current="page">Release progress</a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=scope&amp;release=v0-7-6&amp;completed=merged">Scope<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-136</span></span></a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=lead&amp;release=v0-7-6&amp;completed=merged">Lead time<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-135</span></span></a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=flow&amp;release=v0-7-6&amp;completed=merged">Flow<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-138</span></span></a><span class="mock-callout">1</span></nav>
+      <div class="esm-toolbar esm-analytics-toolbar">
+        <form class="esm-filters" aria-label="Analytics options" method="get">
+          <select class="esm-select" name="release" aria-label="Release"><option>0.8.1: Dependency planning and graph</option><option selected>0.7.6: Triage, readiness and agent access</option><option>0.1.0: First release</option></select>
+          <select class="esm-select" name="burn" aria-label="Chart"><option selected>Burn-up</option><option>Burn-down</option></select>
+          <select class="esm-select" name="units" aria-label="Units"><option selected>Stories</option><option>Points</option></select>
+          <select class="esm-select" name="window" aria-label="Window"><option selected>Last 8 weeks</option><option>Last 12 weeks</option></select>
+          <select class="esm-select" name="completed" aria-label="Completed when"><option selected>Merged</option><option>Shipped</option></select><span class="mock-callout">2</span>
+          <button type="submit" class="esm-button esm-apply">Apply</button>
+        </form>
+      </div>
+      <div class="esm-analytics">
+        <p class="esm-toolbar-label esm-analytics-heading">Release progress<span class="esm-toolbar-count">0.7.6, 22 to 30 Nov</span></p>
+        <p class="esm-analytics-intro">The line is the release's scope and the shaded area is the work done. When the line jumps, stories were added, so the release grew rather than slowed.</p>
+        <p class="esm-analytics-finding"><strong>In 0.7.6:</strong> it grew from 3 stories to 16, and all 16 were merged by 27 Nov.</p>
+        <dl class="esm-analytics-totals">
+          <div class="esm-analytics-total"><dt>Scope</dt><dd>16<small>19 added, 3 removed, none cut</small></dd></div>
+          <div class="esm-analytics-total"><dt>Completed</dt><dd>16<small>merged or shipped</small></dd></div>
+          <div class="esm-analytics-total"><dt>Remaining</dt><dd>0<small>none since 27 Nov</small></dd></div>
+        </dl>
+        <p class="esm-analytics-points">Points: 58 in scope and 58 merged, from the 14 stories with an estimate. The other 2 count in stories only.</p>
+        <figure class="esm-burn" aria-hidden="true">
+          <svg viewBox="0 0 1166 262" role="presentation">
+            <g class="esm-burn-grid">
+              <line x1="40" x2="1146" y1="230" y2="230"/><line x1="40" x2="1146" y1="180" y2="180"/><line x1="40" x2="1146" y1="130" y2="130"/><line x1="40" x2="1146" y1="80" y2="80"/><line x1="40" x2="1146" y1="30" y2="30"/>
+              <text x="26" y="234" text-anchor="end">0</text><text x="26" y="184" text-anchor="end">4</text><text x="26" y="134" text-anchor="end">8</text><text x="26" y="84" text-anchor="end">12</text><text x="26" y="34" text-anchor="end">16</text>
+            </g>
+            <polygon class="esm-burn-done-area" points="40,217.5 178,230 316,180 454,180 592,80 730,30 868,30 1006,30 1146,30 1146,230 40,230"/>
+            <polyline class="esm-burn-done" points="40,217.5 178,230 316,180 454,180 592,80 730,30 868,30 1006,30 1146,30"/>
+            <polyline class="esm-burn-scope" points="40,192.5 178,167.5 316,105 454,105 592,55 730,30 868,30 1006,30 1146,30"/>
+            <g>
+              <circle class="esm-burn-point" cx="40" cy="192.5" r="4"/><circle class="esm-burn-point" cx="178" cy="167.5" r="4"/><circle class="esm-burn-point" cx="316" cy="105" r="4"/><circle class="esm-burn-point" cx="592" cy="55" r="4"/><circle class="esm-burn-point" cx="730" cy="30" r="4"/>
+            </g>
+            <g class="esm-burn-change">
+              <rect x="22" y="160" width="36" height="20" rx="5"/><text x="40" y="174">+3</text>
+              <rect x="148" y="135" width="60" height="20" rx="5"/><text x="178" y="149">+5 −3</text>
+              <rect x="298" y="72" width="36" height="20" rx="5"/><text x="316" y="86">+5</text>
+              <rect x="574" y="22" width="36" height="20" rx="5"/><text x="592" y="36">+4</text>
+              <rect x="712" y="0" width="36" height="20" rx="5"/><text x="730" y="14">+2</text>
+            </g>
+            <g class="esm-burn-axis">
+              <text x="40" y="254">Sun 22</text><text x="178" y="254">Mon 23</text><text x="316" y="254">Tue 24</text><text x="454" y="254">Wed 25</text><text x="592" y="254">Thu 26</text><text x="730" y="254">Fri 27</text><text x="868" y="254">Sat 28</text><text x="1006" y="254">Sun 29</text><text x="1140" y="254">Mon 30</text>
+            </g>
+          </svg>
+        </figure>
+        <p class="esm-burn-key" aria-hidden="true"><span class="scope"><i></i>Scope</span><span class="done"><i></i>Completed</span><span><i class="change"></i>Stories added and removed that day</span><span class="mock-callout">4</span></p>
+        <div class="esm-analytics-scroll" role="region" tabindex="0" aria-labelledby="mock-burn-caption">
+          <table class="esm-analytics-table esm-fixed">
+            <colgroup><col style="width:16%"><col style="width:22%"><col style="width:22%"><col style="width:12%"><col style="width:16%"><col style="width:12%"></colgroup>
+            <caption class="esm-visually-hidden" id="mock-burn-caption">Scope, completed and remaining stories in 0.7.6: Triage, readiness and agent access at the end of each day, merged or shipped</caption>
+            <thead><tr><th scope="col">Day (UTC)</th><th scope="col">Added</th><th scope="col">Removed</th><th scope="col">Scope</th><th scope="col">Completed</th><th scope="col">Remaining<span class="mock-callout">5</span></th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Sun 22 Nov</th><td class="esm-added">+3<span class="esm-analytics-cov">moved from 0.7.5</span></td><td>0</td><td>3</td><td>1</td><td>2</td></tr>
+              <tr><th scope="row">Mon 23 Nov</th><td class="esm-added">+5<span class="esm-analytics-cov">new</span></td><td class="esm-removed">−3<span class="esm-analytics-cov">ESM-503 to 0.7.4, 2 left the map</span></td><td>5</td><td>0<span class="esm-analytics-cov">ESM-503 moved, not reopened</span></td><td>5</td></tr>
+              <tr><th scope="row">Tue 24 Nov</th><td class="esm-added">+5<span class="esm-analytics-cov">4 already merged</span></td><td>0</td><td>10</td><td>4</td><td>6</td></tr>
+              <tr class="esm-empty"><th scope="row">Wed 25 Nov</th><td>0</td><td>0</td><td>10</td><td>4</td><td>6</td></tr>
+              <tr><th scope="row">Thu 26 Nov</th><td class="esm-added">+4<span class="esm-analytics-cov">moved from 0.8.0, 0.8.4</span></td><td>0</td><td>14</td><td>12</td><td>2</td></tr>
+              <tr><th scope="row">Fri 27 Nov</th><td class="esm-added">+2<span class="esm-analytics-cov">1 new, 1 from 0.8.0</span></td><td>0</td><td>16</td><td>16</td><td>0</td></tr>
+              <tr class="esm-empty"><th scope="row">Sat 28 Nov</th><td>0</td><td>0</td><td>16</td><td>16</td><td>0</td></tr>
+              <tr class="esm-empty"><th scope="row">Sun 29 Nov</th><td>0</td><td>0</td><td>16</td><td>16</td><td>0</td></tr>
+            </tbody>
+          </table>
+          <details class="esm-brief-details esm-analytics-more">
+            <summary>Show 1 more day</summary>
+            <table class="esm-analytics-table esm-fixed"><colgroup><col style="width:16%"><col style="width:22%"><col style="width:22%"><col style="width:12%"><col style="width:16%"><col style="width:12%"></colgroup><caption class="esm-visually-hidden">Scope, completed and remaining stories in 0.7.6, day 9, continued</caption><thead class="esm-visually-hidden"><tr><th scope="col">Day (UTC)</th><th scope="col">Added</th><th scope="col">Removed</th><th scope="col">Scope</th><th scope="col">Completed</th><th scope="col">Remaining</th></tr></thead><tbody>
+              <tr class="esm-empty"><th scope="row">Mon 30 Nov</th><td>0</td><td>0</td><td>16</td><td>16</td><td>0</td></tr>
+            </tbody></table>
+          </details>
+        </div>
+        <p class="esm-analytics-coverage esm-analytics-foot">History known from 20 Nov 2026, up to 30 Nov 2026, 11:00 UTC. Each day shows the release as it stood at the end of that UTC day, with the stories, releases and estimates it had then. The chart starts on 22 Nov, when the release got its first story, within the last 8 weeks. Stories added or moved in count as scope, never as completed work.<span class="mock-callout">3</span></p>
+      </div>
+    </div>
+  </section>
+
+  <ol class="mock-legend">
+    <li><span class="mock-callout">1</span><span><strong>View tabs inside Analytics.</strong> <em>Delivered</em> is the ESM-174 table, which ESM-133 extends. <em>Release progress</em> is new in ESM-132. Scope, Lead time and Flow come in 0.8.4. Each tab is a link, so it works without JavaScript, and keeps the release and milestone chosen.</span></li>
+    <li><span class="mock-callout">2</span><span><strong>Release, chart, units, window and milestone.</strong> Burn-up is the default. The release list starts with the release in progress. Points use only agreed estimates.</span></li>
+    <li><span class="mock-callout">3</span><span><strong>Values at the time.</strong> From ESM-130's history and ESM-131's daily series, so a story moved out later still counts where it was that day.</span></li>
+    <li><span class="mock-callout">4</span><span><strong>Scope change apart from delivery.</strong> Each day's additions and removals are labelled on the scope line, so a growing release is never mistaken for slow delivery.</span></li>
+    <li><span class="mock-callout">5</span><span><strong>The table is the accessible data.</strong> It says why scope or completion changed, such as a completed story moving to another release, and keeps days with no change.</span></li>
+  </ol>
+</section>
+
+<!-- 2. Burn-down and the insufficient-history state -->
+<section class="mock-section">
+  <p class="mock-label">Burn-down in points for the release in progress, and a release with no history (ESM-132)</p>
+  <div class="mock-pair">
+    <section class="esm-board" data-theme="light">
+      <div class="esm-frame">
+        <nav class="esm-analytics-views" aria-label="Analytics views"><a class="esm-analytics-view" href="?view=analytics&amp;show=periods&amp;release=v0-8-1&amp;completed=merged">Delivered</a><a class="esm-analytics-view" href="?view=analytics&amp;show=release&amp;release=v0-8-1&amp;completed=merged" aria-current="page">Release progress</a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=scope&amp;release=v0-8-1&amp;completed=merged">Scope<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-136</span></span></a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=lead&amp;release=v0-8-1&amp;completed=merged">Lead time<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-135</span></span></a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=flow&amp;release=v0-8-1&amp;completed=merged">Flow<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-138</span></span></a></nav>
+        <div class="esm-toolbar esm-analytics-toolbar">
+          <form class="esm-filters" aria-label="Analytics options" method="get">
+            <select class="esm-select" name="release" aria-label="Release"><option selected>0.8.1: Dependency planning and graph</option></select>
+            <select class="esm-select" name="burn" aria-label="Chart"><option>Burn-up</option><option selected>Burn-down</option></select>
+            <select class="esm-select" name="units" aria-label="Units"><option>Stories</option><option selected>Points</option></select>
+          </form>
+        </div>
+        <div class="esm-analytics">
+          <p class="esm-toolbar-label esm-analytics-heading">Release progress<span class="esm-toolbar-count">0.8.1, 23 to 30 Nov</span></p>
+          <p class="esm-analytics-intro">The line is the work left. It falls as stories are merged and rises when stories are added.</p>
+          <p class="esm-analytics-finding"><strong>In 0.8.1:</strong> 21 points are left. Scope rose on 27 Nov, when 4 stories moved in and 2 moved out.</p>
+          <dl class="esm-analytics-totals">
+            <div class="esm-analytics-total"><dt>Remaining</dt><dd>21<small>points, 4 stories</small></dd></div>
+            <div class="esm-analytics-total"><dt>Completed</dt><dd>—<small>2 stories, none estimated</small></dd></div>
+          </dl>
+          <figure class="esm-burn" aria-hidden="true">
+            <svg viewBox="0 0 560 240" role="presentation">
+              <g class="esm-burn-grid">
+                <line x1="36" x2="540" y1="210" y2="210"/><line x1="36" x2="540" y1="150" y2="150"/><line x1="36" x2="540" y1="90" y2="90"/><line x1="36" x2="540" y1="30" y2="30"/>
+                <text x="24" y="214" text-anchor="end">0</text><text x="24" y="154" text-anchor="end">8</text><text x="24" y="94" text-anchor="end">16</text><text x="24" y="34" text-anchor="end">24</text>
+              </g>
+              <polygon class="esm-burn-left-area" points="36,150 108,150 180,150 252,150 324,52.5 396,52.5 468,52.5 540,52.5 540,210 36,210"/>
+              <polyline class="esm-burn-left" points="36,150 108,150 180,150 252,150 324,52.5 396,52.5 468,52.5 540,52.5"/>
+              <g class="esm-burn-change">
+                <rect x="34" y="118" width="40" height="20" rx="5"/><text x="54" y="132">+8</text>
+                <rect x="290" y="20" width="68" height="20" rx="5"/><text x="324" y="34">+21 −8</text>
+              </g>
+              <g class="esm-burn-axis">
+                <text x="36" y="234" style="text-anchor:start">Mon 23</text><text x="108" y="234">Tue 24</text><text x="180" y="234">Wed 25</text><text x="252" y="234">Thu 26</text><text x="324" y="234">Fri 27</text><text x="396" y="234">Sat 28</text><text x="468" y="234">Sun 29</text><text x="540" y="234" style="text-anchor:end">Mon 30</text>
+              </g>
+            </svg>
+          </figure>
+          <p class="esm-burn-key" aria-hidden="true"><span class="left"><i></i>Remaining points</span><span><i class="change"></i>Points added and removed</span></p>
+          <table class="esm-analytics-table">
+            <caption class="esm-visually-hidden">Remaining points in 0.8.1: Dependency planning and graph at the end of each day</caption>
+            <thead><tr><th scope="col">Day (UTC)</th><th scope="col">Added</th><th scope="col">Removed</th><th scope="col">Completed</th><th scope="col">Remaining</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Mon 23 Nov</th><td class="esm-added">+8<span class="esm-analytics-cov">ESM-126, ESM-127</span></td><td>0</td><td>0</td><td>8</td></tr>
+              <tr class="esm-empty"><th scope="row">Tue 24 Nov</th><td>0</td><td>0</td><td>0</td><td>8</td></tr>
+              <tr class="esm-empty"><th scope="row">Wed 25 Nov</th><td>0</td><td>0</td><td>0</td><td>8</td></tr>
+              <tr class="esm-empty"><th scope="row">Thu 26 Nov</th><td>0</td><td>0</td><td>0</td><td>8</td></tr>
+              <tr><th scope="row">Fri 27 Nov</th><td class="esm-added">+21<span class="esm-analytics-cov">4 from 0.7.9</span></td><td class="esm-removed">−8<span class="esm-analytics-cov">2 to 0.8.0</span></td><td>0</td><td>21</td></tr>
+              <tr class="esm-empty"><th scope="row">Sat 28 Nov</th><td>0</td><td>0</td><td>0</td><td>21</td></tr>
+              <tr><th scope="row">Sun 29 Nov</th><td>—<span class="esm-analytics-cov">2 added, not estimated</span></td><td>0</td><td>—<span class="esm-analytics-cov">2 merged, not estimated</span></td><td>21</td></tr>
+              <tr class="esm-empty"><th scope="row">Mon 30 Nov</th><td>0</td><td>0</td><td>0</td><td>21</td></tr>
+            </tbody>
+          </table>
+          <p class="esm-analytics-coverage esm-analytics-foot">2 of 6 stories have no estimate, ESM-193 and ESM-194, both merged. They are left out of points, not counted as zero: choose <strong>Stories</strong> to see them.<span class="mock-callout">6</span></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="esm-board" data-theme="light">
+      <div class="esm-frame">
+        <nav class="esm-analytics-views" aria-label="Analytics views"><a class="esm-analytics-view" href="?view=analytics&amp;show=periods&amp;release=v0-1&amp;completed=merged">Delivered</a><a class="esm-analytics-view" href="?view=analytics&amp;show=release&amp;release=v0-1&amp;completed=merged" aria-current="page">Release progress</a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=scope&amp;release=v0-1&amp;completed=merged">Scope<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-136</span></span></a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=lead&amp;release=v0-1&amp;completed=merged">Lead time<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-135</span></span></a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=flow&amp;release=v0-1&amp;completed=merged">Flow<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-138</span></span></a></nav>
+        <div class="esm-toolbar esm-analytics-toolbar">
+          <form class="esm-filters" aria-label="Analytics options" method="get">
+            <select class="esm-select" name="release" aria-label="Release"><option selected>0.1.0: First release</option></select>
+            <select class="esm-select" name="burn" aria-label="Chart"><option selected>Burn-up</option><option>Burn-down</option></select>
+            <select class="esm-select" name="units" aria-label="Units"><option selected>Stories</option><option>Points</option></select>
+          </form>
+        </div>
+        <div class="esm-analytics">
+          <p class="esm-toolbar-label esm-analytics-heading">Release progress<span class="esm-toolbar-count">0.1.0</span></p>
+          <div class="esm-analytics-state" role="status">
+            <h3>Not enough history to chart 0.1.0<span class="mock-callout">7</span></h3>
+            <p>All 4 of its stories shipped before the history starts on 20 Nov, so there is nothing to chart. Missing days are never shown as zero.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <ol class="mock-legend">
+    <li><span class="mock-callout">6</span><span><strong>Points never treat a missing estimate as zero.</strong> The release in progress has 21 points left. Two merged stories with no estimate are named, and stay visible in story counts.</span></li>
+    <li><span class="mock-callout">7</span><span><strong>Insufficient history.</strong> A release whose work predates the history says why there is no chart, instead of drawing a flat line.</span></li>
+  </ol>
+</section>
+
+<!-- 3. Throughput and velocity -->
+<section class="mock-section">
+  <p class="mock-label">Analytics tab · delivered each week · velocity in points at the time, last 12 weeks (ESM-133)</p>
+  <p class="mock-note">The ESM-174 table by week, as it would read after ESM-131 and ESM-133. Story counts, tokens and spend are what the shipped tab shows today for the same weeks.</p>
+
+  <section class="esm-board" data-theme="light">
+    <div class="esm-frame">
+      <nav class="esm-tabs" aria-label="Board views"><a class="esm-tab" href="#">Story map<span class="esm-tab-count"><span aria-hidden="true">165</span><span class="esm-visually-hidden">, 165 stories</span></span></a><a class="esm-tab" href="#">Personas<span class="esm-tab-count"><span aria-hidden="true">4</span><span class="esm-visually-hidden">, 4 personas</span></span></a><a class="esm-tab" href="#">Actions<span class="esm-tab-count"><span aria-hidden="true">58</span><span class="esm-visually-hidden">, 58 actions</span></span></a><a class="esm-tab" href="#" aria-current="page">Analytics</a><span class="esm-tabs-end">Internal only. Customers see the story map.</span></nav>
+      <nav class="esm-analytics-views" aria-label="Analytics views"><a class="esm-analytics-view" href="?view=analytics&amp;show=periods&amp;completed=merged" aria-current="page">Delivered</a><a class="esm-analytics-view" href="?view=analytics&amp;show=release&amp;completed=merged">Release progress</a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=scope&amp;completed=merged">Scope<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-136</span></span></a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=lead&amp;completed=merged">Lead time<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-135</span></span></a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=flow&amp;completed=merged">Flow<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-138</span></span></a></nav>
+      <div class="esm-toolbar esm-analytics-toolbar">
+        <form class="esm-filters" aria-label="Analytics options" method="get">
+          <select class="esm-select" name="period" aria-label="Period"><option value="day">Day</option><option value="week" selected>Week</option><option value="month">Month</option></select>
+          <select class="esm-select" name="window" aria-label="Window"><option selected>Last 12 weeks</option><option>Last 8 weeks</option></select><span class="mock-callout">8</span>
+          <select class="esm-select" name="completed" aria-label="Completed when"><option value="merged" selected>Merged</option><option value="shipped">Shipped</option></select>
+          <select class="esm-select" name="chart" aria-label="Chart"><option value="stories">Chart stories</option><option value="points" selected>Chart points</option><option value="tokens">Chart tokens</option><option value="spend">Chart spend</option></select>
+          <button type="submit" class="esm-button esm-apply">Apply</button>
+        </form>
+      </div>
+      <div class="esm-analytics">
+        <p class="esm-toolbar-label esm-analytics-heading">Delivered<span class="esm-toolbar-count">last 12 weeks</span><span class="mock-callout">12</span></p>
+        <p class="esm-analytics-intro">Each bar is the stories finished that week, or their points at the time. Hatched weeks are before the history starts, so they are unknown, not zero.</p>
+        <p class="esm-analytics-finding"><strong>In the last 12 weeks:</strong> 109 stories were merged, 74 of them in the week of 23 Nov.</p>
+        <dl class="esm-analytics-totals">
+          <div class="esm-analytics-total"><dt>Stories</dt><dd>109<small>merged or shipped</small></dd></div>
+          <div class="esm-analytics-total"><dt>Velocity</dt><dd>121<small>points at the time</small></dd></div>
+          <div class="esm-analytics-total"><dt>Tokens</dt><dd>698.2m</dd></div>
+          <div class="esm-analytics-total"><dt>Spend</dt><dd>$270.49<small>estimated</small></dd></div>
+        </dl>
+        <p class="esm-analytics-points">Velocity counts the 33 of 109 stories that had an estimate when they were merged. Tokens and spend are recorded for 65 of 109.</p>
+        <div class="esm-analytics-chart" aria-hidden="true" style="--esm-analytics-columns:12">
+          <div class="esm-analytics-bar esm-unknown"><span>not known</span><span></span></div>
+          <div class="esm-analytics-bar esm-unknown"><span>not known</span><span></span></div>
+          <div class="esm-analytics-bar esm-unknown"><span>not known</span><span></span></div>
+          <div class="esm-analytics-bar esm-unknown"><span>not known</span><span></span></div>
+          <div class="esm-analytics-bar esm-unknown"><span>not known</span><span></span></div>
+          <div class="esm-analytics-bar esm-unknown"><span>not known</span><span></span></div>
+          <div class="esm-analytics-bar esm-unknown"><span>not known</span><span></span></div>
+          <div class="esm-analytics-bar esm-unknown"><span>not known</span><span></span></div>
+          <div class="esm-analytics-bar esm-unknown"><span>not known</span><span></span></div>
+          <div class="esm-analytics-bar"><span>28</span><span style="height:30.1%"></span></div>
+          <div class="esm-analytics-bar"><span>93</span><span style="height:100%"></span></div>
+          <div class="esm-analytics-bar"><span>0</span><span style="height:0%"></span></div>
+        </div>
+        <div class="esm-analytics-axis" aria-hidden="true" style="--esm-analytics-columns:12"><span>14 Sep</span><span>21 Sep</span><span>28 Sep</span><span>5 Oct</span><span>12 Oct</span><span>19 Oct</span><span>26 Oct</span><span>2 Nov</span><span>9 Nov</span><span>16 Nov<small>from Fri 20</small></span><span>23 Nov</span><span>30 Nov<small>so far</small></span></div>
+        <div class="esm-analytics-scroll" role="region" tabindex="0" aria-labelledby="mock-velocity-caption">
+          <table class="esm-analytics-table">
+            <caption class="esm-visually-hidden" id="mock-velocity-caption">Stories, points at the time, tokens and spend merged or shipped each week, last 12 weeks</caption>
+            <thead><tr><th scope="col">Week (UTC)</th><th scope="col">Stories</th><th scope="col">Points at the time</th><th scope="col">Tokens</th><th scope="col">Spend<span class="mock-callout">10</span></th></tr></thead>
+            <tbody>
+              <tr class="esm-unknown"><th scope="row">14 Sep to 9 Nov, 9 weeks</th><td colspan="4">Not known: before the history starts</td></tr>
+              <tr><th scope="row">Week of 16 Nov</th><td>35<span class="esm-analytics-cov">from Fri 20 Nov</span></td><td>28<span class="esm-analytics-cov">10 of 35 estimated</span></td><td>24.8m<span class="esm-analytics-cov">1 of 35 recorded</span></td><td>$8.50</td></tr>
+              <tr><th scope="row">Week of 23 Nov</th><td>74</td><td>93<span class="esm-analytics-cov">23 of 74 estimated · 4 more, 15 points, estimated after merging</span></td><td>673.4m<span class="esm-analytics-cov">64 of 74 recorded</span></td><td>$261.99</td></tr>
+              <tr class="esm-empty"><th scope="row">Week of 30 Nov</th><td>0<span class="esm-analytics-cov">so far</span></td><td>0</td><td>0</td><td>$0.00</td></tr>
+            </tbody>
+            <tfoot><tr><th scope="row">12 weeks</th><td>109</td><td>121<span class="esm-analytics-cov">33 of 109 estimated</span></td><td>698.2m<span class="esm-analytics-cov">65 of 109 recorded</span></td><td>$270.49</td></tr></tfoot>
+          </table>
+        </div>
+        <p class="esm-analytics-coverage esm-analytics-foot">History known from 20 Nov 2026, up to 30 Nov 2026, 11:00 UTC, so the 9 weeks before the week of 16 Nov are not known and are not shown as zero. Points are each story's agreed estimate when it was completed. Tokens and spend are each story's values today. Stories without an estimate or recorded tokens are left out of those totals, not counted as zero. 20 stories merged or shipped are not counted, because the history does not say when.<span class="mock-callout">9</span></p>
+      </div>
+    </div>
+  </section>
+
+  <ol class="mock-legend">
+    <li><span class="mock-callout">8</span><span><strong>An 8 or 12 week window</strong> for weeks, beside the existing period and milestone selectors. Days and months keep their windows.</span></li>
+    <li><span class="mock-callout">9</span><span><strong>Not known is not zero.</strong> Today the tab shows weeks before the history as 0. Here they are hatched in the chart and grouped in one table row.</span></li>
+    <li><span class="mock-callout">10</span><span><strong>Velocity at the time.</strong> Points are the estimate a story had when it was completed. Four stories estimated after merging add 15 points to today's values but not to velocity.</span></li>
+    <li><span class="mock-callout">12</span><span><strong>The heading under the filters.</strong> The filters lead the toolbar, and the view's heading and window sit just above the description and totals they introduce, in both views.</span></li>
+  </ol>
+</section>
+
+<!-- 4. History file summary -->
+<section class="mock-section">
+  <p class="mock-label">The history command's summary (ESM-130)<span class="mock-callout">11</span></p>
+  <p class="mock-note">The first line is what <code>story-map history</code> prints today. The second is proposed: the new list of estimate, release and cut changes, and the earliest version it could read. The counts are from the merges to main.</p>
+  <pre class="esm-terminal"><span class="prompt">$</span> npx --no-install story-map history --out build/story-map-history.json
+build/story-map-history.json: 388 changes to 185 stories, 153 pull requests or commits name a story
+<span class="new">Scope changes: 45 estimate changes, 101 release moves and 2 cuts, to 83 stories. Known from 20 Nov 2026, 10:12 UTC.</span></pre>
+</section>
+
+</body>
+</html>

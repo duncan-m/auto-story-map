@@ -81,7 +81,7 @@ The release starts with a spike, ESM-174, which puts a simple delivery report in
 
 **User story:** As a Solo Builder, I want a clear burn-up or burn-down chart by release so that I can see what is changing and whether work remains.
 
-**Scope:** add to the Analytics tab from ESM-174; default burn-up (completed and total scope); toggle burn-down, story counts/points, release, 8/12 weeks and merged/shipped. Accessible chart labels, table fallback/accessible data, clear empty and insufficient-history states. Calculate the series from the map and the history file the board already loads with `--history`; support optional static/no-JS host rendering patterns.
+**Scope:** add to the Analytics tab from ESM-174; default burn-up (completed and total scope); toggle burn-down, story counts/points, release, 8/12 weeks and merged/shipped. Accessible chart labels, table fallback/accessible data, clear empty and insufficient-history states. Calculate the series from the map and the history file the board already loads with `--history`; support optional static/no-JS host rendering patterns. Add the row of view tabs inside Analytics, **Delivered** and **Release progress**, each a link with a `show` parameter that keeps the chosen release and milestone. Put the view's heading below the filters, as ESM-133 does for the **Delivered** view.
 
 **Acceptance:** added scope is visible separately from completed work; charts never claim missing history is zero; unestimated work remains visible in count mode.
 
@@ -91,7 +91,7 @@ The release starts with a spike, ESM-174, which puts a simple delivery report in
 
 **User story:** As a Solo Builder, I want weekly delivered stories and estimated points so that I can understand my actual delivery cadence without sprints.
 
-**Scope:** extends the spike's weekly table from ESM-174 with story-point velocity at the time and a 12-week window, including zero weeks, same completion selector and explicit denominators/coverage. No individual-agent scoreboards or commit-count proxies.
+**Scope:** extends the spike's weekly table from ESM-174 with story-point velocity at the time and a 12-week window, including zero weeks, same completion selector and explicit denominators/coverage. No individual-agent scoreboards or commit-count proxies. Moves the tab's **Delivered** heading and window from beside the filters to below them, just above the history note and totals, as the [delivery visibility mockup](#delivery-visibility-mockup) proposes.
 
 **Acceptance:** one story contributes at most once to its currently selected completed milestone in a window; status reversals and re-completion have defined behavior, tested with fixtures. Unknown estimates are never silently dropped from story throughput.
 
@@ -113,7 +113,7 @@ The release starts with a spike, ESM-174, which puts a simple delivery report in
 
 **User story:** As a Solo Builder, I want to know how long stories take from entering the map to reaching merged and shipped so that I can see how long work waits and distinguish build time from release delay.
 
-**Scope:** lead time from a story's first observed entry in the map to the chosen completion milestone; merged-to-shipped delay as a separate value. Exclude or label stories that entered before the observable history instead of guessing. Cycle time is out of scope: stories rarely reach the default branch as `in-progress`, so the start of work is not observable from the map's history.
+**Scope:** a **Lead time** view in the Analytics tab (`show=lead`), showing lead time from a story's first observed entry in the map to the chosen completion milestone; merged-to-shipped delay as a separate value. Exclude or label stories that entered before the observable history instead of guessing. Cycle time is out of scope: stories rarely reach the default branch as `in-progress`, so the start of work is not observable from the map's history.
 
 **Acceptance:** durations and distribution statistics handle re-openings, blocked periods, entries before the observable history and long-tail outliers with a documented policy.
 
@@ -125,11 +125,38 @@ The release starts with a spike, ESM-174, which puts a simple delivery report in
 
 **User story:** As a PM, I want a release's agreed baseline and subsequent changes visible so that I can distinguish evolving scope from slow delivery.
 
-**Scope:** an optional release `baselineDate` schema field, with validation and documented UTC date semantics. Count stories and points added, moved, cut and re-estimated after baseline; no automatic baseline inferred as an approved commitment.
+**What a baseline is.** A release's baseline is its scope on the day the team agreed it: the stories in the release that were not `cut`, with the estimate each had then. The map records only the date, in an optional `baselineDate` on the release, such as `baselineDate: 2026-12-02`. The scope on that date is rebuilt from the history file, with the ESM-131 snapshot for the end of that UTC day, so changes made during the day of agreement are part of the baseline. Nothing else is saved: Git stays the record, and there is no copy of the scope that could drift from it.
 
-**Acceptance:** the baseline date is optional; release moves are attributed to both affected releases; historical data limitations stay visible; no generated baseline overwrites an agreed one.
+**When it is taken.** Only when a person sets it, usually when the team agrees what the release will deliver, before or as its first story starts. It is set in a pull request, like release notes and impact, so the review of that PR is the agreement and the commit records who made it. A proposed command, `story-map release-baseline <release ID> [--date <YYYY-MM-DD>]`, writes the field, defaulting to today in UTC, with a dry run first and `--write` to save, as `release-impact` does. Nothing sets a baseline automatically: not a release tag, which marks shipping, not the first story going `in-progress`, and not the board. Moving the baseline is a normal map change that replaces the date; earlier dates stay in the Git log.
 
-**Depends on:** ESM-130 and ESM-131.
+**What counts as a scope change.** Each change after the end of the baseline day, up to now, is one event with its date, story, kind, points and the commit and pull request behind it:
+
+| Kind | When | Stories | Points |
+| --- | --- | --- | --- |
+| Added | A new story enters the release, or a `cut` story in it is reinstated. | +1 | + its estimate |
+| Moved in | A story moves into the release from another one. | +1 | + its estimate |
+| Moved out | A story moves from the release to another one. | −1 | − its estimate |
+| Cut | A story in the release becomes `cut`. | −1 | − its estimate |
+| Re-estimated | The agreed estimate of a story in scope changes. | 0 | the difference |
+| Estimated later | A story that was in scope without an estimate gets its first one. | 0 | + its first estimate, totalled apart from growth |
+
+A move is shown on both releases, as moved out of one and moved into the other, each with a link to the other release. A story that moves in and later out again shows both moves and nets to zero. A story added to the map already merged counts as **Added**, with its estimate if it has one; it adds scope and completes it at once, and ESM-135 lists it as having no lead time to measure. A story deleted from the map, which the guide asks people not to do, counts as removed and is labelled so. Status changes on the way to delivery (`planned`, `in-progress`, `blocked`, `merged`, `shipped`), and edits to a title, summary, priority, dependencies or personas, are not scope changes. A story keeps its ID through renames, so a rename is not a removal and an addition. The baseline scope plus the changes of every kind, including **Estimated later**, equals today's active scope, in stories and in points, and the tests check it.
+
+**Where people see it.**
+
+- **Release panel.** One line under the progress, for internal viewers: the baseline date, the scope then, and the net change since, such as “Baseline 2 Dec 2026: 3 stories, 18 points. Since: 1 added, 1 cut, +3 points re-estimated.” It links to the Analytics tab's **Scope** view for that release. With no baseline, the panel says how to set one.
+- **Analytics.** A **Scope** view, one of the Analytics tab's views. When a release is chosen, the ESM-132 burn-up marks the baseline date and the baseline scope, so growth after it is visible against the line. A **Scope since baseline** table lists each change with its kind, story, points and pull request, newest first, and its totals by kind.
+- **CLI and JSON.** `story-map releases <release ID> --history <file>` adds the baseline and the changes to its text and `--format json` output, from the same calculation the board uses. There is no separate report command.
+
+**Who sees it.** Internal viewers only, like the rest of Analytics. The customer projection drops `baselineDate`, and customers never receive the baseline, the changes or their points. Changes link to commits and pull requests, not to people, and the counts are never shown per person.
+
+**When the history can't answer.** With no history file, a baseline before the history starts, or a shallow clone that misses that day, the board shows “Scope on the baseline date is unknown: the history starts on …” and no counts. A baseline after today shows that there is nothing to compare yet. A story without an estimate is counted in stories and listed as missing an estimate, never as zero points.
+
+**Acceptance:** the baseline date is optional and validated as a UTC calendar date; release moves are attributed to both affected releases; baseline scope plus the changes equals today's active scope in stories and points; historical data limitations stay visible; nothing writes or overwrites a baseline except a person's map change; the release panel, Analytics and `story-map releases` show the same numbers; customer views never include the baseline or its changes.
+
+**Not included:** forecasts or on-track predictions; several baselines per release or a list of earlier baselines; an approval step beyond the pull request review; automatic baselines at a tag, at release start or on the board; setting the baseline from the board; notifications when scope changes; baselines for activities or for the whole map.
+
+**Depends on:** ESM-130 for the estimate, release and cut changes, and ESM-131 for the scope on a given day. The Analytics marker needs ESM-132's burn-up.
 
 **Estimate:** 5 points, agreed. A small schema field with validation and docs, plus scope-change counts built on the ESM-131 series.
 
@@ -137,15 +164,19 @@ The release starts with a spike, ESM-174, which puts a simple delivery report in
 
 **User story:** As a PM, I want status inventory and ageing trends so that I can find blocked work and excessive work in progress.
 
-**Scope:** cumulative-flow view by observed status over time, current WIP/blocked ageing, status transition interpretation and filters by release. Prefer actionable story links over individual productivity ranking.
+**Scope:** a **Flow** view in the Analytics tab (`show=flow`), with a cumulative-flow chart by observed status over time, current WIP/blocked ageing, status transition interpretation and filters by release. Prefer actionable story links over individual productivity ranking.
 
-**Acceptance:** every story belongs to only one status at each snapshot; statuses sum to observed inventory; unknown prehistory is labelled; historical reclassifications are handled consistently.
+**Acceptance:** every story belongs to only one status at each snapshot; statuses sum to observed inventory; unknown prehistory is labelled; historical reclassifications are handled consistently. A story counts under its ID at the time, so a story given a new ID leaves the flow under the old one and joins it under the new one, labelled, and is never counted twice on one day.
 
 **Depends on:** ESM-130 and ESM-131.
 
 **Estimate:** 8 points, agreed. A new accessible cumulative-flow chart with a table fallback, ageing views and release filters, the most new UI in the release.
 
 ## UI mockup
+
+There are two mockups: one for the ESM-174 spike, which shipped, and one for the rest of release 0.8.3, ESM-130 to ESM-133.
+
+### Analytics tab spike
 
 ![Mockup of the Analytics tab by day in the merged view, with totals, a bar chart of stories and a table of stories, points, tokens and spend per day](delivery-metrics-mockup.png)
 
@@ -157,6 +188,60 @@ What it shows:
 2. **Period, milestone and chart selectors.** The chart shows one measure at a time, and the table below it is the accessible data.
 3. **Where the data is limited.** The note says where the history starts and that values are today's.
 4. **Coverage, not zeros.** Days whose stories have no estimate or tokens show a dash and how many are missing, and empty days stay in the table.
+
+### Delivery visibility mockup
+
+![Mockup of the Analytics tab's release progress view: a burn-up of release 0.7.6 in stories with scope changes labelled and a table of each day's scope, a burn-down of release 0.8.1 in points, a release with no history, a weekly velocity chart and table over 12 weeks with the weeks before the history marked not known, and the history command's summary](delivery-visibility-mockup.png)
+
+The mockup is [delivery-visibility-mockup.html](delivery-visibility-mockup.html), for ESM-130 to ESM-133. It is built on the real `styles.css` and the Analytics tab's markup as ESM-174 shipped it: the tab row, toolbar, totals, bar chart and table. Every story, release, status and estimate in it is from this map. The numbers are worked out from the map's Git history on 30 November 2026, as the map stood at the end of each UTC day, from the merges to main. That is the calculation ESM-130 and ESM-131 will automate. Story counts, tokens and spend by week match what the shipped tab shows today. To refresh the image, open it in a browser at 1360 px wide and take a full-page screenshot.
+
+Proposed: the view tabs inside Analytics, the **Release**, **Units** and **Window** selectors, the burn charts and their styles, the scope-change columns, the not-known weeks, the insufficient-history state, the second line of the history summary, and the view's heading under the filters rather than beside them. The tab row, the period, milestone and chart selectors, the totals, the bar chart and the table are what ESM-174 shipped.
+
+What it shows:
+
+1. **View tabs inside Analytics.** **Delivered** is the ESM-174 table, which ESM-133 extends. **Release progress** is new in ESM-132. **Scope**, **Lead time** and **Flow** are 0.8.4's views (ESM-136, ESM-135 and ESM-138), shown greyed and tagged 0.8.4, as in the [0.8.4 mockup](#delivery-intelligence-mockup-084). Each tab is a link with a `show` parameter, `periods`, `release`, `scope`, `lead` or `flow`, so it works without JavaScript, and keeps the chosen release and milestone. They replace a **Show** select that an earlier draft of this mockup used. 0.8.3 ships only the **Delivered** and **Release progress** tabs, and each 0.8.4 story adds its own.
+2. **Release, chart, units, window and milestone,** as ESM-132's scope lists. Burn-up is the default. The release list starts with the release in progress.
+3. **Values at the time,** from ESM-130's history and ESM-131's daily series. A story that moved to another release later still counts where it was that day. The chart starts on the day the release got its first story, or at the start of the window if that is later.
+4. **Scope change apart from delivery.** Release 0.7.6 grew from 3 stories to 16 while its work was done, and each day's additions and removals are labelled on the scope line.
+5. **The table is the accessible data.** It says why scope or completion changed. On 23 November completion fell from 1 to 0 because ESM-503 moved to 0.7.4, which the table shows as a removal, not a reopening. On 24 November 4 stories were added already merged, so they count as added scope and as completed.
+6. **Points never treat a missing estimate as zero.** In the burn-down of 0.8.1, the release in progress, 21 points remain. ESM-193 and ESM-194 were merged with no estimate, so they are named and stay visible in story counts.
+7. **Insufficient history.** Release 0.1.0 was shipped before the history starts, so the view says why there is no chart, instead of drawing a flat line.
+8. **An 8 or 12 week window** for weeks, from ESM-133.
+9. **Not known is not zero.** The shipped tab shows weeks before the history as 0. Here they are hatched in the chart and grouped in one table row.
+10. **Velocity at the time.** Points are the estimate a story had when it was completed. ESM-146, ESM-147, ESM-154 and ESM-155 were estimated after they were merged, so their 15 points are in today's values but not in velocity.
+11. **The history command's summary.** ESM-130 adds a line to what `story-map history` prints: how many estimate, release and cut changes it found, and the earliest version it could read.
+12. **The heading under the filters.** The shipped tab puts **Delivered** and its window beside the filters, as the Story map toolbar does. Here the filters lead the toolbar, and the heading sits just above the history note and totals it describes. This changes ESM-174's layout, so ESM-133 carries it for the **Delivered** view, and ESM-132 builds **Release progress** the same way. The heading keeps the shipped `esm-toolbar-label` element and style, and the filter form keeps its **Analytics options** label, so screen reader users still know which view the filters belong to before they reach the heading.
+
+To keep each view readable, the same way as the [0.8.4 mockup](#delivery-intelligence-mockup-084):
+
+- **Each view opens with a description and a finding.** The description says, for someone new to the tab, what the view shows and how to read its chart, in at most two short sentences, about 30 words. The finding gives what this release's numbers say in one short sentence, such as “In 0.7.6: it grew from 3 stories to 16, and all 16 were merged by 27 Nov”. The message for a release with no history is as short.
+- **At most four tiles.** Release progress shows Scope, Completed and Remaining, and the burn-down shows only Remaining and Completed. Points go on one muted line under the tiles, because they matter less on a first read than which stories arrived and were done. The release with no history needs no tiles.
+- **Long lists show 8 rows** and a **Show N more** control, the `<details>` element with the board's `esm-brief-details` style, which opens in place without JavaScript. The rows after the first 8 are a second table with the same column widths, which repeats the column headers for screen readers only. So the burn-up's 9 days show 8 and one more.
+- **The history and coverage note sits at the foot of each view,** under its table, and views and frames have more space between them.
+
+### Delivery intelligence mockup (0.8.4)
+
+![Mockup of the Analytics tab's view tabs, with the Scope view for release 0.7.6 since a baseline on 23 November, the Lead time view for the same release, the Flow view for all releases with cumulative flow and stories waiting now, and the 0.7.6 release panel with its baseline line](delivery-intelligence-mockup.png)
+
+The mockup is [delivery-intelligence-mockup.html](delivery-intelligence-mockup.html), for ESM-135, ESM-136 and ESM-138. It is built on the real `styles.css` and the shipped Analytics tab, tab row, toolbar and release panel markup. The numbers are this repository's map and its `story-map history` file on 30 November 2026, with the release moves and estimate changes read from each revision of the map, as ESM-130 will record them. The map has no baselines yet, so 0.7.6 has one of 23 November 2026 for the mockup. The view tabs, the release selector, the new views, their descriptions and findings, the Show more controls and the release panel's baseline line are proposed, and the burn-up is a simplified stand-in for ESM-132's. To refresh the image, take a full-page screenshot at 1360 px wide.
+
+What it shows:
+
+1. **A tab for each Analytics view.** **Delivered** (ESM-174) and **Release progress** (ESM-132) from 0.8.3, then **Scope**, **Lead time** and **Flow** from 0.8.4. Each tab is a link with its query parameter, such as `?view=analytics&show=scope`, so it works without JavaScript, and the release and milestone choices carry over. The 0.8.3 mockup uses the same tabs.
+2. **Scope since baseline (ESM-136).** A short description of how to read the chart against the agreed scope, then one sentence on what it found for this release, and four tiles: the baseline, how much the scope grew, how much it shrank, and today. Points go on one line under the tiles. 0.7.6 grew from 5 stories and 21 points to 16 stories and 58 points, all of it from stories added, moved in or estimated after the baseline, and none of it from slow delivery.
+3. **The baseline on the burn-up.** A marker on the baseline date and a line at the baseline scope, with the growth after it shaded.
+4. **Each change, with its pull request.** A move names the release it came from, and links go to pull requests, never to people.
+5. **Lead time (ESM-135).** Its own view, with a description of both measures and how to read the bars, then the median and 85th percentile from entering the map to merged, merged to shipped as its own value, a distribution and each story. Stories added to the map already merged are listed as not measured, not as zero.
+6. **Cumulative flow (ESM-138).** In the Flow view, with a description of how to read the bands. Every story in the map by status at the end of each day, for all releases, with the table as the accessible data. Here the merged band shows work waiting to ship until 28 November.
+7. **Waiting now (ESM-138).** Blocked, in-progress and merged-but-not-shipped stories, with how long each has waited, linking to their panels.
+8. **The release panel (ESM-136).** One line with the baseline and the net change since, linking to the Scope view.
+
+To keep each view readable:
+
+- **Short words.** Each view's description says what it shows and how to read its chart, in at most two short sentences, about 30 words, as in 0.8.3's mockup. Its finding is one short sentence, and a view's no-history or no-baseline message is as short. Detail goes in the history note at the foot of the view or in the docs, not in the description.
+- **Long lists show 8 rows** and a **Show N more** control. This applies to the scope changes, the lead times and the release panel's stories. The control is a `<details>` element using the board's existing `esm-brief-details` style, so it opens in place without JavaScript, and the server still sends every row. The rows after the first 8 are a second table with the same columns, which repeats the column headers for screen readers only. Lists of 8 or fewer, such as Waiting now, show in full.
+- **Four tiles in the Scope view, not seven.** Added and Moved in became one **Grew by** tile that keeps both counts. Moved out or cut became **Shrank by**. **Re-estimated** and **Estimated later** became the points line under the tiles. They change points, not stories, and points matter less on a first read than which stories arrived, so they don't need tiles of their own. The table still lists each of them as its own kind of change.
+- **More space.** Each view's heading sits 32 px below the filters, and the sections within a view are 64 px apart, with a dividing line. `styles.css` has no spacing tokens, so these are plain values for now. The history note moves to the foot of each view, under its table.
 
 ## Implementation guidance
 
@@ -171,22 +256,31 @@ What it shows:
 Following [Record architecture decisions](../ENGINEERING-OVERVIEW.md#record-architecture-decisions):
 
 - **Where it runs.** Inside the existing package: pure functions of the map and the history file, shared by the board's Analytics tab and any CLI output. `story-map history` stays the only Git reader. No server, database or second generated file, as the [measurement contract](#measurement-contract-applies-to-every-story) says, and no chart library.
-- **Data and contracts.** Upstream, it reads the map and the history file that hosts already pass to the board with `--history`. Downstream, ESM-130 adds a new optional list of estimate, release and cut changes to the history file, kept out of `events` so a board from an earlier release still reads it. ESM-136 adds an optional `baselineDate` to releases in the map format and its JSON Schema. The board gains an Analytics tab and its query parameters, and ESM-134 adds a summary to each release lane.
-- **Boundaries.** [Project, then filter, then render](../ENGINEERING-OVERVIEW.md#security-boundaries-to-preserve) and the customer allow-list: the tab, its data, points, tokens, spend and its query parameters never reach a customer view. **History contains names**: the new history list stays in the internal history file. **Bounded input**: the history file keeps the schema's limits.
+- **Data and contracts.** Upstream, it reads the map and the history file that hosts already pass to the board with `--history`. Downstream, ESM-130 adds a new optional list of estimate, release and cut changes to the history file, kept out of `events` so a board from an earlier release still reads it. ESM-136 adds an optional `baselineDate` to releases in the map format and its JSON Schema, a `release-baseline` command and its edits op, and baseline and scope-change fields in `story-map releases --format json`. The board gains an Analytics tab and its query parameters, and ESM-134 adds a summary to each release lane.
+- **Boundaries.** [Project, then filter, then render](../ENGINEERING-OVERVIEW.md#security-boundaries-to-preserve) and the customer allow-list: the tab, its data, points, tokens, spend and its query parameters never reach a customer view. **History contains names**: the new history list stays in the internal history file, and ESM-136's scope changes link to commits and pull requests, never count per person. The customer projection drops `baselineDate`. **Bounded input**: the history file keeps the schema's limits.
 - **Reversibility.** The tab and the calculations are additive and save nothing, so they can be removed in a release. The new history list and `baselineDate` are the harder parts: once hosts build history files or write maps with them, the parsers must keep accepting them.
 
-Consequential decision, a **proposal** for a person to agree before ESM-130 and ESM-136 go `in-progress`: extend two saved formats, the history file with a new optional list (ESM-130), and the map with `baselineDate` on releases (ESM-136).
+Consequential decision, a **proposal** for a person to agree before ESM-130 and ESM-136 go `in-progress`: extend two saved formats, the history file with a new optional list (ESM-130), and the map with `baselineDate` on releases (ESM-136), set only by a person through the proposed `release-baseline` command or by hand.
 
 - **Consumers:** hosts that build the history file or write maps, the board, and any host code that parses either file.
-- **Alternatives considered:** for the history file, adding the changes to `events`, not chosen because `parseStoryMapHistory` accepts only `added` and `status` events, so an older board would reject the file; and a separate precomputed metrics file, deferred until a real limit needs one.
+- **Alternatives considered:** for the history file, adding the changes to `events`, not chosen because `parseStoryMapHistory` accepts only `added` and `status` events, so an older board would reject the file; and a separate precomputed metrics file, deferred until a real limit needs one. For the baseline, a Git tag or a saved list of the stories at baseline, not chosen because a tag is not reviewed in a pull request and is often missing from shallow clones, and a saved list copies the history and can drift from it; only the date is saved, and the scope is rebuilt from history.
 - **Agreed by:** not yet. The team agreed the estimates, but the plan does not record agreement of the format changes.
-- **Revisit if** an older board rejects history files with the new list, if teams rarely set `baselineDate`, or if calculating in the board proves too slow for a large history, which is when the plan says to add a precomputed file.
+- **Revisit if** an older board rejects history files with the new list, if teams rarely set `baselineDate` or need several baselines per release, or if calculating in the board proves too slow for a large history, which is when the plan says to add a precomputed file.
 
 ## Decisions to settle before implementation
 
 - Whether a 'completed' story that subsequently reopens should reduce cumulative burn-up or whether separate net-completed versus ever-completed series should be offered. Proposed default: net-completed, with status history explaining reversals.
 - When a story is moved between releases, whether its earlier delivered work appears historically in its old release. Proposed: yes for historical snapshots, with a separate current-scope view.
+- How a story added to a release already merged or shipped counts. Proposed, as the [delivery visibility mockup](#delivery-visibility-mockup) shows: as added scope and as completed work on the day it was added, labelled in the table.
+- How an estimate added after a story was completed counts. Proposed, as the mockup shows: in today's values, but not in velocity or burn charts for the days before it was added.
 - Whether Analytics is a top-level tab or a release-specific panel first. Settled by ESM-174: a top-level **Analytics** tab, plus a small release-row summary in ESM-134.
+- How to store a release's baseline (ESM-136). Proposed: a `baselineDate` on the release, with the scope rebuilt from the history file. Alternatives: a Git tag, which is not reviewed in a pull request, is often missing from CI's shallow clones and already marks shipping here; or a saved list of the stories and estimates at baseline, which copies the history and can drift from it.
+- Whether a baseline is a day or a commit (ESM-136). Proposed: a UTC day, counting changes up to the end of it. A commit SHA would be exact, but squashing and rebasing a branch replace it.
+- How a first estimate after the baseline counts (ESM-136). Proposed: as **Estimated later**, shown apart from growth, because the work was already in scope; the baseline's points say how many stories had no estimate then.
+- What a baseline dated today means (ESM-136). It is the scope at the end of that UTC day, so changes later the same day still join it. Proposed: keep the end-of-day rule, and have `release-baseline` say so when the date is today, suggesting `--date` with yesterday when the scope was agreed earlier.
+- How the Analytics tab switches between its views (ESM-132, ESM-135, ESM-136, ESM-138). Settled in both mockups: a row of view tabs (Delivered, Release progress, Scope, Lead time, Flow), each a link with a `show` query parameter, in place of a **Show** select, which gets hard to scan at five views.
+- Whether the board or `story-map actions` should prompt for a baseline once a release has a story in progress (ESM-136). Proposed: no. The field is optional, and a prompt would nag every host that does not use baselines.
+- Whether the ESM-136 estimate still holds (ESM-136). The spec now names a release panel line, an Analytics table and a CLI command as well as the field. The team agreed 5 points before the spec was written, so it should confirm or re-agree the estimate before the story starts; the map keeps 5 until it does.
 
 ## Not now
 
