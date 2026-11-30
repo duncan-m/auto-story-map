@@ -2693,16 +2693,16 @@ stories:
       - AGENTS.md
       - docs/story-map.md#approve-changes-in-chat
   - id: ESM-198
-    title: Run the test suite once per Node version in CI
+    title: Stop repeating the test suite in one CI cell
     activity: review
     release: v0-8-1
     status: planned
     jobs:
       - plan-and-build
     summary: |-
-      CI runs the full test suite once per Node version, rather than once per Node and React pair.
-      The React 18 and 19 cells run the same tests today, as both install the React in the lockfile. Only the smoke test uses the cell's React.
-      Done when: the React 18 cells skip the tests but still build, validate and smoke-test the package, and the required check names don't change.
+      CI stops running the test suite in the Node 20 / React 18 cell, which repeats Node 20 / React 19 exactly.
+      Both cells install the React in the lockfile, so only the smoke test differs. Node 26 keeps both runs, as its plain run is where time limits are checked.
+      Done when: Node 20 / React 18 skips the tests but still smoke-tests the package with React 18, and the required check names don't change.
       Not included: dropping Node 20, or the release workflow.
     sources:
       - docs/plans/ci-check-overlap.md#1-run-the-tests-once-per-node-version

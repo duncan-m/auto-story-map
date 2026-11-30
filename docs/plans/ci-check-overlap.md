@@ -2,7 +2,7 @@
 
 Status: proposed. The work is ESM-198 and ESM-199 in the **0.8.1: Dependency planning and graph** release of the map. None has an agreed estimate yet.
 
-Two parts of CI do work another part already does. The React 18 and React 19 cells of `ci.yml` run the same test suite, and OSV-Scanner and Trivy both check the lockfile for vulnerable dependencies. The repeated tests only cost runner minutes, since every PR job finishes in about two minutes in parallel. The repeated scan costs more: Trivy fails every PR when a new advisory names any fixable dependency, including PRs that didn't touch it, which is the case ESM-194's docs had to explain. The owner reviewed the workflows on 30 November 2026 and asked for this plan.
+Two parts of CI do work another part already does. The React 18 and React 19 cells of `ci.yml` run the same test suite, and OSV-Scanner and Trivy both check the lockfile for vulnerable dependencies. The repeated tests only cost runner minutes, since every PR job finishes in about two minutes in parallel. The repeated scan costs more: Trivy fails every PR when a new advisory names any fixable dependency, including PRs that didn't touch it, which is the case ESM-194's docs had to explain. A Claude Code session reviewed the workflows on 30 November 2026, and the owner asked for this plan from its findings.
 
 Items are numbered in the order they should be built. They touch different workflows, so either can go first.
 
@@ -23,17 +23,19 @@ Planned, and overlapping: none. No planned story changes the CI workflows.
 
 ESM-198. Each `ci.yml` cell runs `npm ci`, which installs the React version in `package-lock.json`, whatever the cell's name says. So the React 18 and React 19 cells for one Node version run the same `npm test`. Only `scripts/smoke-package.sh` installs the cell's React, into an empty project, and renders the board with it.
 
-Change the `Run the tests` step's condition so it runs only in the React 19 cells, where the lockfile's React is what the tests use. Node 26 / React 19 keeps running coverage instead. The React 18 cells keep the build, validate, the schema check and the smoke test, which is the only check that exercises React 18.
+Change the `Run the tests` step's condition so it doesn't run in Node 20 / React 18, the one cell whose tests repeat another cell exactly. Node 26 needs both of its runs: Node 26 / React 19 runs coverage, and `assertFasterThan` skips its time limits under coverage, so Node 26 / React 18's plain `npm test` is the only place those limits are enforced on Node 26. Node 20 / React 18 keeps the build, validate, the schema check and the smoke test, which is the only check that exercises React 18 on Node 20.
 
 Keep the matrix and the four cell names. They are required checks in the "Protect main" ruleset, so splitting the work into separate jobs would mean changing the ruleset in the same PR, for no gain in what is checked.
 
 Done when:
 
-- The React 18 cells finish without running `npm test`, and their smoke test still passes with React 18.
-- Node 20 / React 19 runs `npm test` and Node 26 / React 19 runs `npm run coverage`, as now.
+- Node 20 / React 18 finishes without running `npm test`, and its smoke test still passes with React 18.
+- Node 20 / React 19 and Node 26 / React 18 run `npm test`, and Node 26 / React 19 runs `npm run coverage`, as now.
 - The required checks in the ruleset are unchanged, and the numbered list under `ci.yml` in the engineering overview says which cells run the tests.
 
-Add a check to `test/workflows.test.mjs` that only the React 19 cells run the tests, so a later edit can't silently drop them on one Node version.
+Add a check to `test/workflows.test.mjs` that each Node version still runs `npm test` without coverage in one cell, so a later edit can't silently drop the tests or the time limits on one Node version.
+
+This saves one test run of four, not two. Skipping the tests in both React 18 cells would save another, but would leave the time limits unchecked on Node 26.
 
 ## 2. Gate on the vulnerabilities a pull request adds
 
@@ -42,7 +44,7 @@ ESM-199. Four things check dependencies for known vulnerabilities today:
 | Check | When | Fails on |
 | --- | --- | --- |
 | OSV-Scanner PR scan (`osv-scanner-pr.yml`), required | PRs and the merge queue | Vulnerabilities the PR adds, compared with the base branch |
-| OSV-Scanner scheduled scan (`dependency-scan.yml`) | Pushes to `main` and weekly | Nothing: it uploads every finding to the Security tab |
+| OSV-Scanner scheduled scan (`dependency-scan.yml`) | Pushes to `main` and weekly | Not required. It uploads every finding to the Security tab. Check whether Google's reusable workflow also fails the run by default (`fail-on-vuln`), and set it explicitly in ESM-199 |
 | Trivy `vuln` scanner (`security-scans.yml`), required | PRs, pushes to `main` and weekly | Any fixable vulnerability in the repository |
 | Dependabot alerts | When an advisory is published | Nothing: it raises an alert |
 
@@ -69,7 +71,7 @@ No mockup: neither story changes the board or any other UI. Both change CI workf
 
 - **Where it runs:** in the existing GitHub Actions workflows, `ci.yml` and `security-scans.yml`. No new workflow, job or service.
 - **Data and contracts:** the consumers are the "Protect main" ruleset, which names the required checks, and `test/workflows.test.mjs`, which reads the workflows. Neither story renames a job, so the ruleset is unchanged. The package, its exports, the map format and the host CI template, `templates/story-map-ci.yml`, are untouched, so hosts see no change.
-- **Boundaries:** ESM-198 touches none: what is tested on each Node and React version stays the same. ESM-199 changes the supply-chain gate, a security boundary. Today no PR merges while any fixable vulnerability is in the lockfile. After it, a PR is blocked only for vulnerabilities it adds, and existing ones are tracked as alerts. This is a proposal. It reverses part of ESM-194's "fail on any finding", which the owner agreed on 29 November 2026 in #215. The alternative considered was keeping Trivy's `vuln` scanner and removing OSV-Scanner instead, which keeps the strict gate but keeps blocking unrelated PRs and loses the Security tab view. Agreed by: not yet. A person agrees it before ESM-199 goes `in-progress`. Revisit if a known vulnerability stays on `main` for more than a week because nothing blocked it.
+- **Boundaries:** ESM-198 touches none: each Node version still runs the tests, with their time limits, against the lockfile's React 19, and each React version is still smoke-tested on both Node versions. ESM-199 changes the supply-chain gate, a security boundary. Today no PR merges while any fixable vulnerability is in the lockfile. After it, a PR is blocked only for vulnerabilities it adds, and existing ones are tracked as alerts. This is a proposal. It reverses part of ESM-194, which made both scans "fail on any finding" when #215 merged. That behaviour isn't one of the decisions the engineering overview records as agreed. The alternative considered was keeping Trivy's `vuln` scanner and removing OSV-Scanner instead, which keeps the strict gate but keeps blocking unrelated PRs and loses the Security tab view. Agreed by: not yet. A person agrees it before ESM-199 goes `in-progress`. Revisit if a known vulnerability stays on `main` for more than a week because nothing blocked it.
 - **Reversibility:** each story is a revert of one workflow change. Restoring `vuln,misconfig` in Trivy's scanners brings back the strict gate at once.
 
 ## Decisions to make
