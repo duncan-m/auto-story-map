@@ -598,6 +598,8 @@ releases:
 
       Activity and release titles stay in view while the board scrolls (ESM-157). Mockup: docs/plans/sticky-board-headings.md#ui-mockup
 
+      Confirm all of a release's drafted impact with one command (ESM-196), so approving a release takes one step.
+
       Plans: docs/plans/map-versions.md, docs/plans/0.4.0-enhancements.md and docs/plans/sticky-board-headings.md
     impact:
       - metric: Map changes that are missing from feature PRs
@@ -1144,6 +1146,26 @@ stories:
     sources:
       - docs/plans/map-versions.md#3-switch-the-board-to-an-earlier-version
       - docs/plans/map-versions.md#ui-mockup
+  - id: ESM-196
+    title: Confirm a release's drafted impact in one step
+    activity: review
+    release: v0-8-2
+    status: planned
+    jobs:
+      - plan-and-build
+    personas:
+      - founder
+    summary: |-
+      For the person approving a release's plan: confirming 0.8.1 to 0.8.4 took eight commands, each with the release ID typed back.
+      `story-map confirm <release ID> --impact all` shows the release's summary, notes and drafted impact, then confirms it all after one typed-back ID.
+      Done when one command clears a release's impact drafts and its diff lists each.
+      Leaves out the board, and jobs and persona contexts.
+    notes: |-
+      Extends the existing `<release ID> --impact <n>` form rather than adding a flag like `--all-in <persona ID>`. It still refuses --write without a terminal, so agents keep to dry runs.
+      A release's summary and notes have no draft flag today. Making them confirmable too would add a field to the saved format, which needs an agreed architecture decision first.
+    sources:
+      - docs/story-map.md#confirm-a-draft
+      - docs/story-map.md#release-notes-and-impact
   - id: ESM-162
     title: Show the map changes only a person should make
     activity: review
