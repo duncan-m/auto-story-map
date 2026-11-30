@@ -1096,7 +1096,7 @@ stories:
     title: Read the map as it was at a version
     activity: explore
     release: v0-8-2
-    status: in-progress
+    status: merged
     estimate: 3
     priority: could
     jobs:
@@ -1114,7 +1114,7 @@ stories:
     title: List the map's versions and compare any two
     activity: review
     release: v0-8-2
-    status: in-progress
+    status: merged
     estimate: 3
     priority: should
     jobs:
@@ -1154,7 +1154,7 @@ stories:
     title: Confirm a release's drafted impact in one step
     activity: review
     release: v0-8-2
-    status: in-progress
+    status: merged
     estimate: 2
     jobs:
       - plan-and-build
