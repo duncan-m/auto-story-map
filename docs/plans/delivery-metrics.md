@@ -113,7 +113,7 @@ The release starts with a spike, ESM-174, which puts a simple delivery report in
 
 **User story:** As a Solo Builder, I want to know how long stories take from entering the map to reaching merged and shipped so that I can see how long work waits and distinguish build time from release delay.
 
-**Scope:** lead time from a story's first observed entry in the map to the chosen completion milestone; merged-to-shipped delay as a separate value. Exclude or label stories that entered before the observable history instead of guessing. Cycle time is out of scope: stories rarely reach the default branch as `in-progress`, so the start of work is not observable from the map's history.
+**Scope:** a **Lead time** view in the Analytics tab (`show=lead`), showing lead time from a story's first observed entry in the map to the chosen completion milestone; merged-to-shipped delay as a separate value. Exclude or label stories that entered before the observable history instead of guessing. Cycle time is out of scope: stories rarely reach the default branch as `in-progress`, so the start of work is not observable from the map's history.
 
 **Acceptance:** durations and distribution statistics handle re-openings, blocked periods, entries before the observable history and long-tail outliers with a documented policy.
 
@@ -144,7 +144,7 @@ A move is shown on both releases, as moved out of one and moved into the other, 
 
 **Where people see it.**
 
-- **Release panel.** One line under the progress: the baseline date, the scope then, and the net change since, such as “Baseline 2 Dec 2026: 3 stories, 18 points. Since: 1 added, 1 cut, +3 points re-estimated.” It links to the release in Analytics. With no baseline, the panel says how to set one.
+- **Release panel.** One line under the progress: the baseline date, the scope then, and the net change since, such as “Baseline 2 Dec 2026: 3 stories, 18 points. Since: 1 added, 1 cut, +3 points re-estimated.” It links to the Analytics tab's **Scope** view for that release. With no baseline, the panel says how to set one.
 - **Analytics.** A **Scope** view, one of the Analytics tab's views. When a release is chosen, the ESM-132 burn-up marks the baseline date and the baseline scope, so growth after it is visible against the line. A **Scope since baseline** table lists each change with its kind, story, points and pull request, newest first, and its totals by kind.
 - **CLI and JSON.** `story-map releases <release ID> --history <file>` adds the baseline and the changes to its text and `--format json` output, from the same calculation the board uses. There is no separate report command.
 
@@ -164,7 +164,7 @@ A move is shown on both releases, as moved out of one and moved into the other, 
 
 **User story:** As a PM, I want status inventory and ageing trends so that I can find blocked work and excessive work in progress.
 
-**Scope:** cumulative-flow view by observed status over time, current WIP/blocked ageing, status transition interpretation and filters by release. Prefer actionable story links over individual productivity ranking.
+**Scope:** a **Flow** view in the Analytics tab (`show=flow`), with a cumulative-flow chart by observed status over time, current WIP/blocked ageing, status transition interpretation and filters by release. Prefer actionable story links over individual productivity ranking.
 
 **Acceptance:** every story belongs to only one status at each snapshot; statuses sum to observed inventory; unknown prehistory is labelled; historical reclassifications are handled consistently. A story counts under its ID at the time, so a story given a new ID leaves the flow under the old one and joins it under the new one, labelled, and is never counted twice on one day.
 
