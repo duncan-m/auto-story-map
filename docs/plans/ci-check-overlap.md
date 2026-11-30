@@ -1,6 +1,6 @@
 # Plan: Trim the CI checks that repeat each other
 
-Status: proposed. The work is ESM-198 and ESM-199 in the **0.8.1: Dependency planning and graph** release of the map. None has an agreed estimate yet.
+Status: planned. The work is ESM-198 and ESM-199 in the **0.8.1: Dependency planning and graph** release of the map. None has an agreed estimate yet.
 
 Two parts of CI do work another part already does. The React 18 and React 19 cells of `ci.yml` run the same test suite, and OSV-Scanner and Trivy both check the lockfile for vulnerable dependencies. The repeated tests only cost runner minutes, since every PR job finishes in about two minutes in parallel. The repeated scan costs more: Trivy fails every PR when a new advisory names any fixable dependency, including PRs that didn't touch it, which is the case ESM-194's docs had to explain. A Claude Code session reviewed the workflows on 30 November 2026, and the owner asked for this plan from its findings.
 
@@ -71,15 +71,15 @@ No mockup: neither story changes the board or any other UI. Both change CI workf
 
 - **Where it runs:** in the existing GitHub Actions workflows, `ci.yml` and `security-scans.yml`. No new workflow, job or service.
 - **Data and contracts:** the consumers are the "Protect main" ruleset, which names the required checks, and `test/workflows.test.mjs`, which reads the workflows. Neither story renames a job, so the ruleset is unchanged. The package, its exports, the map format and the host CI template, `templates/story-map-ci.yml`, are untouched, so hosts see no change.
-- **Boundaries:** ESM-198 touches none: each Node version still runs the tests, with their time limits, against the lockfile's React 19, and each React version is still smoke-tested on both Node versions. ESM-199 changes the supply-chain gate, a security boundary. Today no PR merges while any fixable vulnerability is in the lockfile. After it, a PR is blocked only for vulnerabilities it adds, and existing ones are tracked as alerts. This is a proposal. It reverses part of ESM-194, which made both scans "fail on any finding" when #215 merged. That behaviour isn't one of the decisions the engineering overview records as agreed. The alternative considered was keeping Trivy's `vuln` scanner and removing OSV-Scanner instead, which keeps the strict gate but keeps blocking unrelated PRs and loses the Security tab view. Agreed by: not yet. A person agrees it before ESM-199 goes `in-progress`. Revisit if a known vulnerability stays on `main` for more than a week because nothing blocked it.
+- **Boundaries:** ESM-198 touches none: each Node version still runs the tests, with their time limits, against the lockfile's React 19, and each React version is still smoke-tested on both Node versions. ESM-199 changes the supply-chain gate, a security boundary. Today no PR merges while any fixable vulnerability is in the lockfile. After it, a PR is blocked only for vulnerabilities it adds, and existing ones are tracked as alerts. It reverses part of ESM-194, which made both scans "fail on any finding" when #215 merged. That behaviour isn't one of the decisions the engineering overview records as agreed. The alternative considered was keeping Trivy's `vuln` scanner and removing OSV-Scanner instead, which keeps the strict gate but keeps blocking unrelated PRs and loses the Security tab view. Agreed by the repository owner on 30 November 2026, in #233. Revisit if a known vulnerability stays on `main` for more than a week because nothing blocked it.
 - **Reversibility:** each story is a revert of one workflow change. Restoring `vuln,misconfig` in Trivy's scanners brings back the strict gate at once.
 
 ## Decisions to make
 
 | Question | Proposal |
 | --- | --- |
-| A. Which check gates dependency vulnerabilities on PRs? | OSV-Scanner's PR scan, which fails only on what the PR adds. Trivy keeps only the `secret` scanner. |
-| B. Should an existing vulnerability on `main` still block every PR? | No. It is tracked in the Security tab and Dependabot alerts and fixed in its own PR. This is the trade the owner needs to agree for ESM-199. |
+| A. Which check gates dependency vulnerabilities on PRs? | Agreed by the owner on 30 November 2026: OSV-Scanner's PR scan, which fails only on what the PR adds. Trivy keeps only the `secret` scanner. |
+| B. Should an existing vulnerability on `main` still block every PR? | Agreed by the owner on 30 November 2026: no. It is tracked in the Security tab and Dependabot alerts and fixed in its own PR. |
 | C. Turn on Dependabot security updates? | Yes, separately. They are off, so today an alert raises no fix PR. It is a repository setting, not part of either story, and the owner changes it. |
 | D. Keep testing Node 20, which reached end of life in April 2026? | Yes, while `engines` says `>=20`. Raising the minimum is a product decision with its own story and changelog entry, not part of this cleanup. |
 
