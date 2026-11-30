@@ -2337,7 +2337,11 @@ stories:
     jobs:
       - get-oriented
       - agree-first-release-plan
-    summary: Show observed lead time from entering the map to merged or shipped, and merged-to-shipped delay, distinguishing unknown dates from zero durations.
+    summary: |-
+      Internal viewers see how long stories take from entering the map to merged, and from merged to shipped, in the Analytics tab's Lead time view.
+      Without it, nobody can tell whether work waits to start, to be built or to be released.
+      Done when: the view shows the median, 85th percentile, a distribution and each story, and a story with no observable wait shows as not measured, not zero.
+      Not included: cycle time, since the map rarely sees work start, or forecasts.
     sources:
       - docs/plans/delivery-metrics.md#6-measure-lead-time
       - docs/plans/delivery-metrics.md#delivery-intelligence-mockup-084
@@ -2397,7 +2401,11 @@ stories:
     jobs:
       - get-oriented
       - agree-first-release-plan
-    summary: Show cumulative status inventory, WIP and blocked ageing to identify delivery bottlenecks.
+    summary: |-
+      Internal viewers see how many stories sit in each status day by day, and which have waited longest as blocked, in progress or merged but not shipped.
+      Piles of merged work waiting for a release, and blocked stories, go unnoticed until someone asks.
+      Done when: the Flow view's bands add up to the stories in the map each day, unknown history is labelled, and each waiting story links to its panel.
+      Not included: ranking people or agents by output.
     sources:
       - docs/plans/delivery-metrics.md#8-display-cumulative-flow-and-bottlenecks
       - docs/plans/delivery-metrics.md#delivery-intelligence-mockup-084
