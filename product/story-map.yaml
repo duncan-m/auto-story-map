@@ -598,6 +598,8 @@ releases:
 
       Activity and release titles stay in view while the board scrolls (ESM-157). Mockup: docs/plans/sticky-board-headings.md#ui-mockup
 
+      Step columns (ESM-108). Mockup: docs/plans/0.4.0-enhancements.md#ui-mockup
+
       Confirm all of a release's drafted impact with one command (ESM-196), so approving a release takes one step.
 
       Plans: docs/plans/map-versions.md, docs/plans/0.4.0-enhancements.md and docs/plans/sticky-board-headings.md
@@ -993,6 +995,7 @@ stories:
       Not included: steps for customers before they have customer titles, or editing steps on the board.
     sources:
       - docs/plans/0.4.0-enhancements.md#6-expandable-steps-within-activities
+      - docs/plans/0.4.0-enhancements.md#ui-mockup
     customer:
       title: Break activities into steps
       summary: Expand an activity to see its steps and the stories under each one.
