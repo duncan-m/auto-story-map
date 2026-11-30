@@ -1004,9 +1004,11 @@ stories:
     title: Audit the map against the code on a schedule
     activity: review
     release: v0-8-2
-    status: in-progress
+    status: merged
     estimate: 5
     priority: must
+    tokens: 10137967
+    estimatedCostUsd: 4.42
     dependsOn:
       - ESM-105
     jobs:
