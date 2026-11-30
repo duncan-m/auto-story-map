@@ -1151,6 +1151,7 @@ stories:
     activity: review
     release: v0-8-2
     status: planned
+    estimate: 2
     jobs:
       - plan-and-build
     personas:

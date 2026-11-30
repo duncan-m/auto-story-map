@@ -1,6 +1,6 @@
 # Plan: Confirm a release's drafted impact in one step
 
-Status: proposed. The work is ESM-196 in the **0.8.2: Map versions, steps and audit** release of the map. It has no agreed estimate yet: 2 points is proposed below, for the owner to agree.
+Status: proposed. The work is ESM-196 in the **0.8.2: Map versions, steps and audit** release of the map. Its estimate, 2 points, was agreed by Duncan Malcolm, the repository owner, in chat on 30 November 2026.
 
 Agents draft each release's expected impact, and only a person confirms it. Today `story-map confirm` takes one impact item at a time, and asks the person to type the release ID back for each one. Confirming the eight drafted items in 0.8.1 to 0.8.4 took eight commands, with the ID typed eight times, and the person never saw a release's items side by side before approving them. This story lets the person read a release's summary, notes and every drafted impact item together, and confirm them all with one typed-back ID.
 
@@ -97,7 +97,7 @@ There is no mockup: this story changes only the `confirm` command's text and JSO
 | A. Should `--impact all` on a release with no drafts exit 0 or 1? | Exit 0 with “Nothing to confirm”, as `--all-in` does, so a person running it after a colleague has confirmed them is not told it failed. |
 | B. Should `story-map actions` and the Actions tab suggest `--impact all` when a release has more than one drafted item? | Not in this story: they list one action per draft, and changing them changes board copy. Propose it as a follow-up once `--impact all` has been used. |
 | C. Agree the two additive contract changes in **Architecture decisions**: the `{ allImpactOf }` target and the JSON `release` object. | Agree both, so the story can go `in-progress`. |
-| D. Agree the estimate. | 2 points, as below. |
+| D. Agree the estimate. | Agreed: 2 points, by the owner in chat on 30 November 2026. |
 
 ## Not now
 
@@ -111,8 +111,8 @@ There is no mockup: this story changes only the `confirm` command's text and JSO
 
 | Story | Points |
 | --- | --- |
-| ESM-196: Confirm a release's drafted impact in one step | 2 (proposed, not agreed) |
-| **Total** | **2 (proposed)** |
+| ESM-196: Confirm a release's drafted impact in one step | 2 |
+| **Total** | **2** |
 
 ESM-110 was 3 points: it built the `confirm` command from nothing, with three kinds of draft, `--all-in`, the terminal check, the typed-back ID, JSON output, the guide section and its tests. ESM-196 reuses all of that. The new work is one more target form that loops over a release's impact as `--all-in` loops over jobs, the release summary and notes in the dry run, the JSON `release` object, the help and guide text, and nine tests. That is more than a 1-point change, because it touches a public type, adds output that must escape agent-written text, and needs the refusal paths tested again, but clearly less than ESM-110. The owner agrees the estimate in chat before it goes in the map.
 
