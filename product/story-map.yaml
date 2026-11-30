@@ -1113,6 +1113,26 @@ stories:
     notes: Internal only. Snapshots are off by default and capped at 30, so existing history files keep their size.
     sources:
       - docs/plans/map-versions.md#3-switch-the-board-to-an-earlier-version
+  - id: ESM-196
+    title: Confirm a release's drafted impact in one step
+    activity: review
+    release: v0-8-2
+    status: planned
+    jobs:
+      - plan-and-build
+    personas:
+      - founder
+    summary: |-
+      For the person approving a release's plan, who today confirms each drafted impact item with its own command and types the release ID back each time.
+      `story-map confirm <release ID> --all` shows the release's summary, notes and every drafted impact item, then confirms them after one typed-back ID.
+      Done when one command clears a release's impact drafts and its diff lists each one.
+      Leaves out the board, and jobs, which `--all-in` covers.
+    notes: |-
+      Mirrors `--all-in <persona ID>` for jobs. It still refuses --write without a terminal, so agents keep to dry runs.
+      A release's summary and notes have no draft flag today. Making them confirmable too would add a field to the saved format, which needs an agreed architecture decision first.
+    sources:
+      - docs/story-map.md#confirm-a-draft
+      - docs/story-map.md#release-notes-and-impact
   - id: ESM-162
     title: Show the map changes only a person should make
     activity: review
