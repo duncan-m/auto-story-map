@@ -1004,7 +1004,7 @@ stories:
     title: Audit the map against the code on a schedule
     activity: review
     release: v0-8-2
-    status: planned
+    status: in-progress
     estimate: 5
     priority: must
     dependsOn:
