@@ -24,6 +24,17 @@ Breaking changes: a release or activity brief with nothing to build prints one l
 - The history file gains two optional fields, `scopeEvents` and `firstVersion`, and `StoryScopeEvent`, `StoryMapHistoryStart` and the four event types are exported. `events` is unchanged, so boards from earlier releases still read new files, and files from earlier releases still parse.
 - Internal release labels in the view gain an optional `noHistory`, true when the history records nothing about the release's stories beyond their being added already merged, shipped or cut. The board's `esm-release-count` chip on internal release lanes is replaced by `esm-lane-progress`, so host CSS that styles the chip there needs updating.
 
+### Map versions and confirming impact
+
+- **Read the map as it was at a version:** `story-map stories`, `story`, `releases`, `export` and `preview` take `--at <ref or date>`, such as `--at v0.7.0` or `--at 2026-10-01`, and name the version they show. The preview shows a banner with a link back to the current map (ESM-113).
+- **List the map's versions and compare any two:** `story-map versions` lists each version of the map newest first, with its tags, date, who to credit, pull request and a one-line count of what changed. `story-map diff v0.7.0 v0.7.1` compares two versions with each other (ESM-114).
+- **Confirm a release's drafted impact in one step:** `story-map confirm <release ID> --impact all` shows the release's summary and notes, then every drafted impact item, and confirms them all after you type the release ID back once. It still needs a terminal, so agents can only run the dry run (ESM-196).
+
+**For developers**
+
+- The JSON export's options take `mapVersion`, which `export --at` sets, and the file records it in `provenance.mapVersion`. The JSON of `story`, `stories` and `releases` adds `at` with `--at`, and `story-map diff` JSON adds `headDropped` when it compares two versions. Nothing changes without `--at` or a second ref (ESM-113, ESM-114).
+- `StoryMapDraftTarget` gains a fourth form, `{ allImpactOf: string }`, for `proposeDraftConfirmation`. Host code that switches over every form needs a branch for it. The `confirm` JSON output adds `release`, with its `id`, `title`, `summary` and `notes`, when the target is a release (ESM-196).
+
 ## 0.7.11
 
 0.7.11 helps host teams plan work and keep their set-up current, checks the map's rules in CI, and asks for a review and the architecture decisions before each pull request is ready. It brings together 0.7.7 to 0.7.10, which were not published on their own.

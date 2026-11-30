@@ -4,7 +4,7 @@ import { jsonDefaultMaxStories, storyMapToJson } from "../export-json.js";
 import { storyMapExportFormats } from "../export-response.js";
 import { storyMapToVsdx } from "../export-vsdx.js";
 import { getStoryMapForViewer } from "../view.js";
-import { ArgumentError, defineCommand, escapeText, loadInputsOrReport, loadMapOrReport, optionValue, writeOutput } from "./shared.js";
+import { ArgumentError, defineCommand, escapeText, loadMapAndInputsOrReport, optionValue, writeOutput } from "./shared.js";
 import { present } from "../present.js";
 
 const exportFormats = storyMapExportFormats;
@@ -16,12 +16,13 @@ export default defineCommand({
     let historyPath: string | undefined;
     let testsPath: string | undefined;
     let maxStories: number | undefined;
+    let at: string | undefined;
     const collapsed: string[] = [];
     const paths: string[] = [];
     for (let index = 0; index < rest.length; index++) {
       const arg = rest[index];
       const name = arg.split("=")[0];
-      if (name === "--format" || name === "--output" || name === "--history" || name === "--tests-index" || name === "--collapsed" || name === "--max-stories") {
+      if (name === "--format" || name === "--output" || name === "--history" || name === "--tests-index" || name === "--collapsed" || name === "--max-stories" || name === "--at") {
         // `--output -` means stdout, so `-` on its own is a value here.
         const [value, next] = name === "--output" && arg === name && rest[index + 1] === "-" ? ["-", index + 1] : optionValue(rest, index, name);
         index = next;
@@ -34,6 +35,8 @@ export default defineCommand({
           historyPath = value;
         } else if (name === "--tests-index") {
           testsPath = value;
+        } else if (name === "--at") {
+          at = value;
         } else if (name === "--collapsed") {
           collapsed.push(...value.split(",").map(id => id.trim()).filter(Boolean));
         } else {
@@ -48,15 +51,13 @@ export default defineCommand({
     }
     if (!format) throw new ArgumentError("--format is required");
     if (paths.length > 1) return null;
-    return { format, map: paths[0] ?? "product/story-map.yaml", output: output ?? `story-map.${format}`, history: historyPath, tests: testsPath, collapsed, maxStories };
+    return { format, map: paths[0] ?? "product/story-map.yaml", output: output ?? `story-map.${format}`, history: historyPath, tests: testsPath, collapsed, maxStories, at };
   },
 
   async run(options) {
-    const loaded = await loadMapOrReport(options.map);
+    const loaded = await loadMapAndInputsOrReport(options);
     if (!loaded) return;
-    const document = loaded.map;
-    const inputs = await loadInputsOrReport({ history: options.history, tests: options.tests });
-    if (!inputs) return;
+    const { map: document, version, ...inputs } = loaded;
     if (options.tests && options.format !== "json") console.error(`warning: --tests-index is only used by --format json, so it is ignored`);
     const releaseIds = new Set(document.releases.map(release => release.id));
     if (options.format === "json" && options.collapsed.length) {
@@ -72,7 +73,7 @@ export default defineCommand({
     const view = present(getStoryMapForViewer(document, {}, { canViewInternal: () => true, ...inputs }), "the export's view of the map");
     const exportOptions = { collapsedReleases: options.collapsed, maxStories: options.maxStories ?? (options.format === "json" ? jsonDefaultMaxStories : defaultExportMaxStories) };
     const file = options.format === "csv" ? storyMapToCsv(view, exportOptions)
-      : options.format === "json" ? storyMapToJson(view, exportOptions)
+      : options.format === "json" ? storyMapToJson(view, { ...exportOptions, ...(version ? { mapVersion: version } : {}) })
       : storyMapToVsdx(view, exportOptions);
     if (!await writeOutput(file, options.output)) return;
     const { available, omitted } = prepareStoryMapExport(view, exportOptions);

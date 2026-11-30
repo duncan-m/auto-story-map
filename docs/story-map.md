@@ -1271,6 +1271,8 @@ npx --no-install story-map diff origin/main
 
 The summary starts with **Customer-facing changes**: stories that signed-in customers will start or stop seeing, and visible stories whose wording, status, activity or release changes. A switch between `internal` and `all-users` visibility is highlighted. Next, **Needs a person** lists the changes that only a person should make, described [below](#changes-that-need-a-person). Then **Blocked and cut** lists stories that became blocked or cut, with their reasons, and stories that are no longer blocked or cut. After that it lists added, moved, renamed, re-statused and removed stories, followed by changes to activities and releases. Use `--map` for a map at another path and `--format json` for the raw comparison.
 
+To compare two versions with each other instead of with the working copy, give a second ref, such as `story-map diff v0.7.0 v0.7.1`. See [Read earlier versions of the map](#read-earlier-versions-of-the-map).
+
 The base version may use an older format of the map, such as when this change upgrades the package. It is read leniently: fields the format no longer has, and stories that no longer validate, are left out of the comparison, and the summary starts with a note saying what was left out. The JSON has the same counts as `baseDropped`. Your current map is still validated strictly.
 
 The workflow from `npx story-map init` adds the summary to each PR’s job summary. In your own workflow, check out with `fetch-depth: 0` so the base branch is available:
@@ -1407,6 +1409,27 @@ Map text is untrusted. Text output escapes line breaks and terminal control char
 
 In code, `findStories(view, query)` and `getStories(view, ids)` do the same from an unfiltered internal view.
 
+### Read earlier versions of the map
+
+The map has a version every time it changes, because it lives in Git. A **version** is a commit on the branch's first-parent history, usually `main`, that changed the map file, as [`story-map history`](#show-status-history) reads it. Nothing new is recorded: Git is the only store of versions.
+
+```bash
+npx --no-install story-map versions
+npx --no-install story-map stories --at v0.7.0 --release v0-7-0
+npx --no-install story-map story ESM-108 --at 2026-10-01
+npx --no-install story-map diff v0.7.0 v0.7.1
+npx --no-install story-map preview --at v0.7.0
+```
+
+- **List the versions.** `story-map versions` lists them newest first, one per line: the tags that point at each, its short commit, the date it reached the branch, who to credit, by the same rules as the history, its pull request when the commit names one, and a one-line count of what changed from the version before, such as “+1 story, 2 shipped”. It lists 20, or `--limit <n>`. `--since 2026-10-01` lists only versions from that day on, `--named` only tagged ones, and `--story <ID>` only the versions that added, removed or changed that story. `--format json` prints `versions`, `complete`, which is false in a shallow clone, and `more`, which is true when `--limit` left some out. A version whose map cannot be read is listed and marked.
+- **Read the map at a version.** `story`, `stories`, `releases`, `export` and `preview` take `--at <ref or date>`: a tag, branch or commit, such as `v0.7.0` or `HEAD~3`, or a date written as `YYYY-MM-DD`, which picks the last version on or before that day, in UTC. A date always means a date, even when a tag has the same name. Each prints what it would have printed then, after a first line on stderr that names the version, such as “Map as of v0.7.0 (a1b2c3d, 12 Oct 2026)”. With `--history`, events after the version are left out, and times are measured from it, so stalled stories and **Changed** read as they did then. The JSON of `story`, `stories` and `releases` adds the version as `at`, and the JSON export records it in `provenance.mapVersion`, so a plan can cite what the map said when a decision was made.
+- **Compare any two.** `story-map diff <ref> <ref>` compares two versions with each other, rather than one with the working copy. Both are read leniently, and the note says what was left out of each, with `baseDropped` and `headDropped` in the JSON.
+- **Preview a version.** `story-map preview --at v0.7.0` shows the board as it was then, with a banner that names the version and links to the current map, at `?version=current`. The preview is read-only at a version, because there is no file to save edits to. Source links still open each file as it is in the checkout today, not as it was at that version.
+- **Older formats.** A version may use an earlier format of the map. It is read leniently, as `diff` reads its base, and a note on stderr says what was left out.
+- **Missing or unreadable.** If the map did not exist at that version, or was not valid even leniently, the command exits 1 and names the nearest readable version before it. A ref Git does not know exits 2, with advice to fetch the full history in a shallow clone. Refs that start with `-` are refused.
+
+Restoring an old version is a normal change: check out the old file, review the `diff` and merge it in a pull request.
+
 ### Look up the evidence for a story
 
 `story-map evidence` reports what has already happened on each story, without changing anything, so you can check the map against the repository before you trust it. Name the stories, or leave the IDs out to check every active story:
@@ -1540,12 +1563,14 @@ When you have reviewed a job, a persona's context or an impact item that an agen
 npx --no-install story-map confirm get-oriented            # a job
 npx --no-install story-map confirm founder                 # a persona's context
 npx --no-install story-map confirm v0-7-6 --impact 1       # a release's first impact item
+npx --no-install story-map confirm v0-7-6 --impact all     # every drafted impact item of a release
 npx --no-install story-map confirm --all-in founder        # every drafted job of a persona
 ```
 
 - **Read it as the reader does.** It prints each draft as the board shows it, such as the job's “When …, I want …, so that …” statement and its steps, then the line diff and the [`story-map diff`](#review-a-map-change) summary, where it shows under “Confirmed”. Nothing is saved until you add `--write`. Only the `draft: true` line goes, and comments and other lines stay as they were.
 - **People only.** `--write` asks you to type the ID back, the job, persona or release, and saves only when it matches. It refuses when standard input is not a terminal, which is how agents run commands, and there is no option to skip the prompt. Agents may run the dry run to show a person what a draft says, but never run it with `--write`.
-- `--format json` prints the drafts and the change, and never writes. Exit codes are 0 for a dry run or a confirmed draft, 1 for a refusal or a wrong ID, and 2 for a usage error.
+- **A release's impact in one step.** `--impact all` prints the release's summary and notes first, labelled as not drafts, then every drafted impact item with its number, and confirms them all after you type the release ID back once. The summary and notes never change. Items already confirmed are left out, and a release with nothing drafted prints “Nothing to confirm” and exits 0. To confirm only some items, use `--impact <n>` for each. The PR's [Needs a person](#review-a-map-change) section still lists each confirmed item.
+- `--format json` prints the drafts and the change, and never writes. For a release, it adds `release` with its `id`, `title`, `summary` and `notes`. Exit codes are 0 for a dry run or a confirmed draft, 1 for a refusal or a wrong ID, and 2 for a usage error.
 
 The history credits the commit that removes `draft` to its author, as for any other edit. In code, `proposeDraftConfirmation(source, target)` returns the drafts and the same result as `proposeStoryMapEdit` without writing.
 

@@ -13,12 +13,13 @@ import {
   defineCommand,
   escapeLines,
   escapeText,
-  loadInputsOrReport,
-  loadMapOrReport,
+  loadMapAndInputsOrReport,
   optionValue,
   printJson,
   readFormat,
+  versionJson,
 } from "./shared.js";
+import type { StoryMapVersion } from "../versions.js";
 
 const formats = ["text", "json"] as const;
 const statusChoices: readonly string[] = [...storyStatuses, "stalled", "all"];
@@ -28,6 +29,8 @@ interface ReadOptions {
   map: string;
   history?: string;
   tests?: string;
+  /** A Git ref or date: read the map as it was then. */
+  at?: string;
 }
 
 /** Parses the options every read command takes, handing the rest to `extra`. Returns null for an unknown option. */
@@ -45,6 +48,7 @@ function parseReadArgs(rest: string[], extra: (name: string, value: () => string
     else if (name === "--map") options.map = value();
     else if (name === "--history") options.history = value();
     else if (name === "--tests-index") options.tests = value();
+    else if (name === "--at") options.at = value();
     else if (arg.startsWith("-")) {
       if (!extra(name, value)) return null;
     } else if (positional) positional.push(arg);
@@ -53,14 +57,16 @@ function parseReadArgs(rest: string[], extra: (name: string, value: () => string
   return options;
 }
 
-/** Loads the map, history and tests index as the internal view. Returns null, with exit code 1, when any cannot be read. */
-async function loadView(options: ReadOptions): Promise<Extract<StoryMapView, { audience: "internal" }> | null> {
-  const loaded = await loadMapOrReport(options.map);
+type InternalView = Extract<StoryMapView, { audience: "internal" }> & { mapVersion?: StoryMapVersion };
+
+/** Loads the map, now or at `--at`, with its history and tests index as the internal view. Returns null, having reported why, when any cannot be read. */
+async function loadView(options: ReadOptions): Promise<InternalView | null> {
+  const loaded = await loadMapAndInputsOrReport(options);
   if (!loaded) return null;
-  const inputs = await loadInputsOrReport({ history: options.history, tests: options.tests });
-  if (!inputs) return null;
+  const { map, version, ...inputs } = loaded;
   // Whoever runs the CLI has the YAML file, so reads are always the internal view.
-  return getStoryMapForViewer(loaded.map, {}, { canViewInternal: () => true, ...inputs }) as Extract<StoryMapView, { audience: "internal" }>;
+  const view = getStoryMapForViewer(map, {}, { canViewInternal: () => true, ...inputs }) as InternalView;
+  return version ? Object.assign(view, { mapVersion: version }) : view;
 }
 
 const statusLabel = (story: StoryMapJsonStory) => `${story.status}${story.stalled ? " (stalled)" : ""}`;
@@ -157,7 +163,7 @@ export const story = defineCommand({
     const { stories, missing } = getStories(view, options.ids);
     if (missing.length) process.exitCode = 1;
     if (options.format === "json") {
-      printJson("stories", { stories, ...(missing.length ? { missing } : {}) });
+      printJson("stories", { ...versionJson(view.mapVersion), stories, ...(missing.length ? { missing } : {}) });
       return;
     }
     if (stories.length) console.log(stories.map(found => storyText(view, found)).join("\n\n"));
@@ -247,7 +253,7 @@ export const stories = defineCommand({
       ...(options.jobs.length ? { job: options.jobs } : {}),
     });
     if (options.format === "json") {
-      printJson("stories", { filter: found.filter, stories: found.stories });
+      printJson("stories", { ...versionJson(view.mapVersion), filter: found.filter, stories: found.stories });
       return;
     }
     const idWidth = Math.max(0, ...found.stories.map(item => item.id.length));
@@ -326,7 +332,7 @@ export const releases = defineCommand({
     const chosen = options.ids.length ? view.releases.filter(release => options.ids.includes(release.id)) : view.releases;
     if (missing.length) process.exitCode = 1;
     if (options.format === "json") {
-      printJson("releases", { releases: chosen, ...(missing.length ? { missing } : {}) });
+      printJson("releases", { ...versionJson(view.mapVersion), releases: chosen, ...(missing.length ? { missing } : {}) });
       return;
     }
     if (chosen.length) console.log(chosen.map(release => releaseText(view, release)).join("\n\n"));
