@@ -2657,6 +2657,8 @@ stories:
       Serving shows work that is not pushed yet, but adds a route that reads repository files, which changes a security boundary.
       A plan should choose, and a person agrees that decision before the story goes in-progress.
     sources:
+      - docs/plans/preview-source-links.md#1-link-story-sources-in-the-local-preview
+      - docs/plans/preview-source-links.md#ui-mockup
       - docs/story-map.md#preview-the-map-locally
       - docs/ENGINEERING-OVERVIEW.md#engineering-links
   - id: ESM-197
