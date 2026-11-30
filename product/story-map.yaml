@@ -1099,6 +1099,8 @@ stories:
     status: merged
     estimate: 3
     priority: could
+    tokens: 5533885
+    estimatedCostUsd: 2.32
     jobs:
       - validate-inherited-map
       - get-oriented
@@ -1117,6 +1119,8 @@ stories:
     status: merged
     estimate: 3
     priority: should
+    tokens: 5533885
+    estimatedCostUsd: 2.32
     jobs:
       - validate-inherited-map
       - agree-first-release-plan
@@ -1156,6 +1160,8 @@ stories:
     release: v0-8-2
     status: merged
     estimate: 2
+    tokens: 3689256
+    estimatedCostUsd: 1.55
     jobs:
       - plan-and-build
     personas:
