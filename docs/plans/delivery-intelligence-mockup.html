@@ -123,15 +123,15 @@
 
       <div class="esm-analytics-part">
         <h3>Scope since baseline<small>ESM-136</small><span class="mock-callout">2</span></h3>
-        <p class="esm-analytics-intro">This view compares a release with its baseline: the stories the team agreed it would deliver, on the day they agreed it. Someone on the team sets that day in the map, in a pull request, usually when the release starts. In the chart, the dashed line is the agreed scope. Anything above it arrived later, so a release can take longer without anyone working more slowly.</p>
-        <p class="esm-analytics-finding"><strong>In 0.7.6:</strong> the team agreed 5 stories on 23 Nov. By 27 Nov the release had 16, because 6 were added and 5 moved in from other releases. None was cut, and all 16 were merged by 27 Nov.</p>
+        <p class="esm-analytics-intro">The dashed line is the scope the team agreed on the baseline date. Anything above it arrived later, so the release grew rather than slowed.</p>
+        <p class="esm-analytics-finding"><strong>In 0.7.6:</strong> it grew from 5 stories to 16, with 6 added, 5 moved in and none cut.</p>
         <dl class="esm-analytics-totals mock-four-scope">
           <div class="esm-analytics-total mock-base"><dt>Baseline, 23 Nov</dt><dd>5<small>stories, 21 points</small></dd></div>
           <div class="esm-analytics-total"><dt>Grew by</dt><dd>+11<small>stories: 6 added, 5 moved in</small></dd></div>
           <div class="esm-analytics-total"><dt>Shrank by</dt><dd>0<small>none moved out or cut</small></dd></div>
           <div class="esm-analytics-total"><dt>Today</dt><dd>16<small>stories, 58 points</small></dd></div>
         </dl>
-        <p class="esm-analytics-points">Points: 21 at the baseline, +17 from stories moved in and +20 from first estimates on stories already in scope, with no re-estimates, make 58 today. 2 stories have no estimate.</p>
+        <p class="esm-analytics-points">Points: 21 at the baseline, +17 moved in and +20 estimated later make 58. 2 stories have no estimate.</p>
         <ul class="mock-chart-key" aria-hidden="true">
           <li><span class="mock-swatch line" style="background:#19223a"></span>Scope</li>
           <li><span class="mock-swatch line" style="background:#086d57"></span>Merged or shipped</li>
@@ -198,8 +198,8 @@
 
       <div class="esm-analytics-part">
         <h3>Lead time<small>ESM-135</small><span class="mock-callout">5</span></h3>
-        <p class="esm-analytics-intro">Lead time is how long a story takes from being added to the map until its work is merged. The second measure, merged to shipped, is how long finished work then waits to reach the people who use it. Each bar counts the stories that took that long, so bars further left mean work moves faster.</p>
-        <p class="esm-analytics-finding"><strong>In 0.7.6:</strong> most stories took 3 to 4 days from the map to merged, then waited under a day to ship. Five were added to the map already merged, so there was no wait to measure.</p>
+        <p class="esm-analytics-intro">Lead time runs from a story entering the map to merged, then from merged to shipped. Bars further left mean work moves faster.</p>
+        <p class="esm-analytics-finding"><strong>In 0.7.6:</strong> most stories took 3 to 4 days to merge and under a day to ship.</p>
         <dl class="esm-analytics-totals mock-four">
           <div class="esm-analytics-total"><dt>Median lead time</dt><dd>3.2 days<small>entered the map to merged, 11 stories</small></dd></div>
           <div class="esm-analytics-total"><dt>85th percentile</dt><dd>4.0 days<small>10 of 11 stories within it</small></dd></div>
@@ -270,8 +270,8 @@
     <div class="esm-analytics">
       <div class="esm-analytics-part">
         <h3>Cumulative flow<small>ESM-138</small><span class="mock-callout">6</span></h3>
-        <p class="esm-analytics-intro">Each coloured band counts the stories in one status at the end of each day, so the top edge is every story in the map. A band that widens is work piling up in that status, and a band that stays flat while others grow is work that has stopped moving.</p>
-        <p class="esm-analytics-finding"><strong>Across the map:</strong> merged work waits for a release. On 27 Nov, 24 stories were merged but not shipped, and they all shipped on 28 Nov.</p>
+        <p class="esm-analytics-intro">Each band counts the stories in one status at the end of each day. A band that widens is work piling up there.</p>
+        <p class="esm-analytics-finding"><strong>Across the map:</strong> 24 merged stories were waiting to ship on 27 Nov, and all shipped on 28 Nov.</p>
         <ul class="mock-chart-key" aria-hidden="true">
           <li><span class="mock-swatch" data-status="shipped"></span>Shipped</li>
           <li><span class="mock-swatch" data-status="merged"></span>Merged</li>
@@ -301,7 +301,7 @@
       </div>
       <div class="esm-analytics-part">
         <h3>Waiting now<small>ESM-138</small><span class="mock-callout">7</span></h3>
-        <p class="esm-analytics-intro">The stories that are stuck right now: blocked, in progress, or merged but not yet shipped, with the longest wait first. Open one to see why it is waiting. Nothing here is ranked by person.</p>
+        <p class="esm-analytics-intro">Stories blocked, in progress or merged but not shipped, longest wait first. Nothing here is ranked by person.</p>
         <div class="esm-analytics-scroll" role="region" tabindex="0" aria-labelledby="mock-age-caption">
           <table class="esm-analytics-table">
             <caption class="esm-visually-hidden" id="mock-age-caption">Stories waiting now, longest first</caption>
