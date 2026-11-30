@@ -138,7 +138,8 @@ test("ESM-123: writes a release brief with its open stories in board order", () 
   assert.match(rules, /Branch: `feat\/r2-search-pay`\./);
 
   const context = section(brief, "context");
-  assert.match(context, /^Already built\. Reuse it, do not rebuild it:\n- SHOP-10 \(shipped, same release\)  Story SHOP-10\n- SHOP-1 \(shipped, release r1\)  Story SHOP-1\n- SHOP-2 \(merged, release r1\)  Story SHOP-2\n- SHOP-9 \(shipped, release r1\)  Story SHOP-9\n/);
+  // ESM-143: the delivered stories in the targets' activities, most recently changed first, not the releases either side.
+  assert.match(context, /^Already built\. Reuse it, do not rebuild it:\n- SHOP-10 \(shipped, same release\)  Story SHOP-10\n- SHOP-2 \(merged, release r1\)  Story SHOP-2\n- SHOP-1 \(shipped, release r1\)  Story SHOP-1\n- SHOP-9 \(shipped, release r1\)  Story SHOP-9\n/);
   assert.match(context, /Not yet\. Do not build these:\n- SHOP-8 \(planned, release r3\)  Story SHOP-8$/);
   assert.doesNotMatch(brief, /SHOP-7/);
 
@@ -169,8 +170,6 @@ test("ESM-123: flags missing estimates and plans, and stories that are not open"
   // An in-progress story is already marked, so the brief does not ask for the edit again.
   assert.doesNotMatch(storyMapBrief(view, { story: "SHOP-3" }), /--status in-progress/);
 
-  const empty = getStoryMapForViewer(shopMap([story("SHOP-1", "browse", "r1", "shipped")]), engineer);
-  assert.match(section(storyMapBrief(empty, { release: "r2" }), "open_decisions"), /^- Release r2 has no planned or in-progress stories\./);
 });
 
 test("ESM-123: lists tagged tests and the changes that name a target as in flight", () => {
@@ -238,7 +237,7 @@ test("ESM-123: cuts the neighbour lists, never the target, to keep a story brief
   assert.match(brief, new RegExp(`^SHOP-1  ${long}$`, "m"));
   // At most five built stories, and the rest of each cut list is counted.
   assert.ok(section(brief, "context").match(/^- SHOP-\d+ \(shipped\)/gm).length <= 5);
-  assert.match(section(brief, "context"), /^- \d+ more not listed\. Run `npx story-map stories` to see them\.$/m);
+  assert.match(section(brief, "context"), /^- \d+ more not listed\. Run `npx story-map stories --activity browse --release r3 --status planned` to see them\.$/m);
   assert.match(brief, /<\/done_when>\n\n<\/brief>\n$/);
 });
 
@@ -650,7 +649,7 @@ test("ESM-126: briefs an activity's open stories, earliest release first, with i
   const many = shopMap([...shopMap().stories, ...[11, 12, 13, 14].map(n => story(`SHOP-${n}`, "browse", "r1", "shipped"))]);
   const built = storyMapBriefDetails(getStoryMapForViewer(many, engineer), { activity: "browse" }).sections.context;
   assert.equal(built.filter(line => /^- SHOP-\d+ \(/.test(line)).length, 5);
-  assert.equal(built.at(-1), "- 2 more not listed. Run `npx story-map stories` to see them.");
+  assert.equal(built.at(-1), "- 2 more not listed. Run `npx story-map stories --activity browse --release r1 --status merged,shipped` to see them.");
   assert.throws(() => storyMapBriefDetails(view, { activity: "nope" }), /Activity nope is not in the map/);
 });
 
@@ -672,8 +671,12 @@ test("ESM-126: full briefs put notes, persona context, job statements and every 
   const full = storyMapBriefDetails(view, { story: "SHOP-3", full: true });
   const target = full.sections.target;
   assert.ok(target.includes("  notes: Search must work offline."));
-  assert.ok(target.includes("  persona shopper: success: Gift bought in a day · uses today: Search engines · constraints: On a phone. Short on time."));
-  assert.ok(target.includes("  job find-item: When I need a gift, I want to find one quickly, so that I buy it the same day. (draft)"));
+  // ESM-143: personas and jobs are in a section of their own, and the target names them by ID.
+  assert.deepEqual(full.sections.personas, [
+    "persona shopper (Shopper): success: Gift bought in a day · uses today: Search engines · constraints: On a phone. Short on time.",
+    "  job find-item: When I need a gift, I want to find one quickly, so that I buy it the same day. (draft)",
+  ]);
+  assert.ok(target.includes("  for: shopper (Shopper) · jobs: find-item (core job)"));
   assert.equal(full.sections.in_flight.filter(line => line.includes("case")).length, 7);
   assert.ok(!full.sections.in_flight.some(line => /more tagged/.test(line)));
 });
@@ -723,4 +726,127 @@ test("ESM-126: branch names skip title words the ID already has", () => {
   assert.equal(storyMapBriefBranch("plan", "Plan the map"), "feat/plan-map");
   assert.equal(storyMapBriefBranch("v0-8-1", "0.8.1: Dependency planning and graph"), "feat/v0-8-1-dependency-planning-graph");
   assert.equal(storyMapBriefBranch("ESM-111", "Show the edit command"), "feat/esm-111-show-edit-command");
+});
+
+/** The shop map with links: SHOP-5 waits for SHOP-3, SHOP-4 waits for blocked SHOP-6 and shipped SHOP-1, and SHOP-8 waits for SHOP-5. */
+function linkedShopMap() {
+  const links = { "SHOP-5": ["SHOP-3"], "SHOP-4": ["SHOP-1", "SHOP-6"], "SHOP-8": ["SHOP-5"] };
+  const document = shopMap();
+  for (const entry of document.stories) if (links[entry.id]) entry.dependsOn = links[entry.id];
+  return parseStoryMap(stringify(document));
+}
+
+test("ESM-143: a story brief lists each prerequisite with its status and release, and whether it can start", () => {
+  const view = getStoryMapForViewer(linkedShopMap(), engineer);
+  const ready = storyMapBriefDetails(view, { story: "SHOP-3" });
+  assert.ok(ready.sections.target.includes("  readiness: Ready to start: no unfinished prerequisites are recorded."));
+  assert.ok(!ready.sections.open_decisions.some(line => /^- SHOP-3: (Waiting|At risk)/.test(line)));
+
+  const waiting = storyMapBriefDetails(view, { story: "SHOP-5" });
+  const target = waiting.sections.target;
+  assert.deepEqual(target.slice(target.indexOf("  prerequisites:"), target.indexOf("  prerequisites:") + 3), [
+    "  prerequisites:",
+    "    SHOP-3 (planned, same release)  Story SHOP-3",
+    "  readiness: Waiting for 1 story: SHOP-3 is not merged yet.",
+  ]);
+  // Compact: IDs, titles and statuses, never the prerequisite's summary.
+  assert.doesNotMatch(target.join("\n"), /Summary of SHOP-3/);
+  assert.ok(waiting.sections.open_decisions.includes("- SHOP-5: Waiting for 1 story: SHOP-3 is not merged yet. Do not start it until it lands, or check with a person."));
+
+  const atRisk = storyMapBriefDetails(view, { story: "SHOP-4" });
+  assert.ok(atRisk.sections.target.includes("    SHOP-1 (shipped, release r1)  Story SHOP-1"));
+  assert.ok(atRisk.sections.target.includes("    SHOP-6 (blocked, same release)  Story SHOP-6"));
+  assert.ok(atRisk.sections.open_decisions.includes("- SHOP-4: At risk: SHOP-6 is blocked. It started before it landed. Check with a person before you work on it."));
+  // The shipped prerequisite is built work to reuse.
+  assert.match(atRisk.sections.context.join("\n"), /^- SHOP-1 \(shipped, prerequisite of SHOP-4\)  Story SHOP-1$/m);
+
+  // A map that records no dependencies gets no readiness line.
+  assert.ok(!storyMapBriefDetails(getStoryMapForViewer(shopMap(), engineer), { story: "SHOP-3" }).sections.target.some(line => /readiness/.test(line)));
+});
+
+test("ESM-143: a release brief lists its targets in suggested order, and waiting targets wait for the ones before them", () => {
+  const view = getStoryMapForViewer(linkedShopMap(), engineer);
+  const details = storyMapBriefDetails(view, { release: "r2" });
+  // Without links the order is by activity, SHOP-3, SHOP-5, SHOP-4. SHOP-5 waits for SHOP-3, so it moves after SHOP-4.
+  assert.deepEqual(details.targets, ["SHOP-3", "SHOP-4", "SHOP-5"]);
+  assert.equal(details.sections.target[0], "Suggested order, from recorded dependencies only and not a priority. Stories in a step can be built in parallel: 1. SHOP-3, SHOP-4 · 2. SHOP-5");
+  assert.ok(details.sections.open_decisions.includes("- SHOP-5: Waiting for 1 story: SHOP-3 is not merged yet. Build that prerequisite first: it is in this brief."));
+  // A story that waits for a target is not to be built yet.
+  assert.match(details.sections.context.join("\n"), /^- SHOP-8 \(planned, release r3\)  Story SHOP-8$/m);
+
+  // Without links, a release brief keeps its board order and has no order line.
+  const plain = storyMapBriefDetails(getStoryMapForViewer(shopMap(), engineer), { release: "r2" });
+  assert.deepEqual(plain.targets, ["SHOP-3", "SHOP-5", "SHOP-4"]);
+  assert.doesNotMatch(plain.sections.target[0], /Suggested order/);
+});
+
+test("ESM-143: a release brief names prerequisites from other releases and their risks", () => {
+  const document = shopMap([
+    story("SHOP-1", "browse", "r1", "planned", { dependsOn: ["SHOP-9"] }),
+    story("SHOP-9", "buy", "r1", "cut", { statusReason: "Dropped" }),
+    story("SHOP-3", "browse", "r2", "planned", { estimate: 1, sources: ["docs/plans/shop.md#3"], dependsOn: ["SHOP-1"] }),
+  ]);
+  const details = storyMapBriefDetails(getStoryMapForViewer(document, engineer), { release: "r2" });
+  assert.equal(details.sections.target[0], "Suggested order, from recorded dependencies only and not a priority. Stories in a step can be built in parallel: 1. SHOP-1 (release r1, planned) · 2. SHOP-3");
+  assert.ok(details.sections.open_decisions.includes("- SHOP-1 depends on SHOP-9, which is cut. Check with a person before you build what depends on it."));
+  assert.ok(details.sections.open_decisions.includes("- 1 unfinished prerequisite is outside r2: SHOP-1. Nothing in this release can start until work in other releases lands. Do not build them in this release's branch unless a person agrees."));
+  assert.deepEqual(details.targets, ["SHOP-3"], "a prerequisite from another release is not a target");
+});
+
+test("ESM-143: a full release brief prints each persona and job once, and each target names them by ID", () => {
+  const stories = shopMap().stories.map(entry => ["SHOP-3", "SHOP-5"].includes(entry.id) ? { ...entry, personas: ["shopper"], jobs: ["find-item"] } : entry);
+  const view = getStoryMapForViewer(shopMap(stories), engineer);
+  view.personas[0].context = { success: "Gift bought in a day" };
+  const details = storyMapBriefDetails(view, { release: "r2", full: true });
+  assert.deepEqual(details.sections.personas, [
+    "persona shopper (Shopper): success: Gift bought in a day",
+    "  job find-item: When I need a gift, I want to find one quickly, so that I buy it the same day. (draft)",
+  ]);
+  assert.equal(details.brief.match(/Gift bought in a day/g).length, 1);
+  assert.equal(details.sections.target.filter(line => line === "  for: shopper (Shopper) · jobs: find-item (core job)").length, 2);
+  assert.match(details.brief, /<\/target>\n\n<personas>\n/);
+  assert.deepEqual(storyMapBriefDetails(view, { release: "r2" }).sections.personas, [], "only with full");
+});
+
+test("ESM-143: a release brief's context lists the stories its targets build on, not the releases either side", () => {
+  const view = getStoryMapForViewer(shopMap([
+    story("SHOP-20", "browse", "r2", "planned", { estimate: 1, sources: ["docs/plans/shop.md#20"], dependsOn: ["SHOP-24"] }),
+    story("SHOP-24", "buy", "r1", "shipped"),
+    story("SHOP-9", "buy", "r1", "shipped"),
+    story("SHOP-21", "buy", "r3", "planned"),
+    story("SHOP-22", "buy", "r3", "planned", { dependsOn: ["SHOP-20"] }),
+    story("SHOP-23", "browse", "r1", "shipped"),
+  ]), engineer);
+  const context = storyMapBriefDetails(view, { release: "r2" }).sections.context;
+  assert.deepEqual(context, [
+    "Already built. Reuse it, do not rebuild it:",
+    "- SHOP-24 (shipped, prerequisite of SHOP-20)  Story SHOP-24",
+    "- SHOP-23 (shipped, release r1)  Story SHOP-23",
+    "",
+    "Not yet. Do not build these:",
+    "- SHOP-22 (planned, release r3, depends on SHOP-20)  Story SHOP-22",
+  ]);
+});
+
+test("ESM-143: a cut-down list names a command that shows only the stories it left out", () => {
+  const stories = [story("SHOP-1", "browse", "r2", "planned", { estimate: 1, sources: ["docs/plans/shop.md#1"] })];
+  for (let n = 2; n <= 12; n++) stories.push(story(`SHOP-${n}`, "browse", "r1", n % 2 ? "shipped" : "merged"));
+  const view = getStoryMapForViewer(shopMap(stories), engineer);
+  const context = storyMapBriefDetails(view, { activity: "browse", mapPath: "maps/shop.yaml" }).sections.context;
+  assert.equal(context.at(-1), "- 6 more not listed. Run `npx story-map stories --map maps/shop.yaml --activity browse --release r1 --status merged,shipped` to see them.");
+});
+
+test("ESM-143: a release or activity with nothing to build gets one line, no branch and empty sections", () => {
+  const view = getStoryMapForViewer(shopMap([story("SHOP-1", "browse", "r1", "shipped"), story("SHOP-2", "buy", "r2", "planned")]), engineer);
+  const release = storyMapBriefDetails(view, { release: "r1" });
+  assert.equal(release.brief, "Release r1 (1.0: First) has no planned or in-progress stories, so there is nothing to build. Run `npx story-map stories --release r1 --status all` to see its stories.\n");
+  assert.equal(release.intro, release.brief.trim());
+  assert.equal(release.branch, null);
+  assert.deepEqual(release.targets, []);
+  assert.ok(Object.values(release.sections).every(lines => lines.length === 0));
+  assert.doesNotMatch(release.brief, /<ID>|<rules>|done_when/);
+
+  const activity = storyMapBriefDetails(view, { activity: "browse" });
+  assert.match(activity.brief, /^Activity browse \(Browse\) has no planned or in-progress stories, so there is nothing to build\. Run `npx story-map stories --activity browse --status all` to see its stories\.\n$/);
+  assert.equal(activity.branch, null);
 });

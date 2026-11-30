@@ -6,6 +6,9 @@ import { ArgumentError, defineCommand, escapeLines, escapeText, loadInputsOrRepo
 
 const formats = ["text", "json"] as const;
 
+/** The exit code for a brief with nothing to build. 1 is an error or refusal, 2 a usage error and 3 a claim already taken. */
+export const briefNothingToBuildExitCode = 4;
+
 interface BriefCommandOptions {
   format: (typeof formats)[number];
   map: string;
@@ -111,6 +114,8 @@ export default defineCommand({
     }
 
     const details = storyMapBriefDetails(view, { ...request, evidence });
+    // A release or activity with nothing to build gets its own exit code, so a script can tell it from an error.
+    if (!details.targets.length) process.exitCode = briefNothingToBuildExitCode;
     if (options.format === "json") {
       printJson("brief", { ...details, ...(notes.length ? { notes } : {}) });
       return;
