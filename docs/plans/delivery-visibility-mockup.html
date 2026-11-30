@@ -183,7 +183,7 @@
                 <rect x="290" y="20" width="68" height="20" rx="5"/><text x="324" y="34">+21 −8</text>
               </g>
               <g class="esm-burn-axis">
-                <text x="40" y="234">Mon 23</text><text x="108" y="234">Tue 24</text><text x="180" y="234">Wed 25</text><text x="252" y="234">Thu 26</text><text x="324" y="234">Fri 27</text><text x="396" y="234">Sat 28</text><text x="468" y="234">Sun 29</text><text x="534" y="234">Mon 30</text>
+                <text x="36" y="234" style="text-anchor:start">Mon 23</text><text x="108" y="234">Tue 24</text><text x="180" y="234">Wed 25</text><text x="252" y="234">Thu 26</text><text x="324" y="234">Fri 27</text><text x="396" y="234">Sat 28</text><text x="468" y="234">Sun 29</text><text x="540" y="234" style="text-anchor:end">Mon 30</text>
               </g>
             </svg>
           </figure>
@@ -193,9 +193,13 @@
             <thead><tr><th scope="col">Day (UTC)</th><th scope="col">Added</th><th scope="col">Removed</th><th scope="col">Completed</th><th scope="col">Remaining</th></tr></thead>
             <tbody>
               <tr><th scope="row">Mon 23 Nov</th><td class="esm-added">+8<span class="esm-analytics-cov">ESM-126, ESM-127</span></td><td>0</td><td>0</td><td>8</td></tr>
-              <tr class="esm-empty"><th scope="row">Tue 24 to Thu 26</th><td>0</td><td>0</td><td>0</td><td>8</td></tr>
+              <tr class="esm-empty"><th scope="row">Tue 24 Nov</th><td>0</td><td>0</td><td>0</td><td>8</td></tr>
+              <tr class="esm-empty"><th scope="row">Wed 25 Nov</th><td>0</td><td>0</td><td>0</td><td>8</td></tr>
+              <tr class="esm-empty"><th scope="row">Thu 26 Nov</th><td>0</td><td>0</td><td>0</td><td>8</td></tr>
               <tr><th scope="row">Fri 27 Nov</th><td class="esm-added">+21<span class="esm-analytics-cov">4 from 0.7.9</span></td><td class="esm-removed">−8<span class="esm-analytics-cov">2 to 0.8.0</span></td><td>0</td><td>21</td></tr>
+              <tr class="esm-empty"><th scope="row">Sat 28 Nov</th><td>0</td><td>0</td><td>0</td><td>21</td></tr>
               <tr><th scope="row">Sun 29 Nov</th><td>—<span class="esm-analytics-cov">2 added, not estimated</span></td><td>0</td><td>—<span class="esm-analytics-cov">2 merged, not estimated</span></td><td>21</td></tr>
+              <tr class="esm-empty"><th scope="row">Mon 30 Nov</th><td>0</td><td>0</td><td>0</td><td>21</td></tr>
             </tbody>
           </table>
         </div>
@@ -302,7 +306,7 @@
 
 <!-- 4. History file summary -->
 <section class="mock-section">
-  <p class="mock-label">The history command's summary (ESM-130)</p>
+  <p class="mock-label">The history command's summary (ESM-130)<span class="mock-callout">11</span></p>
   <p class="mock-note">The first line is what <code>story-map history</code> prints today. The second is proposed: the new list of estimate, release and cut changes, and the earliest version it could read. The counts are from the merges to main.</p>
   <pre class="esm-terminal"><span class="prompt">$</span> npx --no-install story-map history --out build/story-map-history.json
 build/story-map-history.json: 388 changes to 185 stories, 153 pull requests or commits name a story
