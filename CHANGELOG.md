@@ -2,6 +2,16 @@
 
 All notable changes to `auto-story-map` are recorded here. The project follows [semantic versioning](https://semver.org). Before 1.0.0, a minor version can include breaking changes, and each one is listed with its upgrade steps.
 
+## Unreleased
+
+### Delivery visibility
+
+- **History records scope changes (ESM-130):** `story-map history` adds each estimate change, release move, cut and reinstatement to the history file, in a new `scopeEvents` list, and records where the history starts in `firstVersion`. It prints a second line counting them. Delivery charts can then use the values a story had at the time. See [Show status history](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#show-status-history).
+
+**For developers**
+
+- The history file gains two optional fields, `scopeEvents` and `firstVersion`, and `StoryScopeEvent`, `StoryMapHistoryStart` and the four event types are exported. `events` is unchanged, so boards from earlier releases still read new files, and files from earlier releases still parse.
+
 ## 0.7.11
 
 0.7.11 helps host teams plan work and keep their set-up current, checks the map's rules in CI, and asks for a review and the architecture decisions before each pull request is ready. It brings together 0.7.7 to 0.7.10, which were not published on their own.

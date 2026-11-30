@@ -186,7 +186,9 @@ pr-check
 history
   Reads the map's Git history and writes when each story was added, each
   status change and each story's last edit, who made it and who merged it, as
-  JSON for the board. Run it when building the product, from a full clone.
+  JSON for the board, with each estimate change, release move, cut and
+  reinstatement, and where the history starts. Run it when building the
+  product, from a full clone.
 
   --map <path>       Map to read. Defaults to product/story-map.yaml.
   --ref <ref>        Branch whose history to read. Defaults to HEAD.

@@ -1513,6 +1513,14 @@ The command reads every version of the map on the current branch’s first-paren
 
 Older versions of the map may use an earlier format. The command reads them leniently, so their changes still count: it ignores fields the format no longer has, and leaves out a story that no longer validates, such as one with a status that has since been removed, until a later version of the map has it again. A version it cannot read at all, because the map was missing or was not valid YAML, is skipped, and the next readable version is compared with the last readable one. The command prints a warning naming the first few skipped commits and still succeeds. The file lists them, oldest first, in `skipped` (up to 100, each with its `commit` and a `reason`) and counts them all in `skippedCount`. Both fields are absent when nothing was skipped.
 
+The file also records how each story's scope changed, for delivery charts that use the values a story had at the time rather than today's:
+
+- **`scopeEvents`** lists each estimate change (`estimate`, with the old and new points, either absent when there was none), release move (`release`, with the old and new release IDs), cut (`cut`, with the status before and the `statusReason`) and reinstatement (`reinstated`, with the status it left `cut` for). Each has the `at`, `by`, `mergedBy`, `commit` and `pullRequest` of a status change. Cuts and reinstatements are also status changes in `events`, which keeps only `added` and `status`, so a board from before 0.8.3 still reads the file. Renaming a story or changing its notes is not a scope change, and a story's first version adds none: its values when it was added are each first change's old value, or its values today when it has none.
+- **Order** is stable: changes are listed by the commit that brought them onto the branch, then by the story's place in the map, then estimate, release, cut and reinstated. Two commits made in the same second keep their order on the branch.
+- **`firstVersion`** is the `commit` and time (`at`) of the first version of the map the command could read, where the history starts. Nothing before it is known, and nothing before it is guessed. In a shallow clone it is the oldest version fetched, so its stories have no `added` event, and `complete` is `false`. If the map moved from another path, it is the commit that moved it.
+
+The command prints how many it found, such as “Scope changes: 45 estimate changes, 101 release moves and 2 cuts, to 83 stories. Known from 20 Nov 2026 10:12 UTC.” Files written before 0.8.3 have neither field.
+
 Load the file on the server and pass it in. Keep it with the map, outside the static asset directory, because it contains names:
 
 ```ts

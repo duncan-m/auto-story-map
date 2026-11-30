@@ -2311,7 +2311,7 @@ stories:
     title: Reconstruct delivery events from Git
     activity: track
     release: v0-8-3
-    status: planned
+    status: in-progress
     estimate: 5
     priority: should
     jobs:
@@ -2391,7 +2391,7 @@ stories:
     title: Summarise delivery on each release lane
     activity: track
     release: v0-8-3
-    status: planned
+    status: in-progress
     estimate: 3
     priority: should
     dependsOn:
