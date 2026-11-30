@@ -2648,8 +2648,10 @@ stories:
     title: Link story sources in the local preview
     activity: explore
     release: v0-8-1
-    status: in-progress
+    status: merged
     estimate: 3
+    tokens: 21698928
+    estimatedCostUsd: 8.42
     jobs:
       - plan-and-build
     personas:
