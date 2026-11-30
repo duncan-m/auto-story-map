@@ -615,6 +615,11 @@ preview
   --source-base-url <url>
                      Base URL for repository-relative sources, such as
                      https://github.com/<owner>/<repo>/blob/main/
+                     Without it, sources open the checkout's own files,
+                     served under /files/ when the map is in a Git
+                     repository: only files Git lists and does not ignore,
+                     with no dot folder or file, of a listed type, at most
+                     2 MB. The flag turns that route off.
   --read-only        Turns off editing. By default you can edit personas,
                      their context and job statements in place on the
                      Personas tab, and save a story's status, reason and
