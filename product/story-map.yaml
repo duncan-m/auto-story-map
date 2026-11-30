@@ -2568,9 +2568,11 @@ stories:
     title: Suggest a delivery order for a release and highlight dependency risks
     activity: track
     release: v0-8-1
-    status: planned
+    status: merged
     estimate: 5
     priority: should
+    tokens: 8002437
+    estimatedCostUsd: 3.26
     dependsOn:
       - ESM-139
     jobs:
@@ -2589,9 +2591,11 @@ stories:
     title: List prerequisites and readiness in agent briefs
     activity: plan
     release: v0-8-1
-    status: planned
+    status: merged
     estimate: 3
     priority: should
+    tokens: 8002437
+    estimatedCostUsd: 3.25
     dependsOn:
       - ESM-139
     jobs:
