@@ -2507,6 +2507,28 @@ stories:
       Leaves out the host CI template and the required checks.
     sources:
       - docs/ENGINEERING-OVERVIEW.md#tests-and-ci
+  - id: ESM-195
+    title: Link story sources in the local preview
+    activity: explore
+    release: v0-8-1
+    status: planned
+    estimate: 3
+    jobs:
+      - plan-and-build
+    personas:
+      - founder
+    summary: |-
+      In `story-map preview`, a story's sources and its engineering overview show as plain text unless you start it with `--source-base-url`.
+      So you can't open a story's plan or mockup from its panel, which is where people read them before a host board exists.
+      Done when each source opens its file, at its heading when it has one, in a new tab, without an extra flag.
+      `--source-base-url` still overrides it.
+      Leaves out boards in a host app, which already take a source base URL.
+    notes: |-
+      Two ways to get a link: the origin remote's web URL at the current branch, or the checkout's own files served on loopback.
+      Serving shows work that is not pushed yet. A plan should choose.
+    sources:
+      - docs/story-map.md#preview-the-map-locally
+      - docs/ENGINEERING-OVERVIEW.md#engineering-links
   - id: ESM-161
     title: Check plan mockups and their links
     activity: review
