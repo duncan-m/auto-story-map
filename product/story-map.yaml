@@ -571,6 +571,8 @@ releases:
     notes: |
       Planning proposal only, built on the existing dependsOn links from ESM-129 and the readiness from ESM-139, which moved to 0.7.6. A suggested order in the release panel and CLI (ESM-142) and prerequisites in agent briefs (ESM-143). Then an internal Dependencies tab with a server-rendered graph and list (ESM-140), and release and story focus with a full-chain option (ESM-141), which moved here from the former 0.8.5: Dependency graph and reuse the readiness and order. No editable graph or new dependency storage.
 
+      Also links story sources in the local preview without --source-base-url (ESM-195), a small fix outside the dependency work.
+
       Plan: docs/plans/visual-dependency-map.md
       Mockup: docs/plans/visual-dependency-map.md#ui-mockup
     impact:
@@ -2507,6 +2509,28 @@ stories:
       Both are required checks on main. Leaves out the host CI template.
     sources:
       - docs/ENGINEERING-OVERVIEW.md#tests-and-ci
+  - id: ESM-195
+    title: Link story sources in the local preview
+    activity: explore
+    release: v0-8-1
+    status: planned
+    estimate: 3
+    jobs:
+      - plan-and-build
+    personas:
+      - founder
+    summary: |-
+      For someone reading a map in `story-map preview`, often the first board a team sees.
+      Sources show as plain text there unless it starts with `--source-base-url`, so plans and mockups can't be opened.
+      Done when each source opens in a new tab, at its heading, with no flag; the flag still overrides.
+      Leaves out host boards, which take a base URL already.
+    notes: |-
+      Two ways to get a link: the origin remote's web URL at the current branch, or the checkout's own files served on loopback.
+      Serving shows work that is not pushed yet, but adds a route that reads repository files, which changes a security boundary.
+      A plan should choose, and a person agrees that decision before the story goes in-progress.
+    sources:
+      - docs/story-map.md#preview-the-map-locally
+      - docs/ENGINEERING-OVERVIEW.md#engineering-links
   - id: ESM-161
     title: Check plan mockups and their links
     activity: review
