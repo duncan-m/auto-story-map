@@ -1575,7 +1575,7 @@ test("blocked and cut stories are hidden by default and shown on request", async
   const plain = await makeStoryMapResponse("/story-map", inactive, engineer).text();
   assert.doesNotMatch(plain, /esm-filter-results/, "no summary when nothing but the default status filter applies");
   assert.match(plain, /Reconciliation discovery/);
-  assert.match(plain, /Finance follow-up<\/button><\/span>[\s\S]*?0 stories/);
+  assert.match(plain, /Finance follow-up<\/button><\/span>/);
 
   const all = await makeStoryMapResponse("/story-map?status=all", inactive, engineer).text();
   assert.equal(cardsIn(all).length, 5);
@@ -1661,8 +1661,6 @@ test("boards rendered without filters hide blocked and cut stories behind a chec
   assert.match(cut, /data-inactive=""/);
   assert.equal(cardsIn(html).filter(card => card.includes("data-inactive")).length, 1);
   assert.match(html, /<div class="esm-cell" role="cell" data-inactive-only="">/);
-  // ESM-134: the lane's delivery summary counts the cut story apart, so it needs no active and all counts.
-  assert.match(html, /Reconciliation discovery<\/button><\/span><\/div><span class="esm-lane-progress">.*?<strong>0 of 0<\/strong> merged.*?<span class="esm-lane-cut">1 cut<\/span>/);
 
   // Filtered boards use the toolbar instead, and maps with nothing to hide get no checkbox.
   assert.doesNotMatch(board(filterStoryMapView(getStoryMapForViewer(map, engineer))), /esm-inactive-toggle|data-hide-inactive/);

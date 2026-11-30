@@ -1079,21 +1079,23 @@ function LaneProgress({ release, href }: { release: InternalReleaseLabel; href?:
   const progress = releaseLaneProgress(release.storyCounts);
   if (!progress) return <span className="esm-release-count">{storyCount(0)}</span>;
   const { milestone, total, done, shipped, merged, left, blocked, cut } = progress;
+  // Every story was cut, so there is nothing to count done against.
+  const allCut = total === 0;
   const width = (count: number) => `${total ? (count / total) * 100 : 0}%`;
   const rest = [
     left > 0 && <span key="left">{`${left} left`}</span>,
     blocked > 0 && <span key="blocked" className="esm-lane-blocked">{`${blocked} blocked`}</span>,
-    cut > 0 && <span key="cut" className="esm-lane-cut">{`${cut} cut`}</span>,
+    cut > 0 && !allCut && <span key="cut" className="esm-lane-cut">{`${cut} cut`}</span>,
   ].filter(Boolean);
   const label = [
-    `Release progress for ${release.title}: ${done} of ${storyCount(total)} ${milestone}`,
+    allCut ? `Release progress for ${release.title}: all ${storyCount(cut)} cut` : `Release progress for ${release.title}: ${done} of ${storyCount(total)} ${milestone}`,
     left > 0 && `${left} left`,
     blocked > 0 && `${blocked} blocked`,
-    cut > 0 && `${cut} cut and not counted`,
+    cut > 0 && !allCut && `${cut} cut and not counted`,
   ].filter(Boolean).join(", ");
   const content = (
     <>
-      <span className="esm-lane-progress-count" aria-hidden="true"><strong>{`${done} of ${total}`}</strong>{` ${milestone}`}</span>
+      <span className="esm-lane-progress-count" aria-hidden="true">{allCut ? <><strong>All</strong>{` ${cut} cut`}</> : <><strong>{`${done} of ${total}`}</strong>{` ${milestone}`}</>}</span>
       <span className="esm-lane-bar" aria-hidden="true">
         <span className="esm-lane-bar-shipped" style={{ width: width(shipped) }} />
         <span className="esm-lane-bar-merged" style={{ width: width(milestone === "merged" ? merged : 0) }} />

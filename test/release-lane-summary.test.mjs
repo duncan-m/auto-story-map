@@ -129,3 +129,13 @@ test("ESM-134: a release whose stories were all added already done says there is
   assert.ok(getStoryMapForViewer(map, engineer).releases.every(release => release.noHistory === undefined));
   assert.equal(getStoryMapForViewer(map, customer, { history }).releases.some(release => "noHistory" in release), false);
 });
+
+test("ESM-134: an unfiltered board's lane counts its hidden cut story apart, and an all-cut release says so", () => {
+  const html = render(getStoryMapForViewer(sample, engineer));
+  // The board hides the cut card with CSS, and the summary needs no active and all story counts.
+  assert.match(html, /data-hide-inactive=""/);
+  const reconciliation = html.slice(html.indexOf("Reconciliation discovery</button>"));
+  assert.match(reconciliation, /<span class="esm-lane-progress-count" aria-hidden="true"><strong>All<\/strong> 1 cut<\/span>/);
+  assert.match(reconciliation, /Release progress for Reconciliation discovery: all 1 story cut\./);
+  assert.doesNotMatch(reconciliation.slice(0, reconciliation.indexOf('class="esm-cell"')), /0 of 0|not counted|esm-lane-cut/);
+});
