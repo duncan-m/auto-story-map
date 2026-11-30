@@ -147,6 +147,10 @@ The release starts with a spike, ESM-174, which puts a simple delivery report in
 
 ## UI mockup
 
+There are two mockups: one for the ESM-174 spike, which shipped, and one for the rest of release 0.8.3, ESM-130 to ESM-133.
+
+### Analytics tab spike
+
 ![Mockup of the Analytics tab by day in the merged view, with totals, a bar chart of stories and a table of stories, points, tokens and spend per day](delivery-metrics-mockup.png)
 
 The mockup is [delivery-metrics-mockup.html](delivery-metrics-mockup.html), for the ESM-174 spike. It is built on the real `styles.css` and the board's tab row and toolbar markup, and the Analytics classes are proposed. The numbers are this repository's map and its `story-map history` file on 27 November 2026, by day in the merged view. To refresh the image, take a full-page screenshot at 1360 px wide.
@@ -157,6 +161,28 @@ What it shows:
 2. **Period, milestone and chart selectors.** The chart shows one measure at a time, and the table below it is the accessible data.
 3. **Where the data is limited.** The note says where the history starts and that values are today's.
 4. **Coverage, not zeros.** Days whose stories have no estimate or tokens show a dash and how many are missing, and empty days stay in the table.
+
+### Delivery visibility mockup
+
+![Mockup of the Analytics tab's release progress view: a burn-up of release 0.7.6 in stories with scope changes labelled and a table of each day's scope, a burn-down of release 0.8.1 in points, a release with no history, a weekly velocity chart and table over 12 weeks with the weeks before the history marked not known, and the history command's summary](delivery-visibility-mockup.png)
+
+The mockup is [delivery-visibility-mockup.html](delivery-visibility-mockup.html), for ESM-130 to ESM-133. It is built on the real `styles.css` and the Analytics tab's markup as ESM-174 shipped it: the tab row, toolbar, totals, bar chart and table. Every story, release, status and estimate in it is from this map. The numbers are worked out from the map's Git history on 30 November 2026, as the map stood at the end of each UTC day, from the merges to main. That is the calculation ESM-130 and ESM-131 will automate. Story counts, tokens and spend by week match what the shipped tab shows today. To refresh the image, open it in a browser at 1360 px wide and take a full-page screenshot.
+
+Proposed: the **Show**, **Release**, **Units** and **Window** selectors, the burn charts and their styles, the scope-change columns, the not-known weeks, the insufficient-history state and the second line of the history summary. The tab row, the period, milestone and chart selectors, the totals, the bar chart and the table are what ESM-174 shipped.
+
+What it shows:
+
+1. **Two views in one tab.** **Delivered each period** is the ESM-174 table, which ESM-133 extends. **Release progress** is new in ESM-132. Both are a form and links, so they work without JavaScript.
+2. **Release, chart, units, window and milestone,** as ESM-132's scope lists. Burn-up is the default. The release list starts with the release in progress.
+3. **Values at the time,** from ESM-130's history and ESM-131's daily series. A story that moved to another release later still counts where it was that day. The chart starts on the day the release got its first story, or at the start of the window if that is later.
+4. **Scope change apart from delivery.** Release 0.7.6 grew from 3 stories to 16 while its work was done, and each day's additions and removals are labelled on the scope line.
+5. **The table is the accessible data.** It says why scope or completion changed. On 23 November completion fell from 1 to 0 because ESM-503 moved to 0.7.4, which the table shows as a removal, not a reopening. On 24 November 4 stories were added already merged, so they count as added scope and as completed.
+6. **Points never treat a missing estimate as zero.** In the burn-down of 0.8.1, the release in progress, 21 points remain. ESM-193 and ESM-194 were merged with no estimate, so they are named and stay visible in story counts.
+7. **Insufficient history.** Release 0.1.0 was shipped before the history starts, so the view shows today's totals and why there is no chart, instead of a flat line.
+8. **An 8 or 12 week window** for weeks, from ESM-133.
+9. **Not known is not zero.** The shipped tab shows weeks before the history as 0. Here they are hatched in the chart and grouped in one table row.
+10. **Velocity at the time.** Points are the estimate a story had when it was completed. ESM-146, ESM-147, ESM-154 and ESM-155 were estimated after they were merged, so their 15 points are in today's values but not in velocity.
+11. **The history command's summary.** ESM-130 adds a line to what `story-map history` prints: how many estimate, release and cut changes it found, and the earliest version it could read.
 
 ## Implementation guidance
 
@@ -186,6 +212,8 @@ Consequential decision, a **proposal** for a person to agree before ESM-130 and 
 
 - Whether a 'completed' story that subsequently reopens should reduce cumulative burn-up or whether separate net-completed versus ever-completed series should be offered. Proposed default: net-completed, with status history explaining reversals.
 - When a story is moved between releases, whether its earlier delivered work appears historically in its old release. Proposed: yes for historical snapshots, with a separate current-scope view.
+- How a story added to a release already merged or shipped counts. Proposed, as the [delivery visibility mockup](#delivery-visibility-mockup) shows: as added scope and as completed work on the day it was added, labelled in the table.
+- How an estimate added after a story was completed counts. Proposed, as the mockup shows: in today's values, but not in velocity or burn charts for the days before it was added.
 - Whether Analytics is a top-level tab or a release-specific panel first. Settled by ESM-174: a top-level **Analytics** tab, plus a small release-row summary in ESM-134.
 
 ## Not now
