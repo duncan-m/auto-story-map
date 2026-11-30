@@ -100,8 +100,8 @@
       </div>
       <div class="esm-analytics">
         <p class="esm-toolbar-label esm-analytics-heading">Release progress<span class="esm-toolbar-count">0.7.6, 22 to 30 Nov</span></p>
-        <p class="esm-analytics-intro">This view follows one release from its first story to today. The dark line is the release's scope: every story in it at the end of each day. The shaded area is the stories merged or shipped, and the gap between them is the work left. When the dark line jumps, stories were added or moved in, so a release can take longer without the work slowing down.</p>
-        <p class="esm-analytics-finding"><strong>In 0.7.6:</strong> the release grew from 3 stories to 16 while its work was done, and all 16 were merged by 27 Nov.</p>
+        <p class="esm-analytics-intro">The line is the release's scope and the shaded area is the work done. When the line jumps, stories were added, so the release grew rather than slowed.</p>
+        <p class="esm-analytics-finding"><strong>In 0.7.6:</strong> it grew from 3 stories to 16, and all 16 were merged by 27 Nov.</p>
         <dl class="esm-analytics-totals">
           <div class="esm-analytics-total"><dt>Scope</dt><dd>16<small>19 added, 3 removed, none cut</small></dd></div>
           <div class="esm-analytics-total"><dt>Completed</dt><dd>16<small>merged or shipped</small></dd></div>
@@ -186,8 +186,8 @@
         </div>
         <div class="esm-analytics">
           <p class="esm-toolbar-label esm-analytics-heading">Release progress<span class="esm-toolbar-count">0.8.1, 23 to 30 Nov</span></p>
-          <p class="esm-analytics-intro">Burn-down shows the work left in a release. The line falls as stories are merged and rises when work is added, so a rise means more scope, not less progress.</p>
-          <p class="esm-analytics-finding"><strong>In 0.8.1:</strong> 21 points are left, across 4 stories. The line rose on 27 Nov, when 4 stories moved in from 0.7.9 and 2 moved out to 0.8.0.</p>
+          <p class="esm-analytics-intro">The line is the work left. It falls as stories are merged and rises when stories are added.</p>
+          <p class="esm-analytics-finding"><strong>In 0.8.1:</strong> 21 points are left. Scope rose on 27 Nov, when 4 stories moved in and 2 moved out.</p>
           <dl class="esm-analytics-totals">
             <div class="esm-analytics-total"><dt>Remaining</dt><dd>21<small>points, 4 stories</small></dd></div>
             <div class="esm-analytics-total"><dt>Completed</dt><dd>—<small>2 stories, none estimated</small></dd></div>
@@ -243,8 +243,7 @@
           <p class="esm-toolbar-label esm-analytics-heading">Release progress<span class="esm-toolbar-count">0.1.0</span></p>
           <div class="esm-analytics-state" role="status">
             <h3>Not enough history to chart 0.1.0<span class="mock-callout">7</span></h3>
-            <p>All 4 of its stories were shipped before the history starts on 20 Nov 2026, so the history does not say when its scope changed or its work was done. Today it has 4 stories, all shipped, and nothing left.</p>
-            <p>The chart never shows the missing days as zero. If the history came from a shallow clone, rebuild it from a full clone with <code>story-map history</code>.</p>
+            <p>All 4 of its stories shipped before the history starts on 20 Nov, so there is nothing to chart. Missing days are never shown as zero.</p>
           </div>
         </div>
       </div>
@@ -253,7 +252,7 @@
 
   <ol class="mock-legend">
     <li><span class="mock-callout">6</span><span><strong>Points never treat a missing estimate as zero.</strong> The release in progress has 21 points left. Two merged stories with no estimate are named, and stay visible in story counts.</span></li>
-    <li><span class="mock-callout">7</span><span><strong>Insufficient history.</strong> A release whose work predates the history shows today's totals and why there is no chart, instead of a flat line.</span></li>
+    <li><span class="mock-callout">7</span><span><strong>Insufficient history.</strong> A release whose work predates the history says why there is no chart, instead of drawing a flat line.</span></li>
   </ol>
 </section>
 
@@ -277,8 +276,8 @@
       </div>
       <div class="esm-analytics">
         <p class="esm-toolbar-label esm-analytics-heading">Delivered<span class="esm-toolbar-count">last 12 weeks</span><span class="mock-callout">12</span></p>
-        <p class="esm-analytics-intro">This view counts the stories finished in each day, week or month, and what they cost. Velocity is the points those stories had when they were finished. Hatched weeks come before the history starts, so nothing is known about them: they are not zero.</p>
-        <p class="esm-analytics-finding"><strong>In the last 12 weeks:</strong> 109 stories were merged, 74 of them in the week of 23 Nov, for 121 points of velocity.</p>
+        <p class="esm-analytics-intro">Each bar is the stories finished that week, or their points at the time. Hatched weeks are before the history starts, so they are unknown, not zero.</p>
+        <p class="esm-analytics-finding"><strong>In the last 12 weeks:</strong> 109 stories were merged, 74 of them in the week of 23 Nov.</p>
         <dl class="esm-analytics-totals">
           <div class="esm-analytics-total"><dt>Stories</dt><dd>109<small>merged or shipped</small></dd></div>
           <div class="esm-analytics-total"><dt>Velocity</dt><dd>121<small>points at the time</small></dd></div>
