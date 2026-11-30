@@ -204,9 +204,9 @@ What it shows:
 
 To keep each view readable:
 
-- **Long lists show 8 rows** and a **Show N more** control. This applies to the scope changes, the lead times and the release panel's stories. The control is a `<details>` element using the board's existing `esm-brief-details` style, so it opens in place without JavaScript, and the server still sends every row. Lists of 8 or fewer, such as Waiting now, show in full.
-- **Four tiles in the Scope view, not seven.** Added and Moved in became one **Grew by** tile that keeps both counts. Moved out or cut became **Shrank by**. **Re-estimated** and **Estimated later** became the points line under the tiles. They change points, not stories, and are usually zero or small, so they don't need a tile of their own. The table still lists each of them as its own kind of change.
-- **More space.** Each view's heading sits 32 px below the filters, and the sections within a view are 56 px apart. `styles.css` has no spacing tokens, so these are plain values for now. The history note moves to the foot of each view, under its table.
+- **Long lists show 8 rows** and a **Show N more** control. This applies to the scope changes, the lead times and the release panel's stories. The control is a `<details>` element using the board's existing `esm-brief-details` style, so it opens in place without JavaScript, and the server still sends every row. The rows after the first 8 are a second table with the same columns, which repeats the column headers for screen readers only. Lists of 8 or fewer, such as Waiting now, show in full.
+- **Four tiles in the Scope view, not seven.** Added and Moved in became one **Grew by** tile that keeps both counts. Moved out or cut became **Shrank by**. **Re-estimated** and **Estimated later** became the points line under the tiles. They change points, not stories, and points matter less on a first read than which stories arrived, so they don't need tiles of their own. The table still lists each of them as its own kind of change.
+- **More space.** Each view's heading sits 32 px below the filters, and the sections within a view are 64 px apart, with a dividing line. `styles.css` has no spacing tokens, so these are plain values for now. The history note moves to the foot of each view, under its table.
 
 ## Implementation guidance
 
