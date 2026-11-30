@@ -3,7 +3,6 @@ name: Security scans
 # zizmor audits the workflows, and Trivy scans the repository for vulnerable
 # dependencies, secrets and misconfigurations (ESM-194). Both fail on any finding.
 on:
-  merge_group:
   pull_request:
   push:
     branches: [main]

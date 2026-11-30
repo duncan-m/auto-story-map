@@ -54,6 +54,6 @@ Title each pull request by what it changes, in plain words, such as “Limit aut
 
 Keep the number of pull requests small. Put one session's planning work in one pull request: map edits, plans, mockups, estimates and agreed decisions that change no code. Add commits to it as the person asks for more, one per story with its ID in the message, and title it with the range of stories it covers. Open a separate pull request for a code change, for work someone needs to review on its own, or when the person asks for one. Review the combined diff once, and quote every approval in its **Story map changes** section.
 
-Main merges through GitHub's merge queue, which updates and tests each pull request against the ones ahead of it. Queue a ready pull request with `gh pr merge <number> --merge --auto` instead of updating its branch from main by hand. Merge only when the person asks. A workflow that a required check comes from must run on `merge_group` as well as `pull_request`, or the queue waits for it forever.
+Main only accepts a branch that is up to date with it, so each merge makes every other open pull request run CI again. When several are ready, merge them one at a time, and update the next branch from main only after the one before it has merged. Merge only when the person asks.
 
 CI fails a pull request whose branch or title looks generated. Rename the branch or edit the title rather than working around the check.
