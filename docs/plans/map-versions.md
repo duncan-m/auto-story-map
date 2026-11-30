@@ -61,6 +61,22 @@ The internal board gets a **Version** picker in the toolbar: "Current" and then 
 
 This item needs items 1 and 2: it shows the same read through the same projection.
 
+## UI mockup
+
+![Mockup of the internal board with a Version picker open in the toolbar, the board as of tag v0.7.6 with a banner and a What changed since link, a What changed since panel with the diff summary, and the ESM-115 story panel with a link to see the story in earlier versions](map-versions-mockup.png)
+
+The mockup is [map-versions-mockup.html](map-versions-mockup.html), built on the real `styles.css` and the board markup that `story-map preview` renders, filtered to Explore the board for the Product Manager. The first board is the current map. The second is the map at tag v0.7.6, rendered the same way. The versions, dates and commits are the repository's real tags. The What changed since panel holds the real `story-map diff v0.7.6` output, and the story panel is the real ESM-115 panel with its history. The picker, the banner, the panel's layout, the story panel's link and their styles are proposed. To refresh the image, open it in a browser at 1360 px wide and take a full-page screenshot.
+
+What it shows:
+
+1. A **Version** menu in the toolbar, internal only: "Current", then the named versions, newest first. Each item is a link that sets `?version=`, so it works without JavaScript and can be shared (ESM-115).
+2. The filters stay as they are when a version is chosen, so the earlier board shows the same activity and persona.
+3. At an earlier version, the board shows the same banner as the preview with `--at` (ESM-113), with a **What changed since** link and a link back to the current map.
+4. **What changed since** opens a panel with the `formatStoryMapDiff` summary between that version and the current map (ESM-114), and each story in it opens its panel.
+5. The story panel's "See this story in earlier versions" link, beside Last updated, opens the picker filtered to the named versions that changed the story.
+
+Which versions count as named is still open, under [Decisions to make](#decisions-to-make). The mockup shows tags only.
+
 ## Architecture decisions
 
 Following [Record architecture decisions](../ENGINEERING-OVERVIEW.md#record-architecture-decisions):

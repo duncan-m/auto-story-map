@@ -592,6 +592,8 @@ releases:
     notes: |
       Split from the original 0.7.6. Reading and comparing versions (ESM-113 and ESM-114) come before the board's Version picker (ESM-115), which depends on both. The audit (ESM-109) uses the evidence from ESM-105 in 0.7.5.
 
+      The board's Version picker, the earlier-version banner and the What changed since panel (ESM-113 to ESM-115). Mockup: docs/plans/map-versions.md#ui-mockup
+
       Activity and release titles stay in view while the board scrolls (ESM-157). Mockup: docs/plans/sticky-board-headings.md#ui-mockup
 
       Plans: docs/plans/map-versions.md, docs/plans/0.4.0-enhancements.md and docs/plans/sticky-board-headings.md
@@ -1083,6 +1085,7 @@ stories:
     summary: story-map stories, story, releases, export and preview take --at with a Git ref or a date, and show the map as it was then. Preview adds a banner naming the version.
     sources:
       - docs/plans/map-versions.md#1-read-the-map-as-it-was-at-a-version
+      - docs/plans/map-versions.md#ui-mockup
   - id: ESM-114
     title: List the map's versions and compare any two
     activity: review
@@ -1096,6 +1099,7 @@ stories:
     summary: story-map versions lists each commit that changed the map, newest first, with its tags, date, who to credit, pull request and a one-line count of what changed. story-map diff takes a second ref to compare two versions.
     sources:
       - docs/plans/map-versions.md#2-list-the-maps-versions-and-compare-any-two
+      - docs/plans/map-versions.md#ui-mockup
   - id: ESM-115
     title: Switch the board to an earlier version
     activity: explore
@@ -1113,6 +1117,7 @@ stories:
     notes: Internal only. Snapshots are off by default and capped at 30, so existing history files keep their size.
     sources:
       - docs/plans/map-versions.md#3-switch-the-board-to-an-earlier-version
+      - docs/plans/map-versions.md#ui-mockup
   - id: ESM-162
     title: Show the map changes only a person should make
     activity: review
