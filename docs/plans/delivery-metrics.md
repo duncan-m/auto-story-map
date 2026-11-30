@@ -81,7 +81,7 @@ The release starts with a spike, ESM-174, which puts a simple delivery report in
 
 **User story:** As a Solo Builder, I want a clear burn-up or burn-down chart by release so that I can see what is changing and whether work remains.
 
-**Scope:** add to the Analytics tab from ESM-174; default burn-up (completed and total scope); toggle burn-down, story counts/points, release, 8/12 weeks and merged/shipped. Accessible chart labels, table fallback/accessible data, clear empty and insufficient-history states. Calculate the series from the map and the history file the board already loads with `--history`; support optional static/no-JS host rendering patterns.
+**Scope:** add to the Analytics tab from ESM-174; default burn-up (completed and total scope); toggle burn-down, story counts/points, release, 8/12 weeks and merged/shipped. Accessible chart labels, table fallback/accessible data, clear empty and insufficient-history states. Calculate the series from the map and the history file the board already loads with `--history`; support optional static/no-JS host rendering patterns. Put the view's heading below the filters, as ESM-133 does for **Delivered each period**.
 
 **Acceptance:** added scope is visible separately from completed work; charts never claim missing history is zero; unestimated work remains visible in count mode.
 
@@ -91,7 +91,7 @@ The release starts with a spike, ESM-174, which puts a simple delivery report in
 
 **User story:** As a Solo Builder, I want weekly delivered stories and estimated points so that I can understand my actual delivery cadence without sprints.
 
-**Scope:** extends the spike's weekly table from ESM-174 with story-point velocity at the time and a 12-week window, including zero weeks, same completion selector and explicit denominators/coverage. No individual-agent scoreboards or commit-count proxies.
+**Scope:** extends the spike's weekly table from ESM-174 with story-point velocity at the time and a 12-week window, including zero weeks, same completion selector and explicit denominators/coverage. No individual-agent scoreboards or commit-count proxies. Moves the tab's **Delivered** heading and window from beside the filters to below them, just above the history note and totals, as the [delivery visibility mockup](#delivery-visibility-mockup) proposes.
 
 **Acceptance:** one story contributes at most once to its currently selected completed milestone in a window; status reversals and re-completion have defined behavior, tested with fixtures. Unknown estimates are never silently dropped from story throughput.
 
@@ -168,7 +168,7 @@ What it shows:
 
 The mockup is [delivery-visibility-mockup.html](delivery-visibility-mockup.html), for ESM-130 to ESM-133. It is built on the real `styles.css` and the Analytics tab's markup as ESM-174 shipped it: the tab row, toolbar, totals, bar chart and table. Every story, release, status and estimate in it is from this map. The numbers are worked out from the map's Git history on 30 November 2026, as the map stood at the end of each UTC day, from the merges to main. That is the calculation ESM-130 and ESM-131 will automate. Story counts, tokens and spend by week match what the shipped tab shows today. To refresh the image, open it in a browser at 1360 px wide and take a full-page screenshot.
 
-Proposed: the **Show**, **Release**, **Units** and **Window** selectors, the burn charts and their styles, the scope-change columns, the not-known weeks, the insufficient-history state and the second line of the history summary. The tab row, the period, milestone and chart selectors, the totals, the bar chart and the table are what ESM-174 shipped.
+Proposed: the **Show**, **Release**, **Units** and **Window** selectors, the burn charts and their styles, the scope-change columns, the not-known weeks, the insufficient-history state, the second line of the history summary, and the view's heading under the filters rather than beside them. The tab row, the period, milestone and chart selectors, the totals, the bar chart and the table are what ESM-174 shipped.
 
 What it shows:
 
@@ -183,6 +183,7 @@ What it shows:
 9. **Not known is not zero.** The shipped tab shows weeks before the history as 0. Here they are hatched in the chart and grouped in one table row.
 10. **Velocity at the time.** Points are the estimate a story had when it was completed. ESM-146, ESM-147, ESM-154 and ESM-155 were estimated after they were merged, so their 15 points are in today's values but not in velocity.
 11. **The history command's summary.** ESM-130 adds a line to what `story-map history` prints: how many estimate, release and cut changes it found, and the earliest version it could read.
+12. **The heading under the filters.** The shipped tab puts **Delivered** and its window beside the filters, as the Story map toolbar does. Here the filters lead the toolbar, and the heading sits just above the history note and totals it describes. This changes ESM-174's layout, so ESM-133 carries it for **Delivered each period**, and ESM-132 builds **Release progress** the same way.
 
 ## Implementation guidance
 
