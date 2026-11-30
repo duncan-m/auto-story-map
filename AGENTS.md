@@ -52,4 +52,8 @@ This rule is the repository owner's explicit permission to create and push to a 
 
 Title each pull request by what it changes, in plain words, such as “Limit author names in the history file”. Start with the story ID and a colon when there is one, such as “ESM-601: Limit author names in the history file”, or with the range when the PR covers several stories, such as “ESM-130–ESM-138: Plan Git-native delivery metrics”. Name the story IDs in commit messages too, so the story panel's **Changes** section finds the work. Do not use the branch name or a generated phrase as the title. Fill in the sections of [the pull request template](.github/pull_request_template.md).
 
+Keep the number of pull requests small. Put one session's planning work in one pull request: map edits, plans, mockups, estimates and agreed decisions that change no code. Add commits to it as the person asks for more, one per story with its ID in the message, and title it with the range of stories it covers. Open a separate pull request for a code change, for work someone needs to review on its own, or when the person asks for one. Review the combined diff once, and quote every approval in its **Story map changes** section.
+
+Main only accepts a branch that is up to date with it, so each merge makes every other open pull request run CI again. When several are ready, merge them one at a time, and update the next branch from main only after the one before it has merged. Merge only when the person asks.
+
 CI fails a pull request whose branch or title looks generated. Rename the branch or edit the title rather than working around the check.
