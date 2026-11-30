@@ -183,7 +183,7 @@ What it shows:
 9. **Not known is not zero.** The shipped tab shows weeks before the history as 0. Here they are hatched in the chart and grouped in one table row.
 10. **Velocity at the time.** Points are the estimate a story had when it was completed. ESM-146, ESM-147, ESM-154 and ESM-155 were estimated after they were merged, so their 15 points are in today's values but not in velocity.
 11. **The history command's summary.** ESM-130 adds a line to what `story-map history` prints: how many estimate, release and cut changes it found, and the earliest version it could read.
-12. **The heading under the filters.** The shipped tab puts **Delivered** and its window beside the filters, as the Story map toolbar does. Here the filters lead the toolbar, and the heading sits just above the history note and totals it describes. This changes ESM-174's layout, so ESM-133 carries it for **Delivered each period**, and ESM-132 builds **Release progress** the same way.
+12. **The heading under the filters.** The shipped tab puts **Delivered** and its window beside the filters, as the Story map toolbar does. Here the filters lead the toolbar, and the heading sits just above the history note and totals it describes. This changes ESM-174's layout, so ESM-133 carries it for **Delivered each period**, and ESM-132 builds **Release progress** the same way. The heading keeps the shipped `esm-toolbar-label` element and style, and the filter form keeps its **Analytics options** label, so screen reader users still know which view the filters belong to before they reach the heading.
 
 ## Implementation guidance
 
