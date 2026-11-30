@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { previewFilePath, textPage } from "../dist/preview-files.js";
+import { createPreviewFiles, previewFilePath, previewRepositoryRoot, textPage } from "../dist/preview-files.js";
 import { markdownHeadings } from "../dist/references.js";
 
 const cli = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
@@ -113,7 +113,7 @@ test("ESM-195: previewFilePath refuses traversal, encoded separators, absolute p
 
 test("ESM-195: a text page escapes the file and gives each line and Markdown heading its anchor", () => {
   const page = textPage("docs/plan.md", plan, true);
-  assert.doesNotMatch(page, /<script>/, "text that looks like HTML is shown as text");
+  assert.doesNotMatch(page, /<script/i, "text that looks like HTML is shown as text");
   assert.match(page, /&#60;script&#62;alert\(1\)&#60;\/script&#62; &#38; more/);
   for (const heading of markdownHeadings(plan)) assert.match(page, new RegExp(`id="${heading.anchor}"><a class="num" id="L${heading.line}"`), heading.anchor);
   assert.deepEqual(markdownHeadings(plan).map(heading => heading.anchor), ["builder-plan", "builder-workflow", "builder-workflow-1"]);
@@ -143,7 +143,7 @@ test("ESM-195: preview links repository-relative sources to the checkout's files
   assert.equal(file.headers["content-security-policy"], "default-src 'none'; style-src 'unsafe-inline'; sandbox");
   assert.match(file.body, /id="builder-workflow"><a class="num" id="L5" href="#L5">5<\/a><span>## Builder workflow<\/span>/);
   assert.match(file.body, /<code>docs\/example-builder-estimate-plan\.md<\/code>, served from this checkout/);
-  assert.doesNotMatch(file.body, /<script>alert/);
+  assert.doesNotMatch(file.body, /<script/i);
 
   const untracked = await send(base, "/files/docs/plans/new-plan.md");
   assert.equal(untracked.status, 200, "a plan written but not committed opens too");
@@ -254,4 +254,52 @@ test("ESM-195: a map outside a Git repository keeps sources as plain text", asyn
   assert.match(board.body, /<code>docs\/example-builder-estimate-plan\.md#builder-workflow<\/code>/);
   assert.doesNotMatch(board.body, /\/files\//);
   assert.equal((await send(base, "/files/map.yaml")).status, 404);
+});
+
+test("ESM-195: createPreviewFiles serves listed files in process and refuses the rest", { skip: !hasGit }, async t => {
+  const root = await scratchRepository(t);
+  assert.equal(await previewRepositoryRoot(join(root, "product", "story-map.yaml")), root);
+  const files = createPreviewFiles(root);
+
+  const plan = await files.respond("docs/example-builder-estimate-plan.md");
+  assert.equal(plan.status, 200);
+  assert.equal(plan.headers["Content-Security-Policy"], "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+  assert.match(plan.body, /id="builder-workflow"/);
+
+  const svg = await files.respond("docs/diagram.svg");
+  assert.equal(svg.status, 200);
+  assert.equal(svg.headers["Content-Type"], "image/svg+xml");
+  assert.equal(svg.headers["Content-Security-Policy"], "sandbox allow-scripts");
+  assert.ok(Buffer.isBuffer(svg.body));
+  assert.equal((await files.respond("styles.css")).headers["Content-Security-Policy"], undefined, "a stylesheet is not sandboxed");
+
+  for (const path of ["../beside.md", "docs/out.md", "docs/env.md", "docs/secret-link.md", "secret.md", "docs/run.sh", "docs/locked.md", "docs/missing.md"]) {
+    assert.deepEqual(await files.respond(path), { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" }, body: "File not found." }, path);
+  }
+  const large = await files.respond("docs/large.txt");
+  assert.equal(large.status, 404);
+  assert.match(large.body, /larger than 2 MB/);
+  await writeFile(join(root, "docs", "large.png"), Buffer.alloc(2 * 1024 * 1024 + 1));
+  await new Promise(resolve => setTimeout(resolve, 3100));
+  assert.match((await files.respond("docs/large.png")).body, /larger than 2 MB/, "the list is read again after a few seconds, and an image has the same cap");
+});
+
+test("ESM-195: previewRepositoryRoot is undefined outside a repository, and a failed listing is read again", { skip: !hasGit }, async t => {
+  const directory = await realpath(await mkdtemp(join(tmpdir(), "story-map-no-git-")));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  await writeFile(join(directory, "map.yaml"), sample);
+  const ceiling = process.env.GIT_CEILING_DIRECTORIES;
+  process.env.GIT_CEILING_DIRECTORIES = directory;
+  t.after(() => {
+    if (ceiling === undefined) delete process.env.GIT_CEILING_DIRECTORIES;
+    else process.env.GIT_CEILING_DIRECTORIES = ceiling;
+  });
+  assert.equal(await previewRepositoryRoot(join(directory, "map.yaml")), undefined);
+  assert.equal(await previewRepositoryRoot(join(directory, "missing.yaml")), undefined);
+
+  // Not a repository, so git ls-files fails: the request fails, and the next one runs git again rather than reusing the failure.
+  const files = createPreviewFiles(directory);
+  await assert.rejects(files.respond("map.yaml"));
+  git(directory, "init", "-q");
+  assert.equal((await files.respond("map.yaml")).status, 200);
 });
