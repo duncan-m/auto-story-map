@@ -1572,6 +1572,16 @@ The spike has limits, which the tab states:
 
 The tab counts every story, whatever the search and other filters say, and keeps them for the links back to the map. Customers never get it: `view=analytics` and its options change nothing for them, and their view never includes points, tokens or spend.
 
+Each release lane on the internal Story map tab summarises its delivery in place of its story count, such as “3 of 8 merged”, with a bar and what is left, blocked or cut, such as “5 left · 2 blocked”. The counts are the map as it is now, before any filter, so they need no history:
+
+- **The milestone is named.** A release whose done stories are all shipped says shipped. Any other says merged, which counts merged and shipped stories, as the tab does. Shipped stories are the solid part of the bar.
+- **Cut stories are left out** of the total, and counted on their own, such as “1 cut”. Blocked stories are part of what is left, in the blocked colour.
+- **No history to chart** shows when the history file records nothing about the release's stories beyond their being added already merged, shipped or cut, such as a release shipped before the history starts.
+- **A link to Analytics.** The summary links to `?view=analytics&show=release&release=<ID>` with its milestone as `completed`, for the release's progress. Until that view lands, the tab opens on its delivery totals. Without the board's parameters, the summary has no link. Its accessible name gives the counts.
+- **Collapsed lanes** keep it on one line, with a shorter bar.
+
+Customers keep the story count, and never see the summary or its link. The release's points line under it is unchanged, so a release whose done stories have no estimate still shows the points left.
+
 The calculation is a pure function of the internal view, also exported for a host's own reports:
 
 ```ts

@@ -7,10 +7,12 @@ All notable changes to `auto-story-map` are recorded here. The project follows [
 ### Delivery visibility
 
 - **History records scope changes (ESM-130):** `story-map history` adds each estimate change, release move, cut and reinstatement to the history file, in a new `scopeEvents` list, and records where the history starts in `firstVersion`. It prints a second line counting them. Delivery charts can then use the values a story had at the time. See [Show status history](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#show-status-history).
+- **See each release's progress on its lane (ESM-134):** Each release lane on the internal board shows how many of its stories are merged or shipped, a bar, and how many are left, blocked or cut, in place of the story count. It links to the release in Analytics. Customers keep the story count. See [See delivery totals](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#see-delivery-totals).
 
 **For developers**
 
 - The history file gains two optional fields, `scopeEvents` and `firstVersion`, and `StoryScopeEvent`, `StoryMapHistoryStart` and the four event types are exported. `events` is unchanged, so boards from earlier releases still read new files, and files from earlier releases still parse.
+- Internal release labels in the view gain an optional `noHistory`, true when the history records nothing about the release's stories beyond their being added already merged, shipped or cut. The board's `esm-release-count` chip on internal release lanes is replaced by `esm-lane-progress`, so host CSS that styles the chip there needs updating.
 
 ## 0.7.11
 

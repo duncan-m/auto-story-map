@@ -7,6 +7,7 @@ import { storyReadinessLabels, storyReadinessText } from "./readiness.js";
 import { storyMapAnchorId, storyMapPermalink } from "./permalink.js";
 import { filterStoryMapActions, countStoryMapActions, storyMapActionItemTypes, type StoryMapAction, type StoryMapActionFilter, type StoryMapActionGroup } from "./actions.js";
 import type { ReleaseImpact, StoryMapJob } from "./schema.js";
+import { releaseLaneProgress } from "./release-progress.js";
 import { analyticsWindow, storyMapAnalytics, type AnalyticsMeasure, type AnalyticsMilestone, type AnalyticsPeriod, type AnalyticsTotals } from "./analytics.js";
 import { storyMapAuthor, storyMapCommit, storyMapLicense, storyMapRepositoryUrl, storyMapVersion } from "./version.js";
 import { present } from "./present.js";
@@ -1068,6 +1069,47 @@ function ReleaseEstimate({ estimates }: { estimates: ReleaseEstimates }) {
   );
 }
 
+/**
+ * A release lane's delivery summary for internal viewers, in place of its story count: how many
+ * of its stories are done for the milestone it names, a bar with shipped stories solid, and what
+ * is left, blocked or cut. Counts come from the map as it is now, so it needs no history. With
+ * `href` it links to the release in Analytics.
+ */
+function LaneProgress({ release, href }: { release: InternalReleaseLabel; href?: string }) {
+  const progress = releaseLaneProgress(release.storyCounts);
+  if (!progress) return <span className="esm-release-count">{storyCount(0)}</span>;
+  const { milestone, total, done, shipped, merged, left, blocked, cut } = progress;
+  const width = (count: number) => `${total ? (count / total) * 100 : 0}%`;
+  const rest = [
+    left > 0 && <span key="left">{`${left} left`}</span>,
+    blocked > 0 && <span key="blocked" className="esm-lane-blocked">{`${blocked} blocked`}</span>,
+    cut > 0 && <span key="cut" className="esm-lane-cut">{`${cut} cut`}</span>,
+  ].filter(Boolean);
+  const label = [
+    `Release progress for ${release.title}: ${done} of ${storyCount(total)} ${milestone}`,
+    left > 0 && `${left} left`,
+    blocked > 0 && `${blocked} blocked`,
+    cut > 0 && `${cut} cut and not counted`,
+  ].filter(Boolean).join(", ");
+  const content = (
+    <>
+      <span className="esm-lane-progress-count" aria-hidden="true"><strong>{`${done} of ${total}`}</strong>{` ${milestone}`}</span>
+      <span className="esm-lane-bar" aria-hidden="true">
+        <span className="esm-lane-bar-shipped" style={{ width: width(shipped) }} />
+        <span className="esm-lane-bar-merged" style={{ width: width(milestone === "merged" ? merged : 0) }} />
+      </span>
+      {rest.length > 0 && (
+        <span className="esm-lane-progress-rest" aria-hidden="true">
+          {rest.flatMap((part, index) => index ? [" · ", part] : [part])}
+        </span>
+      )}
+      {release.noHistory && <span className="esm-lane-progress-note" aria-hidden="true">No history to chart</span>}
+      <span className="esm-visually-hidden">{`${label}.${release.noHistory ? " No history to chart." : ""}${href ? " Opens Analytics" : ""}`}</span>
+    </>
+  );
+  return href ? <a className="esm-lane-progress" href={href}>{content}</a> : <span className="esm-lane-progress">{content}</span>;
+}
+
 function releaseEstimateNote({ total, merged, left, unestimated }: ReleaseEstimates) {
   const waiting = merged ? `, ${merged} merged and waiting to ship` : "";
   const missing = unestimated ? ` ${storyCount(unestimated)} ${unestimated === 1 ? "has" : "have"} no estimate.` : "";
@@ -2039,6 +2081,19 @@ function actionsHref(filter: NonNullable<StoryMapView["filter"]>, preservedParam
   if (actions.release) params.set("action-release", actions.release);
   if (actions.item) params.set("action-item", actions.item);
   if (actions.needsPerson) params.set("needs-person", "1");
+  return `?${params}`;
+}
+
+/**
+ * A release lane's link to its progress in Analytics, with the milestone its summary names. The
+ * Release progress view (`show=release`) is ESM-132's. Until it lands, Analytics opens on Delivered.
+ */
+function laneProgressHref(filter: NonNullable<StoryMapView["filter"]>, preservedParams: Readonly<Record<string, string>> | undefined, release: InternalReleaseLabel) {
+  const params = boardParams(filter, preservedParams);
+  params.set("view", "analytics");
+  params.set("show", "release");
+  params.set("release", release.id);
+  params.set("completed", releaseLaneProgress(release.storyCounts)?.milestone ?? "merged");
   return `?${params}`;
 }
 
@@ -3071,6 +3126,12 @@ export function StoryMapBoard({
     line: action => mapPath && action.line ? testHref(mapPath, action.line, sourceBaseUrl) : undefined,
   };
   const itemActionsHref = (id: string) => tabs && actionsHref(tabs, preservedParams, { item: id });
+  // Internal lanes summarise their delivery in place of the story count, linking to the release in
+  // Analytics when the host reads the board's parameters, as the tabs need. Customers keep the count.
+  const laneProgress = (id: string) => {
+    const release = internalReleases?.get(id);
+    return release && <LaneProgress release={release} href={tabs && laneProgressHref(tabs, preservedParams, release)} />;
+  };
   // The story map's own parts are hidden on the other tabs.
   const otherTab = personasTab || actionsTab || analyticsTab;
   // The panel a permalink opens, which board.js shows on load. Customers have no release panels, so their release links only scroll.
@@ -3228,10 +3289,10 @@ export function StoryMapBoard({
                     </div>
                     {release.summary && <span className="esm-release-summary">{release.summary}</span>}
                     {impactLine(release.id)}
-                    {hideInactive && (activeCounts.get(release.id) ?? 0) !== (releaseCounts.get(release.id) ?? 0) ? <>
+                    {laneProgress(release.id) ?? (hideInactive && (activeCounts.get(release.id) ?? 0) !== (releaseCounts.get(release.id) ?? 0) ? <>
                       <span className="esm-release-count esm-count-active">{storyCount(activeCounts.get(release.id) ?? 0)}</span>
                       <span className="esm-release-count esm-count-all">{storyCount(releaseCounts.get(release.id) ?? 0)}</span>
-                    </> : <span className="esm-release-count">{storyCount(releaseCounts.get(release.id) ?? 0)}</span>}
+                    </> : <span className="esm-release-count">{storyCount(releaseCounts.get(release.id) ?? 0)}</span>)}
                     {estimateLine(release.id)}
                   </div>
                   {laneCells(release.id)}

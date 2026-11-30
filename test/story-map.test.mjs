@@ -1661,7 +1661,8 @@ test("boards rendered without filters hide blocked and cut stories behind a chec
   assert.match(cut, /data-inactive=""/);
   assert.equal(cardsIn(html).filter(card => card.includes("data-inactive")).length, 1);
   assert.match(html, /<div class="esm-cell" role="cell" data-inactive-only="">/);
-  assert.match(html, /Reconciliation discovery<\/button><\/span><\/div><span class="esm-release-count esm-count-active">0 stories<\/span><span class="esm-release-count esm-count-all">1 story<\/span>/);
+  // ESM-134: the lane's delivery summary counts the cut story apart, so it needs no active and all counts.
+  assert.match(html, /Reconciliation discovery<\/button><\/span><\/div><span class="esm-lane-progress">.*?<strong>0 of 0<\/strong> merged.*?<span class="esm-lane-cut">1 cut<\/span>/);
 
   // Filtered boards use the toolbar instead, and maps with nothing to hide get no checkbox.
   assert.doesNotMatch(board(filterStoryMapView(getStoryMapForViewer(map, engineer))), /esm-inactive-toggle|data-hide-inactive/);
@@ -3857,7 +3858,8 @@ test("ESM-157: the sticky release heading holds only the toggle and name", () =>
       const [, heading, rest] = header.match(/^<div class="esm-release-heading">(.*?)<\/div>(.*)$/);
       assert.match(heading, /esm-collapse-input.*esm-release-name/);
       assert.doesNotMatch(heading, /esm-release-(summary|count|impact)/);
-      assert.match(rest, /esm-release-count/);
+      // Internal lanes have the delivery summary (ESM-134) where customers have the story count.
+      assert.match(rest, props.map.audience === "internal" ? /esm-lane-progress/ : /esm-release-count/);
     }
   }
 });
