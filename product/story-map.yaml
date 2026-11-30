@@ -2692,6 +2692,36 @@ stories:
     sources:
       - AGENTS.md
       - docs/story-map.md#approve-changes-in-chat
+  - id: ESM-198
+    title: Run the test suite once per Node version in CI
+    activity: review
+    release: v0-8-1
+    status: planned
+    jobs:
+      - plan-and-build
+    summary: |-
+      CI runs the full test suite once per Node version, rather than once per Node and React pair.
+      The React 18 and 19 cells run the same tests today, as both install the React in the lockfile. Only the smoke test uses the cell's React.
+      Done when: the React 18 cells skip the tests but still build, validate and smoke-test the package, and the required check names don't change.
+      Not included: dropping Node 20, or the release workflow.
+    sources:
+      - docs/plans/ci-check-overlap.md#1-run-the-tests-once-per-node-version
+      - docs/ENGINEERING-OVERVIEW.md#tests-and-ci
+  - id: ESM-199
+    title: Fail a pull request only for the vulnerable dependencies it adds
+    activity: review
+    release: v0-8-1
+    status: planned
+    jobs:
+      - plan-and-build
+    summary: |-
+      OSV-Scanner becomes the one required check for vulnerable dependencies, and Trivy scans only for committed secrets.
+      Both scan dependencies today, and Trivy fails any PR when a new advisory names a dependency it didn't touch.
+      Done when: a PR that adds a vulnerable dependency fails, one that doesn't passes, and existing ones show in the Security tab and Dependabot alerts.
+      Not included: other scanners.
+    sources:
+      - docs/plans/ci-check-overlap.md#2-gate-on-the-vulnerabilities-a-pull-request-adds
+      - docs/ENGINEERING-OVERVIEW.md#tests-and-ci
   - id: ESM-161
     title: Check plan mockups and their links
     activity: review
