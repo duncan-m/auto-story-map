@@ -2351,7 +2351,11 @@ stories:
     jobs:
       - triage-backlog
       - agree-first-release-plan
-    summary: Add an optional approved release baseline date and display additions, cuts, moves and estimate changes since baseline.
+    summary: |-
+      PMs and Solo Builders can record the day a release's scope was agreed, then see what changed since: stories added, moved, cut or re-estimated.
+      Today a release that grew looks the same as one that is running late.
+      Done when: the release panel, Analytics and the CLI show the baseline scope and each change with its points, and only a person sets a baseline.
+      Not included: forecasts, several baselines per release, or customer views.
     sources:
       - docs/plans/delivery-metrics.md#7-baseline-releases-and-expose-scope-changes
   - id: ESM-138
