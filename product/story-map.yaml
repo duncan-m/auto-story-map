@@ -1154,6 +1154,7 @@ stories:
     activity: review
     release: v0-8-2
     status: planned
+    estimate: 2
     jobs:
       - plan-and-build
     personas:
@@ -1167,6 +1168,7 @@ stories:
       Extends the existing `<release ID> --impact <n>` form rather than adding a flag like `--all-in <persona ID>`. It still refuses --write without a terminal, so agents keep to dry runs.
       A release's summary and notes have no draft flag today. Making them confirmable too would add a field to the saved format, which needs an agreed architecture decision first.
     sources:
+      - docs/plans/confirm-release-impact.md#1-confirm-a-releases-drafted-impact-in-one-step
       - docs/story-map.md#confirm-a-draft
       - docs/story-map.md#release-notes-and-impact
   - id: ESM-162
