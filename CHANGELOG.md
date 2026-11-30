@@ -2,6 +2,10 @@
 
 All notable changes to `auto-story-map` are recorded here. The project follows [semantic versioning](https://semver.org). Before 1.0.0, a minor version can include breaking changes, and each one is listed with its upgrade steps.
 
+## Unreleased
+
+- **Open a story's sources from the preview:** `story-map preview` links each repository-relative source, the **Engineering overview** and test links to the checkout's own files, which open in a new tab at their heading, even before they are committed. It serves only files Git lists and does not ignore, with no dot folder or file, of a listed type and at most 2 MB, and sandboxes HTML mockups. `--source-base-url` still links elsewhere, and turns the route off (ESM-195).
+
 ## 0.7.11
 
 0.7.11 helps host teams plan work and keep their set-up current, checks the map's rules in CI, and asks for a review and the architecture decisions before each pull request is ready. It brings together 0.7.7 to 0.7.10, which were not published on their own.
