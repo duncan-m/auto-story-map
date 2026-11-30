@@ -93,7 +93,9 @@ export function createPreviewFiles(root: string) {
         .then(({ stdout }) => new Set(stdout.split("\0").filter(Boolean)));
       listed = { at: Date.now(), files: read };
       // A failed listing is read again on the next request.
-      read.catch(() => { listed = undefined; });
+      read.catch(() => {
+        if (listed?.files === read) listed = undefined;
+      });
     }
     return listed.files;
   }
@@ -125,6 +127,11 @@ export function createPreviewFiles(root: string) {
   async function respond(rawPath: string): Promise<PreviewFileResponse> {
     const found = await find(rawPath);
     if (!found) return notFound();
+    // A listed file that cannot be read, such as one with no read permission, is the same 404, with no path in it.
+    return read(found).catch(() => notFound());
+  }
+
+  async function read(found: { path: string; file: string }): Promise<PreviewFileResponse> {
     const tooLarge = notFound(`${found.path} is larger than 2 MB, too large to show in the preview. Open it in an editor.`);
     const type = extname(found.path).toLowerCase();
     const raw = rawTypes.get(type);

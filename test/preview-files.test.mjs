@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -65,7 +65,10 @@ Some text with <script>alert(1)</script> & more.
 async function scratchRepository(t) {
   const directory = await realpath(await mkdtemp(join(tmpdir(), "story-map-files-")));
   const outside = await realpath(await mkdtemp(join(tmpdir(), "story-map-outside-")));
-  t.after(() => Promise.all([rm(directory, { recursive: true, force: true }), rm(outside, { recursive: true, force: true })]));
+  t.after(async () => {
+    await chmod(join(directory, "repo", "docs", "locked.md"), 0o600).catch(() => {});
+    await Promise.all([rm(directory, { recursive: true, force: true }), rm(outside, { recursive: true, force: true })]);
+  });
   const root = join(directory, "repo");
   await mkdir(join(root, "product"), { recursive: true });
   await mkdir(join(root, "docs", "plans"), { recursive: true });
@@ -89,7 +92,11 @@ async function scratchRepository(t) {
   await writeFile(join(directory, "beside.md"), "# Beside the repository");
   await symlink(join(outside, "elsewhere.md"), join(root, "docs", "out.md"));
   await symlink("../.env", join(root, "docs", "env.md"));
-  git(root, "add", "product", "docs/example-builder-estimate-plan.md", "docs/plans/mockup.html", "styles.css", "docs/diagram.svg", "docs/run.sh", "docs/large.txt", ".gitignore", "docs/out.md", "docs/env.md");
+  await symlink("../secret.md", join(root, "docs", "secret-link.md"));
+  await writeFile(join(root, "docs", "locked.md"), "# No read permission");
+  // Untracked and not ignored, so Git lists it, but it cannot be read.
+  await chmod(join(root, "docs", "locked.md"), 0o000);
+  git(root, "add", "product", "docs/example-builder-estimate-plan.md", "docs/plans/mockup.html", "styles.css", "docs/diagram.svg", "docs/run.sh", "docs/large.txt", ".gitignore", "docs/out.md", "docs/env.md", "docs/secret-link.md");
   git(root, "add", "-f", ".notes.md");
   // Written after `git add`, so it is untracked but not ignored, like a plan an agent has just written.
   await writeFile(join(root, "docs", "plans", "new-plan.md"), "# New plan\n");
@@ -170,6 +177,8 @@ test("ESM-195: preview refuses every file outside the allow-list with the same 4
     "/files/docs/example-builder-estimate-plan.md%00": "a NUL",
     "/files/docs/out.md": "a tracked symbolic link out of the repository",
     "/files/docs/env.md": "a tracked symbolic link to an ignored dot file",
+    "/files/docs/secret-link.md": "a tracked symbolic link to an ignored file",
+    "/files/docs/locked.md": "a listed file that cannot be read",
     "/files/.git/config": "the .git folder",
     "/files/.notes.md": "a tracked dot file",
     "/files/.env": "an ignored dot file",
