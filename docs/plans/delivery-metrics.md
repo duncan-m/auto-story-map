@@ -1,6 +1,6 @@
 # Plan: Git-native delivery metrics
 
-Status: planned. The owner agreed the plan, its format changes and its open decisions on 30 November 2026. Work is split into two releases:
+Status: planned. The owner agreed the plan, its format changes and every open decision but the ESM-136 estimate on 30 November 2026. Work is split into two releases:
 - **0.8.3: Delivery visibility** — a spike first, ESM-174, then the full version, ESM-130 through ESM-134.
 - **0.8.4: Delivery intelligence** — ESM-135, ESM-136 and ESM-138.
 
