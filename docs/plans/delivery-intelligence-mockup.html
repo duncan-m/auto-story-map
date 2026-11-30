@@ -33,7 +33,7 @@
   .esm-analytics h3 small { margin-left: 10px; color: var(--esm-faint); font-size: .8125rem; font-weight: 600; letter-spacing: 0; }
   .esm-analytics-lede { margin: 0 0 16px; max-width: 90ch; color: var(--esm-muted); font-size: .875rem; line-height: 1.5; }
   .esm-analytics-part + .esm-analytics-part { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--esm-line); }
-  .esm-analytics-totals.mock-six { grid-template-columns: repeat(6, 1fr); margin-bottom: 24px; }
+  .esm-analytics-totals.mock-six { grid-template-columns: repeat(7, 1fr); margin-bottom: 24px; }
   .esm-analytics-totals.mock-four { margin-bottom: 24px; }
   .esm-analytics-total.mock-base { border-color: #c9c4f5; background: var(--esm-activity-bg); }
   .mock-chart-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 8px; padding: 0; list-style: none; color: var(--esm-muted); font-size: .8125rem; }
@@ -111,6 +111,7 @@
           <div class="esm-analytics-total"><dt>Added</dt><dd>+6<small>stories, none estimated when added</small></dd></div>
           <div class="esm-analytics-total"><dt>Moved in</dt><dd>+5<small>stories, +17 points</small></dd></div>
           <div class="esm-analytics-total"><dt>Moved out or cut</dt><dd>0<small>stories, 0 points</small></dd></div>
+          <div class="esm-analytics-total"><dt>Re-estimated</dt><dd>0<small>points changed on stories in scope</small></dd></div>
           <div class="esm-analytics-total"><dt>Estimated later</dt><dd>+20<small>points on 5 stories in scope</small></dd></div>
           <div class="esm-analytics-total"><dt>Today</dt><dd>16<small>stories, 58 points, 2 not estimated</small></dd></div>
         </dl>
@@ -145,7 +146,7 @@
 <tr><th scope="row">24 Nov</th><td class="mock-left"><a class="mock-story" href="#"><span class="esm-card-id">ESM-146</span>Show how to set up personas on an empty Personas tab</a></td><td class="mock-left"><span class="mock-kind" data-kind="added">Added</span></td><td>+1</td><td><span class="mock-none">no estimate</span></td><td><a href="#">#142</a></td></tr>
 
             </tbody>
-            <tfoot><tr><th scope="row">Since 23 Nov</th><td class="mock-left" colspan="2">5 at baseline + 6 added + 5 moved in = 16 today</td><td>+11</td><td>+37</td><td></td></tr></tfoot>
+            <tfoot><tr><th scope="row">Since 23 Nov</th><td class="mock-left" colspan="2">5 at baseline + 6 added + 5 moved in = 16 today; 21 points + 17 moved in + 20 estimated later = 58</td><td>+11</td><td>+37</td><td></td></tr></tfoot>
           </table>
         </div>
       </div>
@@ -213,7 +214,7 @@
       </form>
     </div>
     <div class="esm-analytics">
-      <p class="esm-analytics-coverage">History known from 20 Nov 2026, up to 30 Nov 2026, 11:03 UTC. Each story is in one status on each day, so the bands add up to the stories in the map. Many of today's stories had other IDs before 23 Nov, so they join the flow on that day.</p>
+      <p class="esm-analytics-coverage">History known from 20 Nov 2026, up to 30 Nov 2026, 11:03 UTC. Each story is in one status on each day, so the bands add up to the stories in the map. Many of today's stories had other IDs before 23 Nov, so they join the flow under their new IDs on that day, as ESM-138 counts a story under its ID at the time.</p>
       <div class="esm-analytics-part">
         <h3>Cumulative flow<small>ESM-138</small><span class="mock-callout">5</span></h3>
         <p class="esm-analytics-lede">Merged is where work waits here: on 27 Nov, 24 stories were merged but not shipped, and they shipped together on 28 Nov. Across the map, merged to shipped takes a median of 16 hours, over 113 stories. Few stories are ever <em>in progress</em> on the default branch, so that band stays thin.</p>

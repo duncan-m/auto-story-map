@@ -138,9 +138,9 @@ The release starts with a spike, ESM-174, which puts a simple delivery report in
 | Moved out | A story moves from the release to another one. | −1 | − its estimate |
 | Cut | A story in the release becomes `cut`. | −1 | − its estimate |
 | Re-estimated | The agreed estimate of a story in scope changes. | 0 | the difference |
-| Estimated later | A story that was in scope without an estimate gets its first one. | 0 | shown apart, not as growth |
+| Estimated later | A story that was in scope without an estimate gets its first one. | 0 | + its first estimate, totalled apart from growth |
 
-A move is shown on both releases, as moved out of one and moved into the other, each with a link to the other release. A story deleted from the map, which the guide asks people not to do, counts as removed and is labelled so. Status changes on the way to delivery (`planned`, `in-progress`, `blocked`, `merged`, `shipped`), and edits to a title, summary, priority, dependencies or personas, are not scope changes. A story keeps its ID through renames, so a rename is not a removal and an addition. The baseline scope plus the changes equals today's active scope, in stories and in points, and the tests check it.
+A move is shown on both releases, as moved out of one and moved into the other, each with a link to the other release. A story deleted from the map, which the guide asks people not to do, counts as removed and is labelled so. Status changes on the way to delivery (`planned`, `in-progress`, `blocked`, `merged`, `shipped`), and edits to a title, summary, priority, dependencies or personas, are not scope changes. A story keeps its ID through renames, so a rename is not a removal and an addition. The baseline scope plus the changes of every kind, including **Estimated later**, equals today's active scope, in stories and in points, and the tests check it.
 
 **Where people see it.**
 
@@ -166,7 +166,7 @@ A move is shown on both releases, as moved out of one and moved into the other, 
 
 **Scope:** cumulative-flow view by observed status over time, current WIP/blocked ageing, status transition interpretation and filters by release. Prefer actionable story links over individual productivity ranking.
 
-**Acceptance:** every story belongs to only one status at each snapshot; statuses sum to observed inventory; unknown prehistory is labelled; historical reclassifications are handled consistently.
+**Acceptance:** every story belongs to only one status at each snapshot; statuses sum to observed inventory; unknown prehistory is labelled; historical reclassifications are handled consistently. A story counts under its ID at the time, so a story given a new ID leaves the flow under the old one and joins it under the new one, labelled, and is never counted twice on one day.
 
 **Depends on:** ESM-130 and ESM-131.
 
@@ -233,6 +233,7 @@ Consequential decision, a **proposal** for a person to agree before ESM-130 and 
 - How to store a release's baseline (ESM-136). Proposed: a `baselineDate` on the release, with the scope rebuilt from the history file. Alternatives: a Git tag, which is not reviewed in a pull request, is often missing from CI's shallow clones and already marks shipping here; or a saved list of the stories and estimates at baseline, which copies the history and can drift from it.
 - Whether a baseline is a day or a commit (ESM-136). Proposed: a UTC day, counting changes up to the end of it. A commit SHA would be exact, but squashing and rebasing a branch replace it.
 - How a first estimate after the baseline counts (ESM-136). Proposed: as **Estimated later**, shown apart from growth, because the work was already in scope; the baseline's points say how many stories had no estimate then.
+- What a baseline dated today means (ESM-136). It is the scope at the end of that UTC day, so changes later the same day still join it. Proposed: keep the end-of-day rule, and have `release-baseline` say so when the date is today, suggesting `--date` with yesterday when the scope was agreed earlier.
 - Whether the board or `story-map actions` should prompt for a baseline once a release has a story in progress (ESM-136). Proposed: no. The field is optional, and a prompt would nag every host that does not use baselines.
 - Whether the ESM-136 estimate still holds (ESM-136). The spec now names a release panel line, an Analytics table and a CLI command as well as the field. The team agreed 5 points before the spec was written, so it should confirm or re-agree the estimate before the story starts; the map keeps 5 until it does.
 
