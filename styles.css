@@ -633,6 +633,20 @@ button.esm-dependency-link:hover .esm-dependency-title { text-decoration: underl
 .esm-dependency-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .esm-dependency-release { color: var(--esm-faint); font-size: .75rem; }
 .esm-release-hidden { margin: 10px 0 0; color: var(--esm-muted); }
+/* The suggested order (ESM-142): numbered steps of stories that can be built in parallel, then the release's risks. */
+.esm-delivery-steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.esm-delivery-steps > li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; }
+.esm-delivery-step-n { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--esm-activity-bg); color: var(--esm-accent-ink); font-size: .75rem; font-weight: 700; }
+.esm-delivery-step-label { margin: 2px 0 6px; font-weight: 650; }
+.esm-delivery-steps .esm-release-stories > li { display: grid; gap: 4px; }
+.esm-release-story-text { cursor: default; }
+.esm-delivery-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding-left: 8px; }
+.esm-dependencies-heading.esm-delivery-risks-heading { margin-top: 16px; }
+.esm-delivery-risks { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.esm-delivery-risks li { padding: 8px 10px; border-radius: 10px; background: var(--esm-stalled-bg); color: var(--esm-stalled); line-height: 1.45; }
+.esm-delivery-risks li[data-risk="cut"], .esm-delivery-risks li[data-risk="blocked"] { background: var(--esm-at-risk-bg); color: var(--esm-at-risk); }
+.esm-delivery-ok { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--esm-ready-bg); color: var(--esm-ready); }
+.esm-delivery-note { margin: 10px 0 0; color: var(--esm-muted); font-size: .875rem; line-height: 1.45; }
 .esm-updater { margin: 18px 0 0; color: var(--esm-muted); font-size: .875rem; }
 
 /* Narrow screens: stack each release lane instead of scrolling sideways. */

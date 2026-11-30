@@ -4,9 +4,13 @@ All notable changes to `auto-story-map` are recorded here. The project follows [
 
 ## Unreleased
 
+- **See a delivery order for a release:** The internal release panel and `story-map releases <ID>` list a release's planned and in-progress stories as numbered steps that follow the recorded dependencies, with the unfinished prerequisites from other releases labelled with their release. Stories in the same step can be built in parallel. The order is not a priority, and has no dates or critical path. Its **Release risks** name cut, blocked and later-release prerequisites, and say when nothing in the release can start until other releases' work lands. `--format json` and the JSON export carry it as each release's `deliveryOrder` (ESM-142).
+- **Prerequisites in agent briefs:** Each target in a brief lists its prerequisites with their status and release, and says whether it is ready to start. A waiting or at-risk target is in `<open_decisions>` with the stories it waits for, and a release brief lists its targets in the suggested order. `--full` prints each persona and job once, in a new `<personas>` section, instead of under every story. The context lists the stories the targets build on and the planned stories that touch them, rather than the releases either side, and a cut-down list names a command that shows only what it left out (ESM-143).
 - **Read the map as it was at a version:** `story-map stories`, `story`, `releases`, `export` and `preview` take `--at <ref or date>`, such as `--at v0.7.0` or `--at 2026-10-01`, and name the version they show. The preview shows a banner with a link back to the current map (ESM-113).
 - **List the map's versions and compare any two:** `story-map versions` lists each version of the map newest first, with its tags, date, who to credit, pull request and a one-line count of what changed. `story-map diff v0.7.0 v0.7.1` compares two versions with each other (ESM-114).
 - **Confirm a release's drafted impact in one step:** `story-map confirm <release ID> --impact all` shows the release's summary and notes, then every drafted impact item, and confirms them all after you type the release ID back once. It still needs a terminal, so agents can only run the dry run (ESM-196).
+
+Breaking changes: a release or activity brief with nothing to build prints one line, with no rules, branch or sections, and `story-map brief` exits 4. In `story-map brief --format json` and the MCP server's `get_brief`, its `branch` is `null` rather than a string, and every section is empty. A release brief's context no longer lists the delivered stories in the release before and the planned stories in the release after, unless they touch its targets (ESM-143).
 
 **For developers**
 

@@ -2574,9 +2574,11 @@ stories:
     title: Suggest a delivery order for a release and highlight dependency risks
     activity: track
     release: v0-8-1
-    status: planned
+    status: merged
     estimate: 5
     priority: should
+    tokens: 8002437
+    estimatedCostUsd: 3.26
     dependsOn:
       - ESM-139
     jobs:
@@ -2595,9 +2597,11 @@ stories:
     title: List prerequisites and readiness in agent briefs
     activity: plan
     release: v0-8-1
-    status: planned
+    status: merged
     estimate: 3
     priority: should
+    tokens: 8002437
+    estimatedCostUsd: 3.25
     dependsOn:
       - ESM-139
     jobs:
@@ -2698,6 +2702,36 @@ stories:
     sources:
       - AGENTS.md
       - docs/story-map.md#approve-changes-in-chat
+  - id: ESM-198
+    title: Stop repeating the test suite in one CI cell
+    activity: review
+    release: v0-8-1
+    status: planned
+    jobs:
+      - plan-and-build
+    summary: |-
+      CI stops running the test suite in the Node 20 / React 18 cell, which repeats Node 20 / React 19 exactly.
+      Both cells install the React in the lockfile, so only the smoke test differs. Node 26 keeps both runs, as its plain run is where time limits are checked.
+      Done when: Node 20 / React 18 skips the tests but still smoke-tests the package with React 18, and the required check names don't change.
+      Not included: dropping Node 20, or the release workflow.
+    sources:
+      - docs/plans/ci-check-overlap.md#1-run-the-tests-once-per-node-version
+      - docs/ENGINEERING-OVERVIEW.md#tests-and-ci
+  - id: ESM-199
+    title: Fail a pull request only for the vulnerable dependencies it adds
+    activity: review
+    release: v0-8-1
+    status: planned
+    jobs:
+      - plan-and-build
+    summary: |-
+      OSV-Scanner becomes the one required check for vulnerable dependencies, and Trivy scans only for committed secrets.
+      Both scan dependencies today, and Trivy fails any PR when a new advisory names a dependency it didn't touch.
+      Done when: a PR that adds a vulnerable dependency fails, one that doesn't passes, and existing ones show in the Security tab and Dependabot alerts.
+      Not included: other scanners.
+    sources:
+      - docs/plans/ci-check-overlap.md#2-gate-on-the-vulnerabilities-a-pull-request-adds
+      - docs/ENGINEERING-OVERVIEW.md#tests-and-ci
   - id: ESM-161
     title: Check plan mockups and their links
     activity: review
