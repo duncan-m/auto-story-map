@@ -174,7 +174,7 @@ A move is shown on both releases, as moved out of one and moved into the other, 
 
 ## UI mockup
 
-There are two mockups: one for the ESM-174 spike, which shipped, and one for the rest of release 0.8.3, ESM-130 to ESM-133.
+There are mockups for the ESM-174 spike, which shipped, for the rest of release 0.8.3, ESM-130 to ESM-133, for ESM-134's release lane summary, and for 0.8.4.
 
 ### Analytics tab spike
 
@@ -218,6 +218,27 @@ To keep each view readable, the same way as the [0.8.4 mockup](#delivery-intelli
 - **At most four tiles.** Release progress shows Scope, Completed and Remaining, and the burn-down shows only Remaining and Completed. Points go on one muted line under the tiles, because they matter less on a first read than which stories arrived and were done. The release with no history needs no tiles.
 - **Long lists show 8 rows** and a **Show N more** control, the `<details>` element with the board's `esm-brief-details` style, which opens in place without JavaScript. The rows after the first 8 are a second table with the same column widths, which repeats the column headers for screen readers only. So the burn-up's 9 days show 8 and one more.
 - **The history and coverage note sits at the foot of each view,** under its table, and views and frames have more space between them.
+
+### Release lane summary mockup
+
+![Mockup of the Story map tab with a delivery summary on each release lane: 3 of 8 merged in 0.8.1, 1 of 1 shipped with 1 cut in 0.7.10, 4 of 4 shipped with no history to chart in 0.1.0, and 0 of 3 merged with 3 blocked in the Icebox, with the lanes open, then collapsed, then the unchanged customer view](release-lane-summary-mockup.png)
+
+The mockup is [release-lane-summary-mockup.html](release-lane-summary-mockup.html), for ESM-134. The board is the real board from `story-map preview`, rendered from this map on 30 November 2026 with only releases 0.1.0, 0.7.10, 0.8.1 and the Icebox kept, and styled by the real `styles.css`. Every count is from the map as it is today, so the summary needs no history. To refresh the image, open it in a browser at 1360 px wide and take a full-page screenshot.
+
+Proposed: the lane summary, its bar and link, and their styles, which take the place of the lane's story count chip. The rest of the board, including the impact line and the points line, is as shipped.
+
+What it shows:
+
+1. **A release in progress.** 0.8.1 has 3 of 8 merged and 5 left. The points line under it is unchanged: the 3 merged stories have no estimate, so all 24 points are still left, which stops the bar giving false confidence.
+2. **A shipped release.** 0.7.10 has 1 of 1 shipped. ESM-127 was cut, so the summary names it but leaves it out of the total, as the measurement contract says.
+3. **A release with no history.** 0.1.0 shipped before the history starts. Its counts still come from the map, and the summary says there is no history to chart.
+4. **Blocked work.** The Icebox has 0 of 3 merged, and all 3 are blocked, in the board's blocked colour.
+5. **The milestone is named.** A release whose done stories are all shipped says shipped. Any other says merged, which counts merged and shipped stories. Shipped stories are the solid part of the bar.
+6. **A link to Release progress.** Each summary links to `?view=analytics&show=release&release=<ID>` with its milestone, the view ESM-132 adds. Until ESM-132 lands, it opens the Delivered view. Its accessible name says the counts and where it goes.
+7. **Collapsed lanes.** A collapsed lane stays on one line. The summary takes the count chip's place, with a shorter bar, and drops the no-history note.
+8. **Customers never see it.** The customer view keeps today's story count, and the summary, its link and the Analytics tab are absent from the customer projection.
+
+To keep the board quiet, the summary has no description of its own on the board, no tiles and at most three short lines: the count, the bar, and what is left, blocked or cut.
 
 ### Delivery intelligence mockup (0.8.4)
 

@@ -624,6 +624,7 @@ releases:
       Builds on a spike, ESM-174, which moved to 0.7.7: an Analytics tab of stories, points, tokens and spend per day, week or month. The full metrics, ESM-130 to ESM-134, follow on from it.
       Plan: docs/plans/delivery-metrics.md
       Mockup: docs/plans/delivery-metrics.md#delivery-visibility-mockup
+      Release lane mockup: docs/plans/delivery-metrics.md#release-lane-summary-mockup
       Spike mockup: docs/plans/delivery-metrics-mockup.html
     impact:
       - metric: Time to understand progress and scope change for a release
@@ -2400,6 +2401,7 @@ stories:
       Not included: history or trends, since it uses the map as it is now.
     sources:
       - docs/plans/delivery-metrics.md#5-summarise-delivery-on-each-release-lane
+      - docs/plans/delivery-metrics.md#release-lane-summary-mockup
   - id: ESM-135
     title: Measure lead time
     activity: track
