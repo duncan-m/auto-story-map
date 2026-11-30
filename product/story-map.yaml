@@ -598,9 +598,11 @@ releases:
 
       Activity and release titles stay in view while the board scrolls (ESM-157). Mockup: docs/plans/sticky-board-headings.md#ui-mockup
 
+      Activities expand into steps (ESM-108). Mockup: docs/plans/0.4.0-enhancements.md#ui-mockup
+
       Confirm all of a release's drafted impact with one command (ESM-196), so approving a release takes one step.
 
-      Plans: docs/plans/map-versions.md, docs/plans/0.4.0-enhancements.md and docs/plans/sticky-board-headings.md
+      Plans: docs/plans/map-versions.md, 0.4.0-enhancements.md and sticky-board-headings.md
     impact:
       - metric: Map changes that are missing from feature PRs
         expected: Found by the weekly audit and proposed in a PR
@@ -624,6 +626,7 @@ releases:
       Builds on a spike, ESM-174, which moved to 0.7.7: an Analytics tab of stories, points, tokens and spend per day, week or month. The full metrics, ESM-130 to ESM-134, follow on from it.
       Plan: docs/plans/delivery-metrics.md
       Mockup: docs/plans/delivery-metrics.md#delivery-visibility-mockup
+      Release lane mockup: docs/plans/delivery-metrics.md#release-lane-summary-mockup
       Spike mockup: docs/plans/delivery-metrics-mockup.html
     impact:
       - metric: Time to understand progress and scope change for a release
@@ -993,6 +996,7 @@ stories:
       Not included: steps for customers before they have customer titles, or editing steps on the board.
     sources:
       - docs/plans/0.4.0-enhancements.md#6-expandable-steps-within-activities
+      - docs/plans/0.4.0-enhancements.md#ui-mockup
     customer:
       title: Break activities into steps
       summary: Expand an activity to see its steps and the stories under each one.
@@ -1151,6 +1155,7 @@ stories:
     activity: review
     release: v0-8-2
     status: planned
+    estimate: 2
     jobs:
       - plan-and-build
     personas:
@@ -1164,6 +1169,7 @@ stories:
       Extends the existing `<release ID> --impact <n>` form rather than adding a flag like `--all-in <persona ID>`. It still refuses --write without a terminal, so agents keep to dry runs.
       A release's summary and notes have no draft flag today. Making them confirmable too would add a field to the saved format, which needs an agreed architecture decision first.
     sources:
+      - docs/plans/confirm-release-impact.md#1-confirm-a-releases-drafted-impact-in-one-step
       - docs/story-map.md#confirm-a-draft
       - docs/story-map.md#release-notes-and-impact
   - id: ESM-162
@@ -2400,6 +2406,7 @@ stories:
       Not included: history or trends, since it uses the map as it is now.
     sources:
       - docs/plans/delivery-metrics.md#5-summarise-delivery-on-each-release-lane
+      - docs/plans/delivery-metrics.md#release-lane-summary-mockup
   - id: ESM-135
     title: Measure lead time
     activity: track
@@ -2657,6 +2664,8 @@ stories:
       Serving shows work that is not pushed yet, but adds a route that reads repository files, which changes a security boundary.
       A plan should choose, and a person agrees that decision before the story goes in-progress.
     sources:
+      - docs/plans/preview-source-links.md#1-link-story-sources-in-the-local-preview
+      - docs/plans/preview-source-links.md#ui-mockup
       - docs/story-map.md#preview-the-map-locally
       - docs/ENGINEERING-OVERVIEW.md#engineering-links
   - id: ESM-197
