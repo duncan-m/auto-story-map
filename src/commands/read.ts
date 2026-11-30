@@ -1,4 +1,5 @@
 import type { StoryMapJsonStory } from "../export-json.js";
+import { deliveryOrderCaveat, deliveryOutsideText, deliveryRiskText, deliveryStepLabel } from "../delivery-order.js";
 import { releaseEstimatesText } from "../export.js";
 import { changedWithinOptions, type ChangedWithinDays } from "../filter.js";
 import { jobStatement } from "../personas.js";
@@ -261,7 +262,33 @@ export const stories = defineCommand({
   },
 });
 
-function releaseText(release: InternalReleaseLabel): string {
+/** The release's suggested order and risks, as `story-map releases` prints them. */
+function deliveryOrderLines(view: Extract<StoryMapView, { audience: "internal" }>, release: InternalReleaseLabel): string[] {
+  const order = release.deliveryOrder;
+  if (!order) return [];
+  const name = (id: string) => labelled(view, "releases", id);
+  const lines = ["  Suggested order:"];
+  order.steps.forEach((step, index) => {
+    lines.push(`    ${index + 1}. ${deliveryStepLabel(index, step.stories.length)}`);
+    for (const story of step.stories) {
+      const where = story.inRelease ? "" : `, ${escapeText(story.release)}`;
+      lines.push(`       ${escapeText(story.id)} (${story.status}${where})  ${escapeText(story.title)}`);
+    }
+  });
+  if (order.noLinks) lines.push("    No dependencies are recorded for these stories, so the order says nothing yet.");
+  const outside = deliveryOutsideText(order, escapeText(release.id));
+  if (order.risks.length || outside) {
+    lines.push("  Risks:");
+    for (const risk of order.risks) lines.push(`    ${escapeText(deliveryRiskText(risk, name))}`);
+    if (outside) lines.push(`    ${outside}`);
+  } else {
+    lines.push("  Risks:    No prerequisites are cut, blocked or in a later release.");
+  }
+  lines.push(...escapeLines(deliveryOrderCaveat).map(line => `  ${line}`));
+  return lines;
+}
+
+function releaseText(view: Extract<StoryMapView, { audience: "internal" }>, release: InternalReleaseLabel): string {
   const total = Object.values(release.storyCounts).reduce((sum, n) => sum + n, 0);
   const counts = storyStatuses.filter(status => release.storyCounts[status]).map(status => `${release.storyCounts[status]} ${storyStatusLabels[status].toLowerCase()}`);
   const lines = [`${escapeText(release.id)}  ${escapeText(release.title)}`];
@@ -280,6 +307,7 @@ function releaseText(release: InternalReleaseLabel): string {
       if (item.actual) lines.push(`      Actual:   ${escapeText(item.actual)}`);
     }
   }
+  lines.push(...deliveryOrderLines(view, release));
   return lines.join("\n");
 }
 
@@ -301,7 +329,7 @@ export const releases = defineCommand({
       printJson("releases", { releases: chosen, ...(missing.length ? { missing } : {}) });
       return;
     }
-    if (chosen.length) console.log(chosen.map(releaseText).join("\n\n"));
+    if (chosen.length) console.log(chosen.map(release => releaseText(view, release)).join("\n\n"));
     for (const id of missing) console.error(`${escapeText(id)}: no release with this ID in ${escapeText(options.map)}.`);
   },
 });

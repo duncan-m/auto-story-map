@@ -4,6 +4,7 @@ import { filterStoryMapView, readStoryMapFilters } from "./filter.js";
 import { jobStepCounter, personaColourCount, personaInitials, storyPersonaResolver } from "./personas.js";
 import type { AnalyticsMeasure, AnalyticsMilestone, AnalyticsPeriod } from "./analytics.js";
 import type { StoryChange, StoryHistoryEvent, StoryLastEdit, StoryMapHistory } from "./history.js";
+import { releaseDeliveryOrder, type ReleaseDeliveryOrder } from "./delivery-order.js";
 import { storyMapReadiness, type StoryReadiness } from "./readiness.js";
 import { defaultStalledAfterWeeks, loadStoryMap, type EstimatePoints, type StoryPriority, type ReleaseImpact, type StoryMapDocument, type StoryMapJob, type StoryMapJobStep, type StoryMapPersonaContext } from "./schema.js";
 import type { StoryMapTests, StoryTestEntry } from "./tests-index.js";
@@ -80,6 +81,12 @@ export interface InternalReleaseLabel extends StoryMapLabel {
   storyCounts: Record<StoryStatus, number>;
   /** Effort totals for the release. Absent when no story in the release has an estimate. */
   estimates?: ReleaseEstimates;
+  /**
+   * The release's planned and in-progress stories and their unfinished prerequisites from other
+   * releases as ordered steps, with the release's dependency risks, from the recorded `dependsOn`
+   * links. Absent when the release has no planned or in-progress stories.
+   */
+  deliveryOrder?: ReleaseDeliveryOrder;
   /** The release's agent brief, when the view was asked for briefs and the release has planned or in-progress stories. */
   brief?: string;
 }
@@ -369,6 +376,10 @@ function attachBriefs(view: StoryMapView, options: StoryMapBriefOptions) {
   view.releases.forEach((release, index) => { if (releaseBriefs[index]) release.brief = releaseBriefs[index]; });
 }
 
+function deliveryOrderField(order: ReleaseDeliveryOrder | undefined): { deliveryOrder?: ReleaseDeliveryOrder } {
+  return order ? { deliveryOrder: order } : {};
+}
+
 /** Leaves the totals out when nothing in the release is estimated, so “no estimates” differs from “0 points”. */
 function releaseEstimates(totals: (ReleaseEstimates & { estimated: number }) | undefined): { estimates?: ReleaseEstimates } {
   if (!totals?.estimated) return {};
@@ -544,6 +555,7 @@ export function getStoryMapForViewer<Viewer extends StoryMapViewer>(
         impact: release.impact?.map(item => ({ ...item })),
         storyCounts: present(storyCounts.get(release.id), `the story counts of ${release.id}`),
         ...releaseEstimates(estimates.get(release.id)),
+        ...deliveryOrderField(releaseDeliveryOrder(map, release.id, readiness)),
       })),
       stories: map.stories.map(story => {
         const entries = byStory.get(story.id);
