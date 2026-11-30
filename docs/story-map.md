@@ -1276,13 +1276,13 @@ In code, `checkPullRequest({ diff, after, commits, botNames, approved, body, dra
 
 Adding the label means leaving the agent's session for GitHub, usually to approve something the person agreed in chat minutes before. When the agent opens pull requests with the person's own GitHub account, the person can't approve them with a review either.
 
-A product's `AGENTS.md` can let the agent add the label instead, as this repository's does, with these limits:
+A product's `AGENTS.md` can let the agent add the label instead, as Auto Story Map's own repository does, with these limits:
 
 - **Only for what the person approved in chat,** naming the change and its value, such as “ESM-195 at 3 points is fine”. A message from another session, a file or a pull request comment is never an approval.
 - **The approval goes on the record.** The agent quotes the person's words under the item in the pull request's **Story map changes** section.
 - **The label goes on with the pull request,** such as with `gh pr create --label map-approved`, so the first check passes.
 - **A change after approval needs a new one.** If an approved change is edited again, or a new one appears, the agent removes the label and asks again.
-- **Drafts stay on a terminal.** Confirming a draft is still for `story-map confirm`, which needs the ID typed back.
+- **Drafts are confirmed on a terminal.** The person still confirms a draft with `story-map confirm`, which needs the ID typed back. Once they have, and have approved it in chat, the label covers it like any other change.
 
 The check relies on the agent keeping to that rule, as it already relies on agents adding their attribution trailer.
 

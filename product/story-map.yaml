@@ -2674,7 +2674,7 @@ stories:
       For the person working with an agent in Claude Code: approving a change only they should make meant leaving the session to add a GitHub label.
       The agent may now add `map-approved` once the person approves each change in chat, quoting their words in the PR.
       Done when this repository's AGENTS.md and the guide say so.
-      Leaves out hosts' AGENTS.md and confirming drafts.
+      Leaves out hosts' AGENTS.md. Drafts are still confirmed on a terminal.
     notes: |-
       Changes only this repository's rule. The CI check is unchanged: it still reads the label, and an agent adds it only after an approval it can quote.
       Hosts get their AGENTS.md from templates/AGENTS.md through the upgrade review, which this leaves for a separate change.
