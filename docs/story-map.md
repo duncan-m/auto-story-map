@@ -560,6 +560,49 @@ When price catalogue lookup is agreed for the builder workflow, put the story un
 
 If the agreed release changes, edit `release` on this story. If implementation starts, set its status to `in-progress`. When the work is merged but not yet deployed, set it to `merged`. Once deployed and available to builders, set it to `shipped`.
 
+## Split an activity into steps
+
+A busy activity can hold a long, unordered pile of stories. Give it `steps`, in journey order, and give each story the `step` it belongs to:
+
+```yaml
+activities:
+  - id: prepare
+    title: Prepare estimate
+    steps:
+      - { id: choose-project, title: Choose project }
+      - { id: add-materials, title: Add materials }
+      - { id: review-total, title: Review total }
+
+stories:
+  - id: BUILDER-102
+    title: Look up prices in the material catalogue
+    activity: prepare
+    step: add-materials
+    release: builder-mvp
+```
+
+Both are optional, and a map without steps looks and validates as before.
+A step has an `id`, unique within its activity, a `title` of up to 60 characters and an optional `summary`, and an activity has up to 12 steps.
+`validate` reports a story whose step its activity does not have, naming the activity the step belongs to, and two steps with the same ID in one activity.
+Set a story's step with `story-map edit <ID> --step <step ID>`, remove it with `--step none`, or give it to a new story with `story-map add --step`.
+Moving a story to another activity with `--activity` drops its step, unless that activity has a step with the same ID or `--step` sets a new one.
+
+Steps are internal only: customers never see them, and the customer view keeps one column per activity.
+Steps for customers would need their own approved titles, and are not built yet.
+
+On an internal board with [search and filters](#integrate-with-a-product), activities are collapsed by default, one column each.
+A tile with steps says how many it has and has an **Expand** link.
+Expanded, the tile spans a row of step headings, one column per step, and each release lane places its cards under their step.
+A **No step** column keeps the stories without a step in view.
+**Collapse** on the tile removes only that activity, and **Expand all** and **Collapse all** in the toolbar appear when any activity has steps.
+Every control is a link that sets `?expand=`, with one activity ID, several separated by commas, or `all`.
+The host reads it with the other filters, so it works without JavaScript, survives filtering and can be shared, and **Clear filters** collapses the board again.
+On phones, the steps are sub-headings inside each activity instead, so there is nothing to expand.
+A story's panel names its step under Activity, linked to the board with that activity expanded, or says **No step**.
+
+A change of step is a move: `story-map diff` lists it under **Stories** as `Step: Add materials → Review total`, and lists steps added to, changed on or removed from an activity under **Activities and releases**.
+Like a move to another activity, it is not a status change, so it does not appear in the status history or the board's **Changed in** filter.
+
 ## Merged and shipped
 
 Two statuses separate finishing the work from releasing it:
@@ -1128,8 +1171,8 @@ Every problem names the rule it breaks, so an agent or script can match it witho
 | `unknown-field` | error | A field the map format does not have. | [Check the map as you edit](#check-the-map-as-you-edit) |
 | `missing-field` | error | A required field is left out. | [Check the map as you edit](#check-the-map-as-you-edit) |
 | `invalid-value` | error | A value of the wrong type, length or format, or not one of the allowed values. | [Check the map as you edit](#check-the-map-as-you-edit) |
-| `duplicate-id` | error | Two personas, jobs, activities, releases or stories share an ID. | [Validate a change](#validate-a-change) |
-| `unknown-reference` | error | A reference to an activity, release, persona, job or story that is not in the map. | [Validate a change](#validate-a-change) |
+| `duplicate-id` | error | Two personas, jobs, activities, releases or stories share an ID, or two steps in one activity do. | [Validate a change](#validate-a-change) |
+| `unknown-reference` | error | A reference to an activity, release, persona, job or story that is not in the map, or to a step its activity does not have. | [Validate a change](#validate-a-change) |
 | `duplicate-reference` | error | The same job, persona or dependency is listed twice on a story. | [Validate a change](#validate-a-change) |
 | `dependency-cycle` | error | A story depends on itself, directly or through other stories. | [Record dependencies](#record-dependencies) |
 | `empty-persona-context` | error | A persona's context has none of its fields. | [Describe a persona's context](#describe-a-personas-context) |
@@ -1575,6 +1618,14 @@ The command reads every version of the map on the current branch’s first-paren
 
 Older versions of the map may use an earlier format. The command reads them leniently, so their changes still count: it ignores fields the format no longer has, and leaves out a story that no longer validates, such as one with a status that has since been removed, until a later version of the map has it again. A version it cannot read at all, because the map was missing or was not valid YAML, is skipped, and the next readable version is compared with the last readable one. The command prints a warning naming the first few skipped commits and still succeeds. The file lists them, oldest first, in `skipped` (up to 100, each with its `commit` and a `reason`) and counts them all in `skippedCount`. Both fields are absent when nothing was skipped.
 
+The file also records how each story's scope changed, for delivery charts that use the values a story had at the time rather than today's:
+
+- **`scopeEvents`** lists each estimate change (`estimate`, with the old and new points, either absent when there was none), release move (`release`, with the old and new release IDs), cut (`cut`, with the status before and the `statusReason`) and reinstatement (`reinstated`, with the status it left `cut` for). Each has the `at`, `by`, `mergedBy`, `commit` and `pullRequest` of a status change. Cuts and reinstatements are also status changes in `events`, which keeps only `added` and `status`, so a board from before 0.8.3 still reads the file. Renaming a story or changing its notes is not a scope change, and a story's first version adds none: its values when it was added are each first change's old value, or its values today when it has none.
+- **Order** is stable: changes are listed by the commit that brought them onto the branch, then by the story's place in the map, then estimate, release, cut and reinstated. Two commits made in the same second keep their order on the branch.
+- **`firstVersion`** is the `commit` and time (`at`) of the first version of the map the command could read, where the history starts. Nothing before it is known, and nothing before it is guessed. In a shallow clone it is the oldest version fetched, so its stories have no `added` event, and `complete` is `false`. If the map moved from another path, it is the commit that moved it.
+
+The command prints how many it found, such as “Scope changes: 45 estimate changes, 101 release moves and 2 cuts, to 83 stories. Known from 20 Nov 2026 10:12 UTC.” Files written before 0.8.3 have neither field.
+
 Load the file on the server and pass it in. Keep it with the map, outside the static asset directory, because it contains names:
 
 ```ts
@@ -1625,6 +1676,16 @@ The spike has limits, which the tab states:
 - It shows no scope change, remaining work, burn charts or release filters. The [delivery metrics plan](plans/delivery-metrics.md) adds those.
 
 The tab counts every story, whatever the search and other filters say, and keeps them for the links back to the map. Customers never get it: `view=analytics` and its options change nothing for them, and their view never includes points, tokens or spend.
+
+Each release lane on the internal Story map tab summarises its delivery in place of its story count, such as “3 of 8 merged”, with a bar and what is left, blocked or cut, such as “5 left · 2 blocked”. The counts are the map as it is now, before any filter, so they need no history:
+
+- **The milestone is named.** A release whose done stories are all shipped says shipped. Any other says merged, which counts merged and shipped stories, as the tab does. Shipped stories are the solid part of the bar.
+- **Cut stories are left out** of the total, and counted on their own, such as “1 cut”. Blocked stories are part of what is left, in the blocked colour.
+- **No history to chart** shows when the history file records nothing about the release's stories beyond their being added already merged, shipped or cut, such as a release shipped before the history starts.
+- **A link to Analytics.** The summary links to `?view=analytics&show=release&release=<ID>` with its milestone as `completed`, for the release's progress. Until that view lands, the tab opens on its delivery totals. Without the board's parameters, the summary has no link. Its accessible name gives the counts.
+- **Collapsed lanes** keep it on one line, with a shorter bar.
+
+Customers keep the story count, and never see the summary or its link. The release's points line under it is unchanged, so a release whose done stories have no estimate still shows the points left.
 
 The calculation is a pure function of the internal view, also exported for a host's own reports:
 

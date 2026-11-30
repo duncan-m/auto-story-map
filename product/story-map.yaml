@@ -984,9 +984,11 @@ stories:
     title: Expand activities into steps
     activity: explore
     release: v0-8-2
-    status: planned
+    status: merged
     estimate: 8
     priority: could
+    tokens: 48041357
+    estimatedCostUsd: 15.95
     jobs:
       - triage-backlog
     summary: |-
@@ -2314,9 +2316,11 @@ stories:
     title: Reconstruct delivery events from Git
     activity: track
     release: v0-8-3
-    status: planned
+    status: merged
     estimate: 5
     priority: should
+    tokens: 28269537
+    estimatedCostUsd: 9.45
     jobs:
       - get-oriented
       - agree-first-release-plan
@@ -2394,9 +2398,11 @@ stories:
     title: Summarise delivery on each release lane
     activity: track
     release: v0-8-3
-    status: planned
+    status: merged
     estimate: 3
     priority: should
+    tokens: 18953721
+    estimatedCostUsd: 6.32
     dependsOn:
       - ESM-174
     jobs:
