@@ -66,6 +66,64 @@ export interface StoryChange {
   commitCount?: number;
 }
 
+/**
+ * A change to a story's scope, as recorded by `story-map history`: its estimate changed
+ * (`estimate`), it moved to another release (`release`), it was cut (`cut`), or it left `cut`
+ * (`reinstated`). The status changes are in `events` too; they are repeated here so scope can be
+ * rebuilt from this list alone. A story's first version adds none of these, so its values when it
+ * was added are each first change's `from`, or its values in the map today when it has none.
+ */
+export type StoryScopeEvent = StoryEstimateEvent | StoryReleaseEvent | StoryCutEvent | StoryReinstatedEvent;
+
+/** What every scope change records about when it happened and who made it. */
+export interface StoryScopeEventBase {
+  storyId: string;
+  /** UTC time the change reached the history’s branch. */
+  at: string;
+  /** Who made the edit, credited as in `events`. */
+  by?: string;
+  /** Who merged the change, when Git records it. */
+  mergedBy?: string;
+  /** Commit that brought the change onto the branch. */
+  commit: string;
+  /** Number of the pull request or merge request that commit came from, when its message records one. */
+  pullRequest?: number;
+}
+
+/** The story's estimate changed. `from` is absent when it had none, and `to` when it was removed. */
+export interface StoryEstimateEvent extends StoryScopeEventBase {
+  type: "estimate";
+  from?: number;
+  to?: number;
+}
+
+/** The story moved from one release to another. */
+export interface StoryReleaseEvent extends StoryScopeEventBase {
+  type: "release";
+  from: string;
+  to: string;
+}
+
+/** The story was cut. `from` is its status before, and `reason` its `statusReason`. */
+export interface StoryCutEvent extends StoryScopeEventBase {
+  type: "cut";
+  from: StoryStatus;
+  reason?: string;
+}
+
+/** The story left `cut` for the status `to`. */
+export interface StoryReinstatedEvent extends StoryScopeEventBase {
+  type: "reinstated";
+  to: StoryStatus;
+}
+
+/** The first version of the map that history could read. Changes before it are unknown. */
+export interface StoryMapHistoryStart {
+  commit: string;
+  /** UTC time that version reached the history’s branch. */
+  at: string;
+}
+
 /** Changes a story has beyond the ones listed for it. */
 export interface StoryMoreChanges {
   storyId: string;
@@ -102,6 +160,19 @@ export interface StoryMapHistory {
   changes?: StoryChange[];
   /** Stories with more changes than `changes` lists for them. */
   moreChanges?: StoryMoreChanges[];
+  /**
+   * The first version of the map history could read, where the history starts. In a shallow
+   * clone it is the oldest version fetched, whose stories have no `added` event. Absent when no
+   * version could be read, and in files written before 0.8.3.
+   */
+  firstVersion?: StoryMapHistoryStart;
+  /**
+   * Estimate changes, release moves, cuts and reinstatements, in the order they reached the
+   * branch: by commit, then by the story's place in the map, then estimate, release, cut or
+   * reinstated. Kept out of `events` so a board from before 0.8.3 still reads the file. Absent in
+   * files written before 0.8.3, so an empty list means none were found.
+   */
+  scopeEvents?: StoryScopeEvent[];
 }
 
 /** The longest `by` or `mergedBy` name a history file can hold, in Unicode code points. */
@@ -136,6 +207,16 @@ const changeText = z.string().trim().min(1)
   .refine(withinCodePoints(historyChangeTextMaxLength), `Use at most ${historyChangeTextMaxLength} characters.`);
 const storyId = z.string().min(1).max(64);
 const pullRequest = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+const scopeEventBase = {
+  storyId,
+  at,
+  by: name.optional(),
+  mergedBy: name.optional(),
+  commit,
+  pullRequest: pullRequest.optional(),
+};
+const points = z.number().nonnegative().max(1000);
+const releaseId = z.string().min(1).max(64);
 
 export const storyMapHistorySchema = z.object({
   version: z.literal(1),
@@ -180,6 +261,13 @@ export const storyMapHistorySchema = z.object({
     storyId,
     count: z.number().int().positive(),
   })).max(100_000).optional(),
+  firstVersion: z.object({ commit, at }).optional(),
+  scopeEvents: z.array(z.discriminatedUnion("type", [
+    z.object({ ...scopeEventBase, type: z.literal("estimate"), from: points.optional(), to: points.optional() }),
+    z.object({ ...scopeEventBase, type: z.literal("release"), from: releaseId, to: releaseId }),
+    z.object({ ...scopeEventBase, type: z.literal("cut"), from: z.enum(storyStatuses), reason: reason.optional() }),
+    z.object({ ...scopeEventBase, type: z.literal("reinstated"), to: z.enum(storyStatuses) }),
+  ])).max(100_000).optional(),
 });
 
 // The interfaces above document the format and the schema checks it. Fail the

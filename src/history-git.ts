@@ -14,6 +14,8 @@ import {
   type StoryHistoryEvent,
   type StoryLastEdit,
   type StoryMapHistory,
+  type StoryMapHistoryStart,
+  type StoryScopeEvent,
 } from "./history.js";
 import { storyIdPattern } from "./references.js";
 import { formatStoryMapIssue, loadHistoricalStoryMap, StoryMapValidationError, type StoryMapDocument } from "./schema.js";
@@ -220,6 +222,33 @@ async function findStoryChanges(cwd: string, ref: string, map: StoryMapDocument,
   return { changes, moreChanges };
 }
 
+type HistoricalStory = StoryMapDocument["stories"][number];
+
+/**
+ * The scope changes between two versions of one story, in a fixed order: estimate, release,
+ * then cut or reinstated, so changes made in the same commit always list the same way.
+ */
+function scopeChanges(
+  earlier: HistoricalStory,
+  story: HistoricalStory,
+  base: Omit<StoryScopeEvent, "type" | "from" | "to" | "reason">,
+  reason: string | undefined,
+): StoryScopeEvent[] {
+  const found: StoryScopeEvent[] = [];
+  if (earlier.estimate !== story.estimate) {
+    found.push({
+      ...base,
+      type: "estimate",
+      ...(earlier.estimate !== undefined ? { from: earlier.estimate } : {}),
+      ...(story.estimate !== undefined ? { to: story.estimate } : {}),
+    });
+  }
+  if (earlier.release !== story.release) found.push({ ...base, type: "release", from: earlier.release, to: story.release });
+  if (story.status === "cut" && earlier.status !== "cut") found.push({ ...base, type: "cut", from: earlier.status, ...(reason ? { reason } : {}) });
+  if (earlier.status === "cut" && story.status !== "cut") found.push({ ...base, type: "reinstated", to: story.status });
+  return found;
+}
+
 /** Compares two values regardless of key order. */
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
@@ -260,6 +289,8 @@ export async function buildStoryMapHistory(options: BuildHistoryOptions = {}): P
   const credit = (author: string, merger: string | undefined) => isBot(author) && merger && !isBot(merger) ? merger : author;
 
   const events: StoryHistoryEvent[] = [];
+  const scopeEvents: StoryScopeEvent[] = [];
+  let firstVersion: StoryMapHistoryStart | undefined;
   const lastEdits = new Map<string, StoryLastEdit>();
   const skipped: SkippedStoryMapVersion[] = [];
   let skippedCount = 0;
@@ -303,6 +334,9 @@ export async function buildStoryMapHistory(options: BuildHistoryOptions = {}): P
       skip(commit.sha, `The map could not be read: ${first}${more}`);
       continue;
     }
+    // Git versions differ in how they print UTC (+00:00 or Z), so store one canonical form.
+    const at = new Date(commit.committedAt).toISOString();
+    firstVersion ??= { commit: commit.sha, at };
     if (baselineOnly) {
       previous = current;
       baselineOnly = false;
@@ -312,8 +346,6 @@ export async function buildStoryMapHistory(options: BuildHistoryOptions = {}): P
     const before = new Map((previous?.stories ?? []).map(story => [story.id, story]));
     const rawMerger = mergedBy(commit);
     const merger = historyName(rawMerger);
-    // Git versions differ in how they print UTC (+00:00 or Z), so store one canonical form.
-    const at = new Date(commit.committedAt).toISOString();
     const pullRequest = commit.pullRequest ? { pullRequest: commit.pullRequest } : {};
     let branchAuthor: string | undefined | null = null;
     const author = async () => {
@@ -339,6 +371,10 @@ export async function buildStoryMapHistory(options: BuildHistoryOptions = {}): P
         ? fitHistoryText(story.statusReason, historyReasonMaxLength)
         : undefined;
       lastEdits.set(story.id, { storyId: story.id, at, ...(by ? { by } : {}), commit: commit.sha, ...pullRequest });
+      if (earlier) {
+        const base = { storyId: story.id, at, ...(by ? { by } : {}), ...(merger ? { mergedBy: merger } : {}), commit: commit.sha, ...pullRequest };
+        scopeEvents.push(...scopeChanges(earlier, story, base, reason));
+      }
       if (earlier && earlier.status === story.status) continue;
       events.push({
         storyId: story.id,
@@ -368,5 +404,7 @@ export async function buildStoryMapHistory(options: BuildHistoryOptions = {}): P
     ...(skippedCount ? { skipped, skippedCount } : {}),
     changes,
     ...(moreChanges.length ? { moreChanges } : {}),
+    ...(firstVersion ? { firstVersion } : {}),
+    scopeEvents,
   };
 }
