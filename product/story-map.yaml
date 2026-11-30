@@ -2568,7 +2568,7 @@ stories:
     title: Suggest a delivery order for a release and highlight dependency risks
     activity: track
     release: v0-8-1
-    status: planned
+    status: in-progress
     estimate: 5
     priority: should
     dependsOn:
@@ -2589,7 +2589,7 @@ stories:
     title: List prerequisites and readiness in agent briefs
     activity: plan
     release: v0-8-1
-    status: planned
+    status: in-progress
     estimate: 3
     priority: should
     dependsOn:
