@@ -207,6 +207,11 @@ test("ESM-113: the preview at a version shows a banner, is read-only and links t
   assert.match(current, /Send the estimate/);
   assert.match(current, /You&#x27;re viewing the current map\. <a href="\/story-map\?view=internal">Back to the map as of v1\.0\.0<\/a>/);
 
+  // ESM-195's /files/ route still serves the checkout's files, and is the sources' default base, at a version too.
+  const readme = await fetch(`${base}/files/README.md`);
+  assert.equal(readme.status, 200);
+  assert.match(await readme.text(), /<title>README\.md \(preview\)<\/title>[\s\S]*Demo/);
+
   const save = await fetch(`${base}/api/story-map/edit`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
   assert.equal(save.status, 403);
   assert.match(await save.text(), /earlier version of the map, so it is read-only/);

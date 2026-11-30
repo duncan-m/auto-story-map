@@ -32,6 +32,8 @@ jobs:
         with:
           version: 1.33.1
           persona: auditor
+          # The workflows, and the audit workflow template that init --audit copies into hosts.
+          inputs: .github/workflows templates/story-map-audit.yml
           # Fail the job and annotate the diff, rather than upload to the Security tab.
           advanced-security: false
           annotations: true

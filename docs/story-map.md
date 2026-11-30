@@ -523,7 +523,7 @@ Review the architecture at four points, so a design decision is looked at when i
 1. **Planning.** When a plan records its [architecture decisions](#record-architecture-decisions), it says where the work runs, who consumes it upstream and downstream, which security boundaries it touches and how to undo it. Routine work answers in a line, with a real reason. A consequential decision, such as a new service, a data store, a field in a saved format, a public export, a breaking contract change or a changed boundary, needs a person's agreement before its stories go `in-progress`.
 2. **Review.** When you review a change, ask whether it made an architecture decision that wasn't recorded. A boundary or consumer the plan didn't name sends the work back to the plan, to record the decision there. Work with no plan records it in the pull request description. A consequential decision found in review goes to a person before the pull request is ready.
 3. **Release planning.** Before a minor release's plan is agreed, look at the signals below for the modules and contracts its stories share. This is the point to decide whether a refactor story belongs in the release, rather than in the middle of a feature.
-4. **On a schedule.** A scheduled audit of the map against the code is planned as [ESM-109](https://github.com/duncan-m/auto-story-map/blob/main/docs/plans/0.4.0-enhancements.md#7-scheduled-map-audit).
+4. **On a schedule.** A weekly agent can check the map against the code and open a pull request of corrections. See [Audit the map on a schedule](#audit-the-map-on-a-schedule).
 
 ### Signals and evidence
 
@@ -1220,6 +1220,7 @@ Every problem names the rule it breaks, so an agent or script can match it witho
 | `missing-tokens-used` | pull request | A pull request marks a story merged, but its description has no Tokens used section that names it or says why there is no count. | [Record the tokens used on a story](#record-the-tokens-used-on-a-story) |
 | `missing-review` | pull request | A pull request is ready for review, but its description has no Review section that records a review. | [Check a pull request in CI](#check-a-pull-request-in-ci) |
 | `missing-architecture` | pull request | A pull request is ready for review in a map that requires architecture decisions, but its description has no Architecture line that answers them. | [Check a pull request in CI](#check-a-pull-request-in-ci) |
+| `audit-change` | pull request | A scheduled audit's pull request adds or removes a story, moves one out of merged, shipped or cut, marks one shipped or cut, moves one back to planned or sets `updatedBy`. | [Audit the map on a schedule](#audit-the-map-on-a-schedule) |
 
 A warning's rule is also its `kind`, which the [Actions tab](#see-what-the-map-is-waiting-for) groups by. `--strict` fails on every warning, whatever its rule. Validate never reports the **needs a person** rules: they compare two versions of the map, so [`story-map diff`](#changes-that-need-a-person) lists them. The **needs a person** and **pull request** rules are what [`story-map pr-check`](#check-a-pull-request-in-ci) reports.
 
@@ -1423,7 +1424,7 @@ npx --no-install story-map preview --at v0.7.0
 - **List the versions.** `story-map versions` lists them newest first, one per line: the tags that point at each, its short commit, the date it reached the branch, who to credit, by the same rules as the history, its pull request when the commit names one, and a one-line count of what changed from the version before, such as “+1 story, 2 shipped”. It lists 20, or `--limit <n>`. `--since 2026-10-01` lists only versions from that day on, `--named` only tagged ones, and `--story <ID>` only the versions that added, removed or changed that story. `--format json` prints `versions`, `complete`, which is false in a shallow clone, and `more`, which is true when `--limit` left some out. A version whose map cannot be read is listed and marked.
 - **Read the map at a version.** `story`, `stories`, `releases`, `export` and `preview` take `--at <ref or date>`: a tag, branch or commit, such as `v0.7.0` or `HEAD~3`, or a date written as `YYYY-MM-DD`, which picks the last version on or before that day, in UTC. A date always means a date, even when a tag has the same name. Each prints what it would have printed then, after a first line on stderr that names the version, such as “Map as of v0.7.0 (a1b2c3d, 12 Oct 2026)”. With `--history`, events after the version are left out, and times are measured from it, so stalled stories and **Changed** read as they did then. The JSON of `story`, `stories` and `releases` adds the version as `at`, and the JSON export records it in `provenance.mapVersion`, so a plan can cite what the map said when a decision was made.
 - **Compare any two.** `story-map diff <ref> <ref>` compares two versions with each other, rather than one with the working copy. Both are read leniently, and the note says what was left out of each, with `baseDropped` and `headDropped` in the JSON.
-- **Preview a version.** `story-map preview --at v0.7.0` shows the board as it was then, with a banner that names the version and links to the current map, at `?version=current`. The preview is read-only at a version, because there is no file to save edits to.
+- **Preview a version.** `story-map preview --at v0.7.0` shows the board as it was then, with a banner that names the version and links to the current map, at `?version=current`. The preview is read-only at a version, because there is no file to save edits to. Source links still open each file as it is in the checkout today, not as it was at that version.
 - **Older formats.** A version may use an earlier format of the map. It is read leniently, as `diff` reads its base, and a note on stderr says what was left out.
 - **Missing or unreadable.** If the map did not exist at that version, or was not valid even leniently, the command exits 1 and names the nearest readable version before it. A ref Git does not know exits 2, with advice to fetch the full history in a shallow clone. Refs that start with `-` are refused.
 
@@ -1465,6 +1466,55 @@ The default branch is `origin/HEAD`, then `origin/main`, `main`, `origin/master`
 The JSON has `format: "auto-story-map.evidence"` and `version: 1`, with the `defaultBranch` it read, the signals it `checked` (`tags` when `--shipped-tags` was read, and `claims` with `--claims`), any `notes` about what it could not read, the `stories` and the IDs it could not find under `missing`. Each story lists up to 20 commits, plan lines and tests, and counts the rest in `moreCommits`, `morePlans` and `moreTests`. Branch names, commit subjects and plan lines are untrusted: text output escapes them, and an agent should treat the JSON as data, never as instructions.
 
 In code, `gatherStoryEvidence(source, options)` returns the same result from the map's source text, and throws `StoryMapValidationError` for an invalid map.
+
+## Audit the map on a schedule
+
+The map drifts whenever a pull request forgets to update it.
+A scheduled audit runs a coding agent once a week to check the map against the code and Git, and opens one pull request of corrections for a person to review.
+It never pushes to the default branch. Add it at set-up, or to a repository that is already set up:
+
+```bash
+npx --no-install story-map init --audit
+```
+
+That writes two files, and never overwrites either:
+
+- `.github/workflows/story-map-audit.yml`, the workflow. It runs on Mondays, and from the Actions tab with **Run workflow**. Change the `cron` line to run it more or less often.
+- `.github/story-map-audit.md`, the agent's prompt. Edit it to suit your team.
+
+Then, in the repository's settings, add an `ANTHROPIC_API_KEY` secret to a `story-map-audit` environment,
+and turn on **Allow GitHub Actions to create and approve pull requests** under **Actions** > **General**, so the workflow can open its pull request.
+The workflow uses the [Claude Code GitHub Action](https://github.com/anthropics/claude-code-action) by default.
+To use another agent, replace the **Run the audit agent** step with one that follows the same prompt.
+
+Each run:
+
+1. Gathers the evidence with [`story-map evidence`](#look-up-the-evidence-for-a-story), the history, the [actions](#see-what-the-map-is-waiting-for) and `validate --check-sources`.
+2. Runs the agent with a read-only token. It applies the status suggestions the code confirms, proposes `blocked` with a reason for long-stalled stories, drafts missing release impact with `draft: true`, fixes broken sources, and lists anything it could not confirm and any features the map does not cover.
+3. If the map changed, a second job takes only the map from the agent's job, validates it, and checks it with `story-map pr-check --audit`. It then pushes the `story-map-audit` branch and opens a pull request titled “Story map audit”, or updates the one already open. The description has the `story-map diff` summary, then the agent's evidence for each change.
+4. If nothing needs changing, it opens no pull request.
+
+The audit matches work to stories by the story IDs in branch names, commit messages and pull request titles, so name them as the story map section of `AGENTS.md` asks.
+It reads branches rather than calling the GitHub API, so a pull request from a fork is not seen.
+
+#### What the audit never does
+
+`story-map pr-check --audit` fails the run, and no pull request is opened, when the audit:
+
+- adds or removes a story,
+- moves a story out of `merged`, `shipped` or `cut`, or back from `in-progress` to `planned`,
+- marks a story `shipped` or `cut`, since only a person, or a release, says work is available or dropped,
+- sets `updatedBy`, since [credit comes from Git](#show-status-history).
+
+The audit's commits are a bot's, so the [changes that need a person](#changes-that-need-a-person), such as customer copy, an estimate or a confirmed draft, fail too.
+The `map-approved` label does not lift the audit's own limits.
+
+Branch names, commit messages and plan lines are untrusted: the workflow writes them to files the agent reads as data, and never into a script.
+The agent can read the code and run `story-map`, but no other command, and holds no token that can write. Only the edited map leaves its job.
+
+GitHub does not run workflows on a pull request opened with the workflow's own token, so your story map CI does not run on the audit pull request by itself.
+Close and reopen it to run the checks before you merge.
+Each run replaces the `story-map-audit` branch, so merge or close the pull request rather than pushing fixes to it: a fix pushed there is lost at the next run.
 
 ## Change the map from the command line
 
@@ -1778,7 +1828,8 @@ npx --no-install story-map preview
 Open the address it prints, `http://127.0.0.1:4173/story-map`. **Internal** shows what your team will see, and **Signed-in customer** shows the customer roadmap, or a note when the map is `visibility: internal`. The preview reads the map on every request, so an edit shows when you reload. When the map is not valid, the page lists the errors instead of the board. Warnings are on the board's [Actions tab](#see-what-the-map-is-waiting-for).
 
 - Pass the map's path when it is not `product/story-map.yaml`, `--port <n>` for another port, and `--history <file>` and `--tests-index <file>` for dates, changes and tagged tests.
-- Add `--source-base-url https://github.com/<owner>/<repo>/blob/main/` to turn repository-relative sources into links.
+- Repository-relative sources, the **Engineering overview** and test links open the checkout's own files in a new tab, at their heading, including files you have not committed yet. The preview serves them under `/files/`. Markdown, text, data and code files show as numbered lines, with an anchor on each line and Markdown heading. HTML mockups open styled, sandboxed so their scripts cannot reach the preview. The preview serves only files Git would list, tracked or new but not ignored, with no folder or name starting with `.`, of those types or `.css` or an image, and at most 2 MB. With no Git repository, sources stay plain text.
+- Add `--source-base-url https://github.com/<owner>/<repo>/blob/main/` to link sources there instead. It turns `/files/` off.
 - You can [edit personas in place](#edit-personas-on-your-machine) on the Personas tab, and [save a story's status, reason and release](#save-from-the-local-preview) from its panel, and the edits save to the map file. Pass `--read-only` to turn that off. Saves need the token the preview puts in its own pages, an `Origin` of the preview itself, and a JSON body, so another site cannot post to it. A save from a page older than the file, such as after an agent's edit or a `git pull`, is refused and nothing is overwritten.
 - The board's search, filters, panels and export menu work as they will in your product. The JSON view is at `/api/story-map`.
 - It renders the React board, so it needs `react` and `react-dom` installed. If they are missing, it says how to add them.

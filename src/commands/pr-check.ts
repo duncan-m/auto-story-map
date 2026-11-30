@@ -10,6 +10,8 @@ import { readMapAt } from "./diff.js";
 import { ArgumentError, count, defineCommand, optionValue, printJson, readFormat, report, UsageError, type ReportFormat } from "./shared.js";
 
 const formats = ["text", "github", "json"] as const;
+/** The options that take no value, and the flag each sets. */
+const switches = { "--approved": "approved", "--strict": "strict", "--audit": "audit" } as const;
 
 /** The non-merge commits in `base..head` that change the map. Merges only bring in work already on the base. */
 async function mapCommits(base: string, head: string, mapPath: string): Promise<PrCheckCommit[]> {
@@ -40,8 +42,7 @@ export default defineCommand({
     let map = "product/story-map.yaml";
     let head = "HEAD";
     let body: string | undefined;
-    let approved = false;
-    let strict = false;
+    const flags = { approved: false, strict: false, audit: false };
     let draft: boolean | undefined;
     const botNames: string[] = [];
     const refs: string[] = [];
@@ -66,17 +67,15 @@ export default defineCommand({
         index = next;
         if (value !== "true" && value !== "false") throw new ArgumentError(`--draft must be true or false, not ${value}`);
         draft = value === "true";
-      } else if (arg === "--approved") {
-        approved = true;
-      } else if (arg === "--strict") {
-        strict = true;
+      } else if (Object.hasOwn(switches, arg)) {
+        flags[switches[arg as keyof typeof switches]] = true;
       } else if (arg.startsWith("-")) {
         return null;
       } else {
         refs.push(arg);
       }
     }
-    return refs.length === 1 ? { format, map, head, body, approved, draft, strict, botNames, base: refs[0] } : null;
+    return refs.length === 1 ? { format, map, head, body, ...flags, draft, botNames, base: refs[0] } : null;
   },
 
   async run(options) {
@@ -106,6 +105,7 @@ export default defineCommand({
         body,
         draft: options.draft,
         strict: options.strict,
+        audit: options.audit,
       });
     } catch (error) {
       console.error(error instanceof Error ? error.message : String(error));
@@ -132,5 +132,6 @@ function summary(result: PrCheckResult) {
   ];
   if (result.checkedReview) parts.push("checked the Review section");
   if (result.checkedArchitecture) parts.push("checked the Architecture line");
+  if (result.checkedAudit) parts.push("checked the audit's limits");
   return `pr-check: ${result.passed ? "passed" : "failed"} (${parts.join("; ")})`;
 }

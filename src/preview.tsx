@@ -1,5 +1,5 @@
-import { readFile } from "node:fs/promises";
-import { relative, sep } from "node:path";
+import { readFile, realpath } from "node:fs/promises";
+import { isAbsolute, relative, sep } from "node:path";
 import type { ReactNode } from "react";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -7,6 +7,7 @@ import { checkStoryMap, type StoryMapCheckIssue } from "./check.js";
 import { createStoryMapEditServer, storyMapEditPath } from "./edit-server.js";
 import { storyMapExportResponse } from "./export-response.js";
 import { parseStoryMapHistory } from "./history.js";
+import { createPreviewFiles, previewFilesPath, previewRepositoryRoot } from "./preview-files.js";
 import { StoryMapBoard } from "./react.js";
 import { loadStoryMap } from "./schema.js";
 import { parseStoryMapTests } from "./tests-index.js";
@@ -22,7 +23,11 @@ export interface StoryMapPreviewOptions {
   history?: string;
   /** Tests index from `story-map tests`. */
   tests?: string;
-  /** Base URL that repository-relative sources link to, such as a GitHub `blob/main/` URL. */
+  /**
+   * Base URL that repository-relative sources link to, such as a GitHub `blob/main/` URL.
+   * Without one, the preview serves the checkout's own files under `/files/` and links
+   * sources there, when the map is in a Git repository. Passing one turns that route off.
+   */
   sourceBaseUrl?: string;
   /**
    * Lets the Personas tab and the story panels' **Actions** menu save edits to the map
@@ -146,6 +151,12 @@ async function readOptional<T>(path: string | undefined, parse: (source: string)
   return path ? parse(await readFile(path, "utf8")) : undefined;
 }
 
+/** The map's path from the repository root, with `/` separators, or undefined when it is outside the repository. */
+async function repositoryPath(root: string, map: string) {
+  const path = relative(root, await realpath(map));
+  return path && !path.startsWith("..") && !isAbsolute(path) ? path.split(sep).join("/") : undefined;
+}
+
 /** True when the `Host` header names the loopback address or localhost on the port the server is listening on. */
 function allowedHost(request: IncomingMessage, port: number) {
   const host = request.headers.host?.toLowerCase();
@@ -157,6 +168,8 @@ function allowedHost(request: IncomingMessage, port: number) {
  * map at `options.map`, with internal and customer views, the JSON view at
  * `/api/story-map` and the export route. It answers only GET requests whose
  * `Host` is the loopback address or localhost. Listen on `previewHost` only.
+ * Without `sourceBaseUrl`, it also serves the checkout's own files under
+ * `/files/`, as `createPreviewFiles` limits them, and links sources there.
  * It is for one person checking a map, never for deploying.
  */
 export function createStoryMapPreviewServer(options: StoryMapPreviewOptions): Server {
@@ -171,6 +184,13 @@ export function createStoryMapPreviewServer(options: StoryMapPreviewOptions): Se
   const writable = options.writable !== false && !options.at;
   // Only this machine can reach the preview, and its Host check runs first, so whoever opens it may edit.
   const editor = writable ? createStoryMapEditServer({ map: options.map, authorize: () => true, enabled: true }) : undefined;
+  // Sources link to the checkout's own files unless a base URL is given (ESM-195). With no Git repository, they stay plain text.
+  const repository = options.sourceBaseUrl ? Promise.resolve(undefined) : previewRepositoryRoot(options.map).then(root => root ? { root, files: createPreviewFiles(root) } : undefined);
+
+  async function serveFile(rawPath: string) {
+    const files = (await repository)?.files;
+    return files ? files.respond(rawPath) : { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" }, body: "File not found." };
+  }
 
   async function handle(request: IncomingMessage, response: ServerResponse) {
     const address = server.address();
@@ -190,6 +210,13 @@ export function createStoryMapPreviewServer(options: StoryMapPreviewOptions): Se
     }
     if (request.method !== "GET" && request.method !== "HEAD") {
       response.writeHead(405, { ...headers, Allow: "GET, HEAD" }).end();
+      return;
+    }
+    const rawPath = (request.url ?? "/").split(/[?#]/, 1)[0];
+    if (rawPath.startsWith(previewFilesPath)) {
+      // The raw path, not the parsed URL, so `..` and `%2e%2e` are refused rather than resolved away.
+      const file = await serveFile(rawPath.slice(previewFilesPath.length));
+      response.writeHead(file.status, { ...file.headers, ...headers }).end(file.body);
       return;
     }
     if (url.pathname === "/") {
@@ -231,7 +258,10 @@ export function createStoryMapPreviewServer(options: StoryMapPreviewOptions): Se
     const history = at && fullHistory ? historyAsOf(fullHistory, at.version) : fullHistory;
     const tests = await readOptional(options.tests, parseStoryMapTests);
     const internal = view === "internal";
-    const mapPath = relative(process.cwd(), options.map).split(sep).join("/") || options.map;
+    const served = await repository;
+    // While the route is on, the map's path is from the repository root, so its line links open the right file from a subfolder.
+    const mapPath = (served && await repositoryPath(served.root, options.map)) || relative(process.cwd(), options.map).split(sep).join("/") || options.map;
+    const sourceBaseUrl = options.sourceBaseUrl ?? (served ? `http://${request.headers.host?.toLowerCase()}${previewFilesPath}` : undefined);
     // The source gives each action on the Actions tab its line in the map.
     const access = { canViewInternal: () => internal, history, tests, ...(source === undefined ? {} : { mapFile: { path: mapPath, source } }), ...(at ? { now: new Date(at.version.committedAt) } : {}) };
     // The customer view is a signed-in customer with no internal role.
@@ -265,7 +295,7 @@ export function createStoryMapPreviewServer(options: StoryMapPreviewOptions): Se
       <>
         {options.at ? <VersionBanner version={options.at.version} view={view} current={!at} /> : null}
         {map
-          ? <StoryMapBoard map={map} sourceBaseUrl={options.sourceBaseUrl} preservedParams={currentParam ? { view, version: currentParam } : { view }} exportHref={internal ? `/story-map/export?view=internal${currentParam ? "&version=current" : ""}` : undefined} personaEditing={internal ? (source !== undefined && editor?.editing(source)) || false : undefined} storyEditing={internal ? (source !== undefined && editor?.editing(source)) || false : undefined} />
+          ? <StoryMapBoard map={map} sourceBaseUrl={sourceBaseUrl} preservedParams={currentParam ? { view, version: currentParam } : { view }} exportHref={internal ? `/story-map/export?view=internal${currentParam ? "&version=current" : ""}` : undefined} personaEditing={internal ? (source !== undefined && editor?.editing(source)) || false : undefined} storyEditing={internal ? (source !== undefined && editor?.editing(source)) || false : undefined} />
           : <p>{message}</p>}
       </>
     );
