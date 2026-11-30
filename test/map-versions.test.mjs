@@ -85,7 +85,8 @@ test("ESM-113: stories, story and releases read the map as it was at a tag, comm
 
   const atCommit = run("story", "DEMO-1", "--at", commits.shipped);
   assert.equal(atCommit.status, 0, atCommit.stderr);
-  assert.equal(atCommit.stderr.split("\n")[0], `Map as of ${commits.shipped} (${commits.shipped.slice(0, 7)}, 20 Oct 2026)`);
+  assert.equal(atCommit.stderr.split("\n")[0], `Map as of ${commits.shipped.slice(0, 7)} (20 Oct 2026)`);
+  assert.equal(run("stories", "--at", "HEAD~2").stderr.split("\n")[0], `Map as of HEAD~2 (${commits.shipped.slice(0, 7)}, 20 Oct 2026)`);
   assert.match(atCommit.stdout, /Status: {4}shipped/);
 
   // A date picks the last version on or before that day, named by its short commit.
@@ -117,7 +118,7 @@ test("ESM-113: a version where the map is missing or invalid names the nearest r
   const { commits, run } = await versionsRepo(t);
   const broken = run("stories", "--at", commits.broken);
   assert.equal(broken.status, 1);
-  assert.match(broken.stderr, /The map was not valid \([^)]*\) at [0-9a-f]{40} \([0-9a-f]{7}, 25 Oct 2026\)\. The nearest readable version before it is [0-9a-f]{7}, from 20 Oct 2026: run again with --at [0-9a-f]{7}\./);
+  assert.match(broken.stderr, /The map was not valid \([^)]*\) at [0-9a-f]{7} \(25 Oct 2026\)\. The nearest readable version before it is [0-9a-f]{7}, from 20 Oct 2026: run again with --at [0-9a-f]{7}\./);
   assert.match(broken.stderr, new RegExp(`--at ${commits.shipped.slice(0, 7)}\\.`));
   assert.equal(broken.stdout, "");
 
@@ -149,7 +150,7 @@ test("ESM-113: the JSON export at a version records it and leaves out later hist
     generatedAt: "2026-11-02T00:00:00.000Z",
     complete: true,
     events: [event("DEMO-1", "2026-10-20T10:00:00.000Z", "shipped"), event("DEMO-2", "2026-11-01T10:00:00.000Z", "in-progress")],
-    lastEdits: [{ storyId: "DEMO-2", at: "2026-11-01T10:00:00.000Z", commit: commits.moved }],
+    lastEdits: [{ storyId: "DEMO-1", at: "2026-11-01T10:00:00.000Z", commit: commits.moved }, { storyId: "DEMO-2", at: "2026-11-01T10:00:00.000Z", commit: commits.moved }],
     changes: [],
   };
   await writeFile(join(root, "history.json"), JSON.stringify(history));
@@ -164,7 +165,8 @@ test("ESM-113: the JSON export at a version records it and leaves out later hist
 
   const cut = historyAsOf(history, { committedAt: "2026-10-20T10:00:00.000Z" });
   assert.deepEqual(cut.events.map(item => item.storyId), ["DEMO-1"]);
-  assert.deepEqual(cut.lastEdits, []);
+  // DEMO-1 was edited again after the version, so it keeps its last edit before it. DEMO-2 had none then.
+  assert.deepEqual(cut.lastEdits, [{ storyId: "DEMO-1", at: "2026-10-20T10:00:00.000Z", commit: commits.shipped }]);
   assert.equal(cut.generatedAt, "2026-10-20T10:00:00.000Z");
 });
 
@@ -228,6 +230,9 @@ test("ESM-114: versions filters by --limit, --since, --named and --story, and pr
   assert.deepEqual(ids(run("versions", "--format", "json", "--since", "2026-10-20")), [commits.moved, commits.broken, commits.shipped]);
   assert.deepEqual(ids(run("versions", "--format", "json", "--named")), [commits.moved, commits.first]);
   assert.deepEqual(ids(run("versions", "--format", "json", "--story", "DEMO-2")), [commits.moved, commits.shipped]);
+  // The limit is reached with no other match left, so there are no more to list.
+  assert.equal(JSON.parse(run("versions", "--format", "json", "--story", "DEMO-2", "--limit", "2").stdout).more, false);
+  assert.equal(JSON.parse(run("versions", "--format", "json", "--story", "DEMO-2", "--limit", "1").stdout).more, true);
 
   const body = JSON.parse(run("versions", "--format", "json").stdout);
   assert.equal(body.format, "auto-story-map.versions");

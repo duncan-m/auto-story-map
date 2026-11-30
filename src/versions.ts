@@ -51,7 +51,8 @@ export function versionDate(at: string, month: "short" | "long" = "short") {
 export function versionName(version: StoryMapVersion) {
   if (version.tags.includes(version.ref)) return version.ref;
   if (version.tags.length) return version.tags[0];
-  return datePattern.test(version.ref) ? shortCommit(version.commit) : version.ref;
+  const isCommit = /^[0-9a-f]{4,40}$/i.test(version.ref) && version.commit.startsWith(version.ref.toLowerCase());
+  return datePattern.test(version.ref) || isCommit ? shortCommit(version.commit) : version.ref;
 }
 
 /** “Map as of v0.7.0 (a1b2c3d, 12 Oct 2026)”, the line read commands print on stderr. */
@@ -201,11 +202,18 @@ export function historyAsOf(history: StoryMapHistory, version: Pick<StoryMapVers
   const before = <Item extends { at: string }>(items: readonly Item[] | undefined) => items?.filter(item => Date.parse(item.at) <= end);
   // moreChanges counts changes the file does not list, which may be before or after the version, so it is left out.
   const { moreChanges: _more, ...rest } = history;
+  const events = before(history.events) ?? [];
+  // A story edited again after the version keeps its last known edit before it: its latest status event then.
+  const lastEdits = history.lastEdits?.flatMap(edit => {
+    if (Date.parse(edit.at) <= end) return [edit];
+    const event = events.filter(item => item.storyId === edit.storyId).at(-1);
+    return event ? [{ storyId: event.storyId, at: event.at, ...(event.by ? { by: event.by } : {}), commit: event.commit, ...(event.pullRequest ? { pullRequest: event.pullRequest } : {}) }] : [];
+  });
   return {
     ...rest,
     generatedAt: new Date(Math.min(Date.parse(history.generatedAt), end)).toISOString(),
-    events: before(history.events) ?? [],
-    ...(history.lastEdits ? { lastEdits: before(history.lastEdits) } : {}),
+    events,
+    ...(lastEdits ? { lastEdits } : {}),
     ...(history.changes ? { changes: before(history.changes) } : {}),
   };
 }
@@ -374,12 +382,14 @@ export async function listStoryMapVersions(options: ListStoryMapVersionsOptions 
   const versions: StoryMapVersionEntry[] = [];
   let more = false;
   for (const { commit, index, commitTags } of candidates) {
+    const entry = versionEntry(commit, commitTags, await credit(commit), await mapAt(commit.sha), await previousReadable(index));
+    if (options.story && !entry.storyIds.includes(options.story)) continue;
+    // Past the limit, one more match is enough to say there are more.
     if (versions.length >= limit) {
       more = true;
       break;
     }
-    const entry = versionEntry(commit, commitTags, await credit(commit), await mapAt(commit.sha), await previousReadable(index));
-    if (!options.story || entry.storyIds.includes(options.story)) versions.push(entry);
+    versions.push(entry);
   }
   return { versions, complete: !shallow, more };
 }
