@@ -45,7 +45,7 @@ export { briefBranchMaxLength, briefBuiltNearbyMaxItems, releaseBriefMaxBytes, s
 export type { StoryMapBriefDocument, StoryMapBriefOptions, StoryMapBriefRequest, StoryMapBriefResult, StoryMapBriefSections, StoryMapBriefTarget } from "./brief.js";
 export type { StoryMapPermalinkTarget } from "./permalink.js";
 export { parseStoryMapHistory, storyMapHistorySchema } from "./history.js";
-export type { SkippedStoryMapVersion, StoryChange, StoryHistoryEvent, StoryLastEdit, StoryMapHistory, StoryMoreChanges } from "./history.js";
+export type { SkippedStoryMapVersion, StoryChange, StoryCutEvent, StoryEstimateEvent, StoryHistoryEvent, StoryLastEdit, StoryMapHistory, StoryMapHistoryStart, StoryMoreChanges, StoryReinstatedEvent, StoryReleaseEvent, StoryScopeEvent, StoryScopeEventBase } from "./history.js";
 export {
   parseStoryMapTests,
   storyMapTestsSchema,

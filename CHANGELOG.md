@@ -12,6 +12,16 @@ All notable changes to `auto-story-map` are recorded here. The project follows [
 
 Breaking changes: a release or activity brief with nothing to build prints one line, with no rules, branch or sections, and `story-map brief` exits 4. In `story-map brief --format json` and the MCP server's `get_brief`, its `branch` is `null` rather than a string, and every section is empty. A release brief's context no longer lists the delivered stories in the release before and the planned stories in the release after, unless they touch its targets (ESM-143).
 
+### Delivery visibility
+
+- **History records scope changes (ESM-130):** `story-map history` adds each estimate change, release move, cut and reinstatement to the history file, in a new `scopeEvents` list, and records where the history starts in `firstVersion`. It prints a second line counting them. Delivery charts can then use the values a story had at the time. See [Show status history](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#show-status-history).
+- **See each release's progress on its lane (ESM-134):** Each release lane on the internal board shows how many of its stories are merged or shipped, a bar, and how many are left, blocked or cut, in place of the story count. It links to the release in Analytics. Customers keep the story count. See [See delivery totals](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#see-delivery-totals).
+
+**For developers**
+
+- The history file gains two optional fields, `scopeEvents` and `firstVersion`, and `StoryScopeEvent`, `StoryMapHistoryStart` and the four event types are exported. `events` is unchanged, so boards from earlier releases still read new files, and files from earlier releases still parse.
+- Internal release labels in the view gain an optional `noHistory`, true when the history records nothing about the release's stories beyond their being added already merged, shipped or cut. The board's `esm-release-count` chip on internal release lanes is replaced by `esm-lane-progress`, so host CSS that styles the chip there needs updating.
+
 ## 0.7.11
 
 0.7.11 helps host teams plan work and keep their set-up current, checks the map's rules in CI, and asks for a review and the architecture decisions before each pull request is ready. It brings together 0.7.7 to 0.7.10, which were not published on their own.

@@ -82,6 +82,12 @@ export interface InternalReleaseLabel extends StoryMapLabel {
   /** Effort totals for the release. Absent when no story in the release has an estimate. */
   estimates?: ReleaseEstimates;
   /**
+   * True when the view has history but it records nothing about the release's stories beyond
+   * their being added already merged, shipped or cut, such as a release shipped before the
+   * history starts, so there is no history to chart. Absent otherwise.
+   */
+  noHistory?: true;
+  /**
    * The release's planned and in-progress stories and their unfinished prerequisites from other
    * releases as ordered steps, with the release's dependency risks, from the recorded `dependsOn`
    * links. Absent when the release has no planned or in-progress stories.
@@ -376,6 +382,21 @@ function attachBriefs(view: StoryMapView, options: StoryMapBriefOptions) {
   view.releases.forEach((release, index) => { if (releaseBriefs[index]) release.brief = releaseBriefs[index]; });
 }
 
+/**
+ * The stories with delivery history to chart: a change the history records other than being
+ * added already merged, shipped or cut. A story added already done, such as one shipped before
+ * the history starts, or one only in a shallow clone's oldest version, has none. Undefined without history.
+ */
+function chartedStories(history: StoryMapHistory | null | undefined) {
+  if (!history) return undefined;
+  const charted = new Set<string>();
+  for (const event of history.events) {
+    if (event.type !== "added" || !inactiveOrDone.has(event.to)) charted.add(event.storyId);
+  }
+  for (const event of history.scopeEvents ?? []) charted.add(event.storyId);
+  return charted;
+}
+const inactiveOrDone: ReadonlySet<StoryStatus> = new Set(["merged", "shipped", "cut"]);
 function deliveryOrderField(order: ReleaseDeliveryOrder | undefined): { deliveryOrder?: ReleaseDeliveryOrder } {
   return order ? { deliveryOrder: order } : {};
 }
@@ -466,6 +487,9 @@ export function getStoryMapForViewer<Viewer extends StoryMapViewer>(
     }
     for (const entries of changesByStory.values()) entries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
     const moreChanges = new Map((history?.moreChanges ?? []).map(({ storyId, count }) => [storyId, count]));
+    const charted = chartedStories(history);
+    const releasesWithStories = new Set(map.stories.map(story => story.release));
+    const chartedReleases = new Set(map.stories.filter(story => charted?.has(story.id)).map(story => story.release));
     const storyCounts = new Map(map.releases.map(release => [
       release.id,
       Object.fromEntries(storyStatuses.map(status => [status, 0])) as Record<StoryStatus, number>,
@@ -555,6 +579,7 @@ export function getStoryMapForViewer<Viewer extends StoryMapViewer>(
         impact: release.impact?.map(item => ({ ...item })),
         storyCounts: present(storyCounts.get(release.id), `the story counts of ${release.id}`),
         ...releaseEstimates(estimates.get(release.id)),
+        ...(charted && releasesWithStories.has(release.id) && !chartedReleases.has(release.id) ? { noHistory: true as const } : {}),
         ...deliveryOrderField(releaseDeliveryOrder(map, release.id, readiness)),
       })),
       stories: map.stories.map(story => {
