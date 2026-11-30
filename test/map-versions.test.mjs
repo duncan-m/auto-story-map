@@ -163,7 +163,13 @@ test("ESM-113: the JSON export at a version records it and leaves out later hist
   assert.equal(file.provenance.history.generatedAt, "2026-10-20T10:00:00.000Z");
   assert.equal(file.provenance.history.events, undefined);
 
-  const cut = historyAsOf(history, { committedAt: "2026-10-20T10:00:00.000Z" });
+  const scopeEvents = [
+    { storyId: "DEMO-2", type: "release", from: "r1", to: "r2", at: "2026-11-01T10:00:00.000Z", commit: commits.moved },
+    { storyId: "DEMO-1", type: "estimate", to: 3, at: "2026-10-20T10:00:00.000Z", commit: commits.shipped },
+  ];
+  const cut = historyAsOf({ ...history, scopeEvents }, { committedAt: "2026-10-20T10:00:00.000Z" });
+  // Scope changes after the version are left out too.
+  assert.deepEqual(cut.scopeEvents.map(item => item.type), ["estimate"]);
   assert.deepEqual(cut.events.map(item => item.storyId), ["DEMO-1"]);
   // DEMO-1 was edited again after the version, so it keeps its last edit before it. DEMO-2 had none then.
   assert.deepEqual(cut.lastEdits, [{ storyId: "DEMO-1", at: "2026-10-20T10:00:00.000Z", commit: commits.shipped }]);

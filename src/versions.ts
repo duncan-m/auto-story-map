@@ -215,6 +215,7 @@ export function historyAsOf(history: StoryMapHistory, version: Pick<StoryMapVers
     events,
     ...(lastEdits ? { lastEdits } : {}),
     ...(history.changes ? { changes: before(history.changes) } : {}),
+    ...(history.scopeEvents ? { scopeEvents: before(history.scopeEvents) } : {}),
   };
 }
 

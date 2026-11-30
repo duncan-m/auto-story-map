@@ -17,6 +17,8 @@ export interface StoryDiffRef {
 
 export interface StoryAddition extends StoryDiffRef {
   activity: string;
+  /** The title of the story's step, when it has one. */
+  step?: string;
   release: string;
   status: StoryStatus;
 }
@@ -27,6 +29,8 @@ export interface StoryUpdate extends StoryDiffRef {
   status?: Change<StoryStatus>;
   /** Activity titles before and after a move. */
   activity?: Change<string>;
+  /** Step titles before and after a move within or between activities. Absent on one side when the story had no step. */
+  step?: { from?: string; to?: string };
   /** Release titles before and after a move. */
   release?: Change<string>;
   /** Job IDs before and after, in the story's order. */
@@ -108,6 +112,12 @@ export interface JobStepsChange extends JobDiffRef {
   steps: { title: string; activity?: string }[];
 }
 
+/** An activity whose steps were added, removed, reordered or renamed, with its steps on the new map. */
+export interface ActivityStepsChange extends StoryDiffRef {
+  /** The activity's steps on the new map, in order. Empty when they were all removed. */
+  steps: StoryDiffRef[];
+}
+
 /** A persona whose core job changed, because its jobs were reordered, or the core job was removed, moved or added in front. */
 export interface CoreJobChange {
   /** The persona's ID. */
@@ -158,6 +168,8 @@ export interface StoryMapDiff {
   blockedOrCut: InactiveStoryChange[];
   stories: { added: StoryAddition[]; removed: StoryDiffRef[]; updated: StoryUpdate[] };
   activities: GroupChanges;
+  /** Activities whose steps changed, including new activities that have steps. Removed activities are reported under `activities` only. */
+  activitySteps: ActivityStepsChange[];
   releases: GroupChanges;
   /** Personas added, removed, renamed or reordered. Reordering changes their colours on the board. */
   personas: GroupChanges;
@@ -287,6 +299,20 @@ function releaseDetailChange(previous: Release | undefined, release: Release): R
 }
 
 /** Compares two versions of a map. Pass `null` for `before` when the map is new. */
+function activityStepsChanges(before: readonly Group[], after: readonly Group[]): ActivityStepsChange[] {
+  const old = new Map(before.map(activity => [activity.id, activity]));
+  const steps = (activity: Group | undefined) => (activity?.steps ?? []).map(({ id, title, summary }) => ({ id, title, summary }));
+  return after.flatMap(activity => same(steps(old.get(activity.id)), steps(activity))
+    ? []
+    : [{ id: activity.id, title: activity.title, steps: (activity.steps ?? []).map(({ id, title }) => ({ id, title })) }]);
+}
+
+/** The title of a story's step in its activity, or undefined when it has none. */
+function stepTitle(map: StoryMapDocument, story: Story) {
+  if (story.step === undefined) return undefined;
+  return map.activities.find(activity => activity.id === story.activity)?.steps?.find(step => step.id === story.step)?.title ?? story.step;
+}
+
 export function diffStoryMaps(before: StoryMapDocument | null, after: StoryMapDocument): StoryMapDiff {
   const empty: StoryMapDocument = { ...after, visibility: "internal", customer: undefined, activities: [], releases: [], stories: [] };
   const base = before ?? empty;
@@ -313,6 +339,7 @@ export function diffStoryMaps(before: StoryMapDocument | null, after: StoryMapDo
         id: story.id,
         title: story.title,
         activity: activityTitles[1].get(story.activity) ?? story.activity,
+        ...(story.step !== undefined ? { step: stepTitle(after, story) } : {}),
         release: releaseTitles[1].get(story.release) ?? story.release,
         status: story.status,
       });
@@ -325,6 +352,15 @@ export function diffStoryMaps(before: StoryMapDocument | null, after: StoryMapDo
       update.activity = {
         from: activityTitles[0].get(previous.activity) ?? previous.activity,
         to: activityTitles[1].get(story.activity) ?? story.activity,
+      };
+    }
+    // A step change is a move, like a change of activity. Between activities, only a different step title is one.
+    const stepBefore = stepTitle(base, previous);
+    const stepAfter = stepTitle(after, story);
+    if (previous.activity === story.activity ? previous.step !== story.step : stepBefore !== stepAfter) {
+      update.step = {
+        ...(stepBefore !== undefined ? { from: stepBefore } : {}),
+        ...(stepAfter !== undefined ? { to: stepAfter } : {}),
       };
     }
     if (previous.release !== story.release) {
@@ -363,7 +399,7 @@ export function diffStoryMaps(before: StoryMapDocument | null, after: StoryMapDo
     for (const field of ["summary", "statusReason", "notes", "sources", "customer", "updatedBy"] as const) {
       if (!same(previous[field], story[field])) update.details.push(field);
     }
-    if (update.titleChange || update.status || update.activity || update.release || update.estimate || update.priority || update.tokens || update.estimatedCostUsd || update.dependsOn || update.jobs || update.personas || update.details.length) {
+    if (update.titleChange || update.status || update.activity || update.step || update.release || update.estimate || update.priority || update.tokens || update.estimatedCostUsd || update.dependsOn || update.jobs || update.personas || update.details.length) {
       updated.push(update);
     }
   }
@@ -413,6 +449,7 @@ export function diffStoryMaps(before: StoryMapDocument | null, after: StoryMapDo
     blockedOrCut,
     stories: { added, removed, updated },
     activities: groupChanges(base.activities, after.activities),
+    activitySteps: activityStepsChanges(base.activities, after.activities),
     releases: groupChanges(base.releases, after.releases),
     personas: groupChanges(base.personas ?? [], after.personas ?? []),
     jobs: jobChanges(base, after),
@@ -437,7 +474,7 @@ export function hasStoryMapChanges(diff: StoryMapDiff) {
     changes.added.length || changes.removed.length || changes.renamed.length || changes.reordered || changes.customerLabelChanged.length;
   return !!(diff.created || diff.visibility || diff.titleChange || diff.customerCopyChanged || diff.customer.length || diff.blockedOrCut.length
     || diff.stories.added.length || diff.stories.removed.length || diff.stories.updated.length
-    || groups(diff.activities) || groups(diff.releases) || groups(diff.personas) || Object.values(diff.jobs).some(list => list.length)
+    || groups(diff.activities) || diff.activitySteps.length || groups(diff.releases) || groups(diff.personas) || Object.values(diff.jobs).some(list => list.length)
     || Object.values(diff.personaContexts).some(list => list.length)
     || diff.releaseDetails.length || diff.stalledAfterWeeks || diff.plans || diff.storyIds || diff.upgrade || diff.architectureDecisions || diff.needsPerson.length);
 }
@@ -529,12 +566,14 @@ export function formatStoryMapDiff(diff: StoryMapDiff): string {
 
   const rows: [string, string][] = [];
   for (const added of diff.stories.added) {
-    rows.push([story(added), `Added to ${text(added.activity)} / ${text(added.release)} as ${status(added.status)}`]);
+    const where = added.step === undefined ? text(added.activity) : `${text(added.activity)} (${text(added.step)})`;
+    rows.push([story(added), `Added to ${where} / ${text(added.release)} as ${status(added.status)}`]);
   }
   for (const update of diff.stories.updated) {
     const changes: string[] = [];
     if (update.status) changes.push(`Status: ${status(update.status.from)} → **${status(update.status.to)}**`);
     if (update.activity) changes.push(`Activity: ${text(update.activity.from)} → ${text(update.activity.to)}`);
+    if (update.step) changes.push(`Step: ${update.step.from === undefined ? "none" : text(update.step.from)} → ${update.step.to === undefined ? "none" : text(update.step.to)}`);
     if (update.release) changes.push(`Release: ${text(update.release.from)} → ${text(update.release.to)}`);
     if (update.titleChange) changes.push(`Renamed from “${text(update.titleChange.from)}”`);
     if (update.estimate) changes.push(`Estimate: ${update.estimate.from ?? "none"} → ${update.estimate.to ?? "none"}`);
@@ -578,7 +617,13 @@ export function formatStoryMapDiff(diff: StoryMapDiff): string {
     ...changes.customerLabelChanged.map(group => `- Changed the customer-facing label of ${label} ${story(group)}`),
     ...(changes.reordered ? [`- Reordered the ${label === "activity" ? "activities" : `${label}s`}`] : []),
   ];
-  const structure = [...groupLines("activity", diff.activities), ...groupLines("release", diff.releases)];
+  const structure = [
+    ...groupLines("activity", diff.activities),
+    ...diff.activitySteps.map(change => change.steps.length
+      ? `- Steps of activity ${story(change)}: ${change.steps.map(step => text(step.title)).join(" → ")}`
+      : `- Removed the steps of activity ${story(change)}`),
+    ...groupLines("release", diff.releases),
+  ];
   if (diff.titleChange) structure.unshift(`- Renamed the map from “${text(diff.titleChange.from)}” to “${text(diff.titleChange.to)}”`);
   if (structure.length) lines.push("### Activities and releases", "", ...structure, "");
 

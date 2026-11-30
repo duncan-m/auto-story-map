@@ -286,6 +286,31 @@
 .esm-activity-title { padding-right: 1.2rem; font-size: 1.1rem; font-weight: 700; line-height: 1.3; }
 .esm-activity-summary { color: var(--esm-muted); font-size: .875rem; line-height: 1.35; }
 .esm-step { position: absolute; top: 12px; right: 10px; color: var(--esm-activity-accent); }
+/* Activity steps. A tile with steps links to its expanded form, which spans a row of step headings. */
+.esm-activity-expand { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin-top: 8px; padding: 4px 9px; border: 1px solid var(--esm-activity-line); border-radius: 999px; background: var(--esm-paper); color: var(--esm-accent-ink); font-size: .8125rem; font-weight: 650; text-decoration: none; }
+.esm-activity-expand[data-static] { color: var(--esm-muted); }
+.esm-activity-expand span { padding-left: 6px; border-left: 1px solid var(--esm-activity-line); }
+.esm-activity-expand:hover { border-color: var(--esm-card-hover); }
+.esm-activity-expand:focus-visible { outline: 2px solid var(--esm-accent); outline-offset: 2px; }
+.esm-activity-expanded { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.esm-activity-steps { margin-top: -10px; }
+.esm-steps-corner { font-size: .8125rem; font-weight: 650; }
+.esm-activity-step { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; padding: 10px 12px; border: 1px solid var(--esm-activity-line); border-top: 0; background: var(--esm-paper); color: var(--esm-activity-ink); overflow-wrap: anywhere; }
+.esm-activity-step-first { border-bottom-left-radius: 9px; }
+.esm-activity-step-title { font-size: .9375rem; font-weight: 700; line-height: 1.3; }
+.esm-activity-step-summary { color: var(--esm-muted); font-size: .8125rem; line-height: 1.35; }
+.esm-activity-step-none { border-bottom-right-radius: 9px; background: transparent; }
+.esm-activity-step-none .esm-activity-step-title { color: var(--esm-muted); }
+.esm-activity-step-gap { min-width: 0; }
+.esm-activity-steps > .esm-activity-step + .esm-activity-step { border-left: 1px dashed var(--esm-activity-line); }
+.esm-cell[data-step] { padding-left: 2px; padding-right: 2px; }
+.esm-cell[data-no-step] { border-left: 1px dashed var(--esm-card-line); padding-left: 8px; }
+/* Steps in a collapsed activity are sub-headings on phones only. */
+.esm-cell-step { display: none; }
+.esm-expand-links { display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; padding-left: 10px; border-left: 1px solid var(--esm-line); }
+.esm-expand-links .esm-button { text-decoration: none; }
+.esm-detail-step { color: var(--esm-accent-ink); text-underline-offset: 3px; }
+.esm-detail-no-step { color: var(--esm-muted); }
 
 /* Release lanes */
 .esm-lane { --esm-lane-bg: var(--esm-lane-0-bg); --esm-lane-ink: var(--esm-lane-0-ink); --esm-lane-chip: var(--esm-lane-0-chip); border-radius: 9px; background: var(--esm-lane-bg); }
@@ -315,6 +340,18 @@
 .esm-draft { padding: 1px 5px; border: 1px dashed currentColor; border-radius: 4px; color: var(--esm-muted); font-size: .75rem; font-weight: 650; line-height: 1.3; }
 .esm-release-count { margin-left: 14px; padding: 3px 7px; border-radius: 5px; background: var(--esm-lane-chip); color: var(--esm-lane-ink); font-size: .8125rem; font-weight: 700; }
 .esm-release-estimate { padding-left: 14px; color: var(--esm-lane-ink); font-size: .8125rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+/* An internal lane's delivery summary, in place of its story count chip. */
+.esm-lane-progress { display: grid; gap: 5px; box-sizing: border-box; width: calc(100% - 14px); max-width: 11.5rem; margin: 2px 0 0 14px; padding: 6px 8px; border-radius: 6px; color: var(--esm-lane-ink); font-size: .8125rem; line-height: 1.3; text-decoration: none; font-variant-numeric: tabular-nums; }
+a.esm-lane-progress:hover { background: var(--esm-lane-chip); }
+a.esm-lane-progress:focus-visible { outline: 2px solid var(--esm-accent); outline-offset: 2px; }
+.esm-lane-progress-count strong { font-weight: 750; }
+.esm-lane-bar { display: flex; height: 5px; border-radius: 999px; background: var(--esm-lane-chip); overflow: hidden; }
+.esm-lane-bar-shipped { background: var(--esm-lane-ink); }
+.esm-lane-bar-merged { background: color-mix(in srgb, var(--esm-lane-ink) 45%, transparent); }
+.esm-lane-progress-rest { color: var(--esm-muted); }
+.esm-lane-blocked { color: var(--esm-status-blocked); font-weight: 650; }
+.esm-lane-cut { color: var(--esm-faint); }
+.esm-lane-progress-note { color: var(--esm-faint); }
 /* Collapsible release lanes. The toggle only appears where :has() works, so other browsers keep every lane open. */
 .esm-collapse { display: none; }
 @supports selector(:has(*)) {
@@ -345,6 +382,10 @@
   .esm-lane:has(.esm-collapse-input:checked) .esm-release-heading { display: flex; align-items: center; gap: 4px; }
   .esm-lane:has(.esm-collapse-input:checked) .esm-collapse { position: relative; top: auto; right: auto; order: 1; }
   .esm-lane:has(.esm-collapse-input:checked) .esm-release-count { order: 2; margin-left: 4px; }
+  /* A collapsed lane keeps its one line: the summary takes the count chip's place, with a shorter bar. */
+  .esm-lane:has(.esm-collapse-input:checked) .esm-lane-progress { order: 2; display: flex; align-items: center; gap: 8px; width: auto; max-width: none; margin: 0 0 0 4px; padding: 3px 7px; }
+  .esm-lane:has(.esm-collapse-input:checked) .esm-lane-bar { flex: none; width: 64px; }
+  .esm-lane:has(.esm-collapse-input:checked) .esm-lane-progress-note { display: none; }
   .esm-lane:has(.esm-collapse-input:checked) .esm-release-estimate { order: 3; padding-left: 6px; }
   .esm-lane:has(.esm-collapse-input:checked) .esm-release-name { padding-right: 0; }
 }
@@ -993,7 +1034,7 @@ button.esm-persona-chip:hover { background: var(--esm-hover); }
   .esm-scroll { overflow: visible; }
   .esm-grid { display: block; min-width: 0; padding: 8px; }
   .esm-row { display: block; }
-  .esm-activities {
+  .esm-activities, .esm-activity-steps {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1011,6 +1052,10 @@ button.esm-persona-chip:hover { background: var(--esm-hover); }
   .esm-board[data-hide-inactive]:not(:has(.esm-inactive-input:checked)) .esm-cell[data-inactive-only] { display: none; }
   .esm-inactive-toggle { padding: 12px; }
   .esm-cell-label { display: block; margin-top: 6px; color: var(--esm-muted); font-size: .8125rem; font-weight: 700; }
+  .esm-cell-step { display: block; margin: 2px 0 -2px 2px; color: var(--esm-muted); font-size: .75rem; font-weight: 650; }
+  .esm-cell[data-step] { padding-left: 0; padding-right: 0; }
+  .esm-cell[data-no-step] { border-left: 0; padding-left: 0; }
+  .esm-expand-links { display: none; }
   .esm-tabs { gap: 0 16px; padding: 0 12px; }
   .esm-tabs-end { display: none; }
   .esm-analytics { padding: 0 12px 16px; }

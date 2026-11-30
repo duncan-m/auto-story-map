@@ -11,6 +11,26 @@ function warnSkipped(result: Awaited<ReturnType<typeof buildStoryMapHistory>>) {
   if (result.skippedCount > shown.length) console.error(`  and ${result.skippedCount - shown.length} more, listed in the file's skipped field`);
 }
 
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** The scope changes the history found, and where it starts, such as “Known from 20 Nov 2026, 10:12 UTC”. */
+export function scopeSummary(result: Pick<Awaited<ReturnType<typeof buildStoryMapHistory>>, "scopeEvents" | "firstVersion">) {
+  const events = result.scopeEvents ?? [];
+  const of = (type: string) => events.filter(event => event.type === type).length;
+  const parts = [
+    count(of("estimate"), "estimate change", "estimate changes"),
+    count(of("release"), "release move", "release moves"),
+    count(of("cut"), "cut", "cuts"),
+    ...(of("reinstated") ? [count(of("reinstated"), "reinstatement", "reinstatements")] : []),
+  ];
+  const listed = `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+  const stories = new Set(events.map(event => event.storyId)).size;
+  const start = result.firstVersion
+    ? ` Known from ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).format(new Date(result.firstVersion.at)).replace(",", "")} UTC.`
+    : " No version of the map could be read.";
+  return `Scope changes: ${listed}${stories ? `, to ${count(stories, "story", "stories")}` : ""}.${start}`;
+}
+
 export default defineCommand({
   parse(rest: string[]) {
     const options = { map: "product/story-map.yaml", ref: "HEAD", out: undefined as string | undefined, allowShallow: false, botNames: [] as string[] };
@@ -42,6 +62,7 @@ export default defineCommand({
       const stories = new Set(result.events.map(event => event.storyId)).size;
       const named = result.changes?.length ?? 0;
       console.error(`${options.out}: ${result.events.length} changes to ${stories} stories, ${named} pull ${named === 1 ? "request or commit names" : "requests or commits name"} a story${result.complete ? "" : " (partial: shallow clone)"}`);
+      console.error(scopeSummary(result));
     } catch (error) {
       console.error(error instanceof Error ? error.message : String(error));
       process.exitCode = error instanceof StoryMapHistoryError ? 2 : 1;
