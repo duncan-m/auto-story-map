@@ -830,7 +830,7 @@ interface PanelActionsInfo {
   tabHref?: string;
 }
 
-function StoryDetail({ story, panelId, permalink, activityTitle, releaseTitle, internal, sourceBaseUrl, links, settings, stalledAfterWeeks, testsIndexed, changesIndexed, lookup, personaPanelIds, storyPanelIds, releaseTitles, webAgents, repository, editing, actions }: {
+function StoryDetail({ story, panelId, permalink, activityTitle, step, releaseTitle, internal, sourceBaseUrl, links, settings, stalledAfterWeeks, testsIndexed, changesIndexed, lookup, personaPanelIds, storyPanelIds, releaseTitles, webAgents, repository, editing, actions }: {
   story: InternalStoryCard;
   /** Where the **Actions** menu saves, when the board can save. */
   editing?: StoryMapPersonaEditing;
@@ -847,6 +847,8 @@ function StoryDetail({ story, panelId, permalink, activityTitle, releaseTitle, i
   personaPanelIds: ReadonlyMap<string, string>;
   panelId: string;
   activityTitle: string;
+  /** The story's step, when its activity has steps: its title, or none for No step, and a link to the board with the activity expanded. */
+  step?: { title?: string; href?: string };
   releaseTitle: string;
   internal: boolean;
   sourceBaseUrl?: string;
@@ -941,6 +943,12 @@ function StoryDetail({ story, panelId, permalink, activityTitle, releaseTitle, i
         </>}
         <dt>Activity</dt>
         <dd>{activityTitle}</dd>
+        {internal && step && <>
+          <dt>Step</dt>
+          {step.title === undefined
+            ? <dd className="esm-detail-no-step">No step</dd>
+            : <dd>{step.href ? <a className="esm-detail-step" href={step.href}>{step.title}</a> : step.title}</dd>}
+        </>}
         <dt>Release</dt>
         <dd>{releaseTitle}</dd>
         {internal && story.priority !== undefined && <><dt>Priority</dt><dd><Priority priority={story.priority} /> {priorityLabels[story.priority]}</dd></>}
@@ -2783,7 +2791,147 @@ function filterParams(filter: NonNullable<StoryMapView["filter"]>, preservedPara
   for (const status of filter.status ?? []) params.append("status", status);
   if (filter.changedWithinDays) params.set("changed", `${filter.changedWithinDays}d`);
   if (filter.released) params.set("released", "1");
+  // Expanded activities are a layout, not a filter, so every link keeps them.
+  if (filter.expand?.length) params.set("expand", filter.expand.join(","));
   return params;
+}
+
+/** The board with these activities expanded into their steps, or `all` of them, keeping the filters. */
+function expandHref(filter: NonNullable<StoryMapView["filter"]>, preservedParams: Readonly<Record<string, string>> | undefined, expand: readonly string[] | "all", story?: string) {
+  const params = boardParams(filter, preservedParams);
+  params.delete("expand");
+  if (expand === "all") params.set("expand", "all");
+  else if (expand.length) params.set("expand", expand.join(","));
+  if (story) params.set("story", story);
+  return `?${params}`;
+}
+
+/** One column of the grid: an activity, or one step of an expanded activity, or its No step column. */
+type BoardColumn = { activity: StoryMapLabel; step?: StoryMapLabel; noStep?: true };
+
+function columnKey({ activity, step, noStep }: BoardColumn) {
+  if (step) return `${activity.id}:${step.id}`;
+  return noStep ? `${activity.id}:` : activity.id;
+}
+
+function columnLabel({ activity, step, noStep }: BoardColumn) {
+  if (step) return `${activity.title}: ${step.title}`;
+  return noStep ? `${activity.title}: No step` : activity.title;
+}
+
+/** An activity's tile in the header row. Expanded, it spans its steps and the No step column. */
+function ActivityTile({ activity, last, personas, personaPanelIds, steps, open, href }: {
+  activity: StoryMapLabel;
+  last: boolean;
+  personas: readonly PersonaLabel[];
+  personaPanelIds: ReadonlyMap<string, string>;
+  /** How many steps it has. Absent when it has none. */
+  steps?: number;
+  open: boolean;
+  href?: string;
+}) {
+  const span = open && steps ? steps + 1 : undefined;
+  return (
+    <div
+      className={span ? "esm-activity esm-activity-expanded" : "esm-activity"}
+      role="columnheader"
+      aria-colspan={span}
+      style={span ? { gridColumn: `span ${span}` } : undefined}
+    >
+      <span className="esm-activity-title">{activity.title}</span>
+      {activity.summary && <span className="esm-activity-summary">{activity.summary}</span>}
+      <PersonaAvatars personas={personas} panelIds={personaPanelIds} />
+      {!last && (
+        <svg className="esm-icon esm-step" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m6 3.5 4.5 4.5L6 12.5" />
+        </svg>
+      )}
+      {steps ? <ActivityStepsLink title={activity.title} steps={steps} expanded={open} href={href} /> : null}
+    </div>
+  );
+}
+
+/** A heading in the row of steps under the expanded activities. Other activities get an empty heading, named for screen readers. */
+function StepHeading({ column, first, collapsed }: { column: BoardColumn; first: boolean; collapsed: boolean }) {
+  const { activity, step, noStep } = column;
+  if (!step && !noStep) {
+    return (
+      <div className="esm-activity-step-gap" role="columnheader">
+        <span className="esm-visually-hidden">{collapsed ? `${activity.title} is collapsed` : `${activity.title} has no steps`}</span>
+      </div>
+    );
+  }
+  const className = ["esm-activity-step", first && "esm-activity-step-first", noStep && "esm-activity-step-none"].filter(Boolean).join(" ");
+  return (
+    <div className={className} role="columnheader">
+      <span className="esm-activity-step-title">{step ? step.title : "No step"}</span>
+      {step?.summary && <span className="esm-activity-step-summary">{step.summary}</span>}
+      {noStep && <span className="esm-activity-step-summary">Stories in this activity with no step</span>}
+    </div>
+  );
+}
+
+/** A collapsed activity's cards grouped by step, then No step, leaving out empty groups. */
+function stepGroups<Story>(stories: readonly Story[], steps: readonly StoryMapLabel[], stepOf: (story: Story) => StoryMapLabel | undefined) {
+  return [
+    ...steps.map(step => ({ key: step.id, title: step.title, stories: stories.filter(story => stepOf(story) === step) })),
+    { key: "", title: "No step", stories: stories.filter(story => !stepOf(story)) },
+  ].filter(group => group.stories.length);
+}
+
+/** One cell of a lane. A collapsed activity with steps groups its cards under step headings that only phones show. */
+function LaneCell({ column, stories: all, steps, stepOf, card }: {
+  column: BoardColumn;
+  /** Every story in the lane under the column's activity. */
+  stories: readonly InternalStoryCard[];
+  steps?: readonly StoryMapLabel[];
+  stepOf: (story: InternalStoryCard) => StoryMapLabel | undefined;
+  card: (story: InternalStoryCard) => ReactNode;
+}) {
+  const { step, noStep } = column;
+  const inStep = step || noStep;
+  const stories = inStep ? all.filter(story => stepOf(story) === step) : all;
+  const groups = !inStep && steps ? stepGroups(stories, steps, stepOf) : undefined;
+  return (
+    <div
+      className="esm-cell"
+      role="cell"
+      data-empty={stories.length ? undefined : ""}
+      data-inactive-only={stories.length && stories.every(story => !isActiveStatus(story.status)) ? "" : undefined}
+      data-step={inStep ? "" : undefined}
+      data-no-step={noStep ? "" : undefined}
+    >
+      <span className="esm-cell-label" aria-hidden="true">{columnLabel(column)}</span>
+      {groups
+        ? groups.map(group => (
+          <Fragment key={group.key}>
+            <span className="esm-cell-step">{group.title}</span>
+            {group.stories.map(card)}
+          </Fragment>
+        ))
+        : stories.map(card)}
+    </div>
+  );
+}
+
+const stepCount = (count: number) => `${count} ${count === 1 ? "step" : "steps"}`;
+
+/**
+ * An activity tile's step count, and a link that expands it into its steps or collapses it again.
+ * Without the host reading the board's parameters there is nothing to link to, so it shows the count alone.
+ */
+function ActivityStepsLink({ title, steps, expanded, href }: { title: string; steps: number; expanded: boolean; href?: string }) {
+  const icon = (
+    <svg className="esm-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={expanded ? "m3.5 10 4.5-4.5 4.5 4.5" : "m3.5 6 4.5 4.5L12.5 6"} />
+    </svg>
+  );
+  if (!href) return <span className="esm-activity-expand" data-static="">{stepCount(steps)}</span>;
+  return (
+    <a className="esm-activity-expand" href={href} aria-label={expanded ? `Collapse ${title}` : `Expand ${title} into its ${stepCount(steps)}`}>
+      {stepCount(steps)}{icon}<span>{expanded ? "Collapse" : "Expand"}</span>
+    </a>
+  );
 }
 
 function withIds(params: URLSearchParams, name: string, ids: readonly string[]) {
@@ -2871,8 +3019,10 @@ function hiddenSummary({ blocked, cut }: { blocked: number; cut: number }) {
   return [blocked && `${blocked} blocked`, cut && `${cut} cut`].filter(Boolean).join(" and ");
 }
 
-function FilterToolbar({ filter, shown, preservedParams, showChanged, internal, stalledAfterWeeks, exportHref, personas, customerPersonas, activities }: {
+function FilterToolbar({ filter, shown, preservedParams, showChanged, internal, stalledAfterWeeks, exportHref, personas, customerPersonas, activities, hasSteps }: {
   filter: NonNullable<StoryMapView["filter"]>;
+  /** True when an activity has steps, so the toolbar offers Expand all and Collapse all. */
+  hasSteps?: boolean;
   /** The view's activities, to name the chosen ones. */
   activities: readonly StoryMapLabel[];
   /** The internal view's personas. The persona filter shows when there are any. */
@@ -2918,6 +3068,8 @@ function FilterToolbar({ filter, shown, preservedParams, showChanged, internal, 
           {(filter.job ?? []).map(job => <input key={job} type="hidden" name="job" value={job} />)}
           {/* Nor does the activity filter: the Personas tab's step links set it with the job. */}
           {(filter.activity ?? []).map(activity => <input key={activity} type="hidden" name="activity" value={activity} />)}
+          {/* Nor do expanded activities: their tiles' links set them, and the form keeps them. */}
+          {filter.expand?.length ? <input type="hidden" name="expand" value={filter.expand.join(",")} /> : null}
           <StatusMenu status={filter.status} internal={internal} stalled={!!stalledAfterWeeks} hintId={hintId} />
           {personas.length > 0 && <PersonaMenu personas={personas} chosen={filter.persona ?? []} hintId={hintId} />}
           {customerPersonas.length > 1 && <PersonaMenu personas={customerPersonas} chosen={filter.persona ?? []} hintId={hintId} />}
@@ -2935,6 +3087,12 @@ function FilterToolbar({ filter, shown, preservedParams, showChanged, internal, 
           )}
           {internal && <ReleasedSwitch on={!!filter.released} hintId={hintId} />}
           <button type="submit" className="esm-button esm-apply">Apply</button>
+          {hasSteps && (
+            <span className="esm-expand-links">
+              <a className="esm-button" href={expandHref(filter, preservedParams, "all")}>Expand all</a>
+              <a className="esm-button" href={expandHref(filter, preservedParams, [])}>Collapse all</a>
+            </span>
+          )}
           {exportHref && <ExportMenu href={exportHref} />}
         </form>
       </div>
@@ -3036,6 +3194,24 @@ export function StoryMapBoard({
     releaseCounts.set(lane, (releaseCounts.get(lane) ?? 0) + 1);
   }
   const releases = laneReleases(map.releases, placed, releaseCounts, filtering, combineShipped);
+
+  // Steps are internal only. An expanded activity has a column per step, then No step; the others keep one column.
+  const activitySteps = new Map<string, StoryMapLabel[]>(
+    map.audience === "internal" ? map.activities.flatMap(activity => activity.steps?.length ? [[activity.id, activity.steps] as const] : []) : [],
+  );
+  const expanded = map.filter?.expand?.filter(id => activitySteps.has(id)) ?? [];
+  const columns = map.activities.flatMap((activity): BoardColumn[] => {
+    const steps = expanded.includes(activity.id) ? activitySteps.get(activity.id) : undefined;
+    return steps ? [...steps.map(step => ({ activity, step })), { activity, noStep: true as const }] : [{ activity }];
+  });
+  // A story whose step its activity does not have, as in a hand-built view, sits under No step.
+  const stepOf = (story: InternalStoryCard) => activitySteps.get(story.activity)?.find(step => step.id === story.step);
+  // The tile links need the host to read the board's parameters.
+  const toggleHref = (activityId: string) => {
+    if (!map.filter) return undefined;
+    const next = expanded.includes(activityId) ? expanded.filter(id => id !== activityId) : map.activities.map(activity => activity.id).filter(id => id === activityId || expanded.includes(id));
+    return expandHref(map.filter, preservedParams, next);
+  };
   const released = combineShipped ? releasedLane(placed.filter(story => laneOf(story) === releasedLaneValue)) : undefined;
 
   // Without filterStoryMapView, the board hides blocked and cut stories itself and offers a
@@ -3079,43 +3255,39 @@ export function StoryMapBoard({
   const linkedStory = !otherTab && linkedStoryId ? placed.find(story => story.id === linkedStoryId) : undefined;
   const linkedReleaseIndex = !otherTab && internalReleases && showGrid && linkedReleaseId ? releases.findIndex(release => release.id === linkedReleaseId) : -1;
   const openPanel = linkedStory ? panelIds.get(linkedStory) : linkedReleaseIndex >= 0 ? `${baseId}-release-${linkedReleaseIndex}` : undefined;
-  // The cards in one lane, a cell for each activity.
-  const laneCells = (lane: string) => map.activities.map(activity => {
-    const stories = cells.get(`${lane}:${activity.id}`) ?? [];
-    return (
-      <div
-        className="esm-cell"
-        role="cell"
-        data-empty={stories.length ? undefined : ""}
-        data-inactive-only={stories.length && stories.every(story => !isActiveStatus(story.status)) ? "" : undefined}
-        key={activity.id}
-      >
-        <span className="esm-cell-label" aria-hidden="true">{activity.title}</span>
-        {stories.map(story => (
-          <button
-            type="button"
-            className="esm-card"
-            id={storyMapAnchorId({ story: story.id })}
-            aria-haspopup="dialog"
-            data-inactive={isActiveStatus(story.status) ? undefined : ""}
-            key={story.id}
-            {...popoverTarget(panelIdOf(story))}
-          >
-            {internal && <CardHead story={story} personas={labelsFor(story.personas, lookup)} />}
-            <span className="esm-card-title">{story.title}</span>
-            <span className="esm-card-meta">
-              <Status status={story.status} />
-              {internal && <DependencyCount story={story} outstanding />}
-              {internal && <CardTests story={story} />}
-              {internal && (story.stalled && story.inProgressSince
-                ? <StalledLabel since={story.inProgressSince} settings={settings} />
-                : story.lastChangedAt && <ChangedAt at={story.lastChangedAt} settings={settings} />)}
-            </span>
-          </button>
-        ))}
-      </div>
-    );
-  });
+  const card = (story: InternalStoryCard) => (
+    <button
+      type="button"
+      className="esm-card"
+      id={storyMapAnchorId({ story: story.id })}
+      aria-haspopup="dialog"
+      data-inactive={isActiveStatus(story.status) ? undefined : ""}
+      key={story.id}
+      {...popoverTarget(panelIdOf(story))}
+    >
+      {internal && <CardHead story={story} personas={labelsFor(story.personas, lookup)} />}
+      <span className="esm-card-title">{story.title}</span>
+      <span className="esm-card-meta">
+        <Status status={story.status} />
+        {internal && <DependencyCount story={story} outstanding />}
+        {internal && <CardTests story={story} />}
+        {internal && (story.stalled && story.inProgressSince
+          ? <StalledLabel since={story.inProgressSince} settings={settings} />
+          : story.lastChangedAt && <ChangedAt at={story.lastChangedAt} settings={settings} />)}
+      </span>
+    </button>
+  );
+  // The cards in one lane, a cell for each column.
+  const laneCells = (lane: string) => columns.map(column => (
+    <LaneCell
+      key={columnKey(column)}
+      column={column}
+      stories={cells.get(`${lane}:${column.activity.id}`) ?? []}
+      steps={activitySteps.get(column.activity.id)}
+      stepOf={stepOf}
+      card={card}
+    />
+  ));
 
   return (
     <section className="esm-board" data-theme={theme} data-hide-inactive={hideInactive ? "" : undefined} data-esm-open={openPanel} aria-labelledby={headingId}>
@@ -3166,6 +3338,7 @@ export function StoryMapBoard({
             personas={[...lookup.personas.values()]}
             customerPersonas={[...lookup.customer.values()]}
             activities={map.activities}
+            hasSteps={activitySteps.size > 0}
           />
         )}
         {!otherTab && hideInactive && (
@@ -3181,23 +3354,29 @@ export function StoryMapBoard({
               className="esm-grid"
               role="table"
               aria-label={`${map.title} by release and activity`}
-              style={{ "--esm-columns": map.activities.length } as CSSProperties}
+              style={{ "--esm-columns": columns.length } as CSSProperties}
             >
               <div className="esm-row esm-activities" role="row">
                 <div className="esm-corner" role="columnheader">Activities</div>
                 {map.activities.map((activity, index) => (
-                  <div className="esm-activity" role="columnheader" key={activity.id}>
-                    <span className="esm-activity-title">{activity.title}</span>
-                    {activity.summary && <span className="esm-activity-summary">{activity.summary}</span>}
-                    <PersonaAvatars personas={activityPersonas.get(activity.id) ?? []} panelIds={personaPanelIds} />
-                    {index < map.activities.length - 1 && (
-                      <svg className="esm-icon esm-step" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="m6 3.5 4.5 4.5L6 12.5" />
-                      </svg>
-                    )}
-                  </div>
+                  <ActivityTile
+                    key={activity.id}
+                    activity={activity}
+                    last={index === map.activities.length - 1}
+                    personas={activityPersonas.get(activity.id) ?? []}
+                    personaPanelIds={personaPanelIds}
+                    steps={activitySteps.get(activity.id)?.length}
+                    open={expanded.includes(activity.id)}
+                    href={toggleHref(activity.id)}
+                  />
                 ))}
               </div>
+              {expanded.length > 0 && (
+                <div className="esm-row esm-activity-steps" role="row">
+                  <div className="esm-corner esm-steps-corner" role="columnheader">Steps</div>
+                  {columns.map(column => <StepHeading key={columnKey(column)} column={column} first={!!column.step && column.step === activitySteps.get(column.activity.id)?.[0]} collapsed={activitySteps.has(column.activity.id)} />)}
+                </div>
+              )}
               {released && (
                 <div className="esm-row esm-lane esm-released-lane" role="row" id={releasedLaneAnchor} data-lane={0}>
                   <div className="esm-release" role="rowheader">
@@ -3249,6 +3428,10 @@ export function StoryMapBoard({
           panelId={panelIdOf(story)}
           permalink={permalink({ story: story.id })}
           activityTitle={present(activityTitles.get(story.activity), `the activity of story ${story.id}`)}
+          step={activitySteps.has(story.activity) ? {
+            title: stepOf(story)?.title,
+            href: map.filter && stepOf(story) ? expandHref(map.filter, preservedParams, map.activities.map(activity => activity.id).filter(id => id === story.activity || expanded.includes(id)), story.id) : undefined,
+          } : undefined}
           releaseTitle={present(releaseTitles.get(story.release), `the release of story ${story.id}`)}
           internal={internal}
           sourceBaseUrl={sourceBaseUrl}

@@ -2,6 +2,12 @@
 
 All notable changes to `auto-story-map` are recorded here. The project follows [semantic versioning](https://semver.org). Before 1.0.0, a minor version can include breaking changes, and each one is listed with its upgrade steps.
 
+## Unreleased
+
+- **Split an activity into steps:** An activity can list `steps`, in journey order, and each story can name its `step`. On an internal board, a tile with steps has an **Expand** link that splits its column into one column per step, plus **No step**, through `?expand=`, which keeps the filters and can be shared. **Expand all** and **Collapse all** sit in the toolbar, phones show the steps as sub-headings, and a story's panel names its step. Steps are internal only, so the customer view is unchanged. `validate` reports an unknown step or one from another activity, `story-map edit --step` and `add --step` set a story's step, and `story-map diff` lists a change of step as a move. See [Split an activity into steps](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#split-an-activity-into-steps) (ESM-108).
+
+  For developers: the map format and JSON Schema gain optional `activities[].steps` and `stories[].step`. Internal views' activities are `InternalActivityLabel`s with `steps`, internal story cards have `step`, `readStoryMapFilters` and `filterStoryMapView` take `expand`, and the filter state lists the expanded activity IDs. `StoryMapDiff` gains `activitySteps`, and `StoryUpdate` gains `step`. The board's grid has a new row of step headings and new classes, `esm-activity-expand`, `esm-activity-steps`, `esm-activity-step` and `esm-cell-step`, only when an activity has steps. `activityStepsMaxItems` and the `StoryMapActivityStep` and `InternalActivityLabel` types are exported.
+
 ## 0.7.11
 
 0.7.11 helps host teams plan work and keep their set-up current, checks the map's rules in CI, and asks for a review and the architecture decisions before each pull request is ready. It brings together 0.7.7 to 0.7.10, which were not published on their own.

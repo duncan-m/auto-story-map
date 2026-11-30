@@ -89,6 +89,10 @@ function storyText(view: Extract<StoryMapView, { audience: "internal" }>, story:
   field(lines, "Reason", story.statusReason);
   field(lines, "Release", labelled(view, "releases", story.release));
   field(lines, "Activity", labelled(view, "activities", story.activity));
+  if (story.step !== undefined) {
+    const step = view.activities.find(item => item.id === story.activity)?.steps?.find(item => item.id === story.step);
+    field(lines, "Step", step ? `${escapeText(step.id)} (${escapeText(step.title)})` : escapeText(story.step));
+  }
   if (story.estimate) field(lines, "Estimate", `${story.estimate} pts`);
   if (story.priority) field(lines, "Priority", `${story.priority[0].toUpperCase()}${story.priority.slice(1)} have`);
   if (story.tokens !== undefined) field(lines, "Tokens used", story.tokens.toLocaleString("en-US"));

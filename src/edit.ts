@@ -16,6 +16,8 @@ export const storyMapEditOperationSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("status"), id: storyId, status: z.enum(storyStatuses), reason: text.optional() }).strict(),
   z.object({ op: z.literal("release"), id: storyId, release: text }).strict(),
   z.object({ op: z.literal("activity"), id: storyId, activity: text }).strict(),
+  // "none" removes the step.
+  z.object({ op: z.literal("step"), id: storyId, step: text }).strict(),
   z.object({ op: z.literal("title"), id: storyId, title: text }).strict(),
   z.object({ op: z.literal("summary"), id: storyId, summary: text }).strict(),
   z.object({ op: z.literal("notes"), id: storyId, notes: text }).strict(),
@@ -37,6 +39,7 @@ export const storyMapEditOperationSchema = z.discriminatedUnion("op", [
     id: storyId.optional(),
     title: text,
     activity: text,
+    step: text.optional(),
     release: text,
     status: z.enum(storyStatuses).optional(),
     reason: text.optional(),
@@ -131,7 +134,7 @@ export class StoryMapEditError extends Error {
 }
 
 /** The order fields are written in when an edit adds one, following the guide's examples. */
-const storyKeyOrder = ["id", "title", "activity", "release", "status", "statusReason", "estimate", "priority", "tokens", "estimatedCostUsd", "dependsOn", "jobs", "personas", "updatedBy", "summary", "notes", "sources", "customer"];
+const storyKeyOrder = ["id", "title", "activity", "step", "release", "status", "statusReason", "estimate", "priority", "tokens", "estimatedCostUsd", "dependsOn", "jobs", "personas", "updatedBy", "summary", "notes", "sources", "customer"];
 const releaseKeyOrder = ["id", "title", "summary", "notes", "impact", "customer"];
 const personaKeyOrder = ["id", "title", "summary", "context", "jobs", "customer"];
 const mapKeyOrder = ["version", "id", "title", "summary", "visibility", "customer", "settings", "personas", "activities", "releases", "stories"];
@@ -564,6 +567,7 @@ export async function proposeStoryMapEdit(source: string, operations: readonly S
         id,
         title: operation.title,
         activity: operation.activity,
+        ...(operation.step ? { step: operation.step } : {}),
         release: operation.release,
         status,
         ...(operation.reason ? { statusReason: operation.reason } : {}),
@@ -602,8 +606,15 @@ export async function proposeStoryMapEdit(source: string, operations: readonly S
         set("statusReason", operation.reason);
         break;
       }
-      case "release":
       case "activity":
+        // A step belongs to one activity, so a move to another drops it unless an edit sets a new one.
+        if (story.activity !== operation.activity) set("step", undefined);
+        set("activity", operation.activity);
+        break;
+      case "step":
+        set("step", operation.step === "none" ? undefined : operation.step);
+        break;
+      case "release":
       case "title":
       case "summary":
       case "notes":

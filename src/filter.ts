@@ -2,7 +2,7 @@ import { isStoryMapActionItemType, isStoryMapActionKind, type StoryMapActionFilt
 import { activeStoryStatuses, customerStoryStatuses, isActiveStatus, storyStatuses, type StoryStatusFilter } from "./status.js";
 import { jobStatement } from "./personas.js";
 import { analyticsMeasures, analyticsMilestones, analyticsPeriods, type AnalyticsMeasure, type AnalyticsMilestone, type AnalyticsPeriod } from "./analytics.js";
-import type { InternalStoryCard, StoryMapLabel, StoryMapView } from "./view.js";
+import type { InternalActivityLabel, InternalStoryCard, StoryMapLabel, StoryMapView } from "./view.js";
 
 /** Windows offered by the board’s “Changed in” filter, in days. */
 export const changedWithinOptions = [1, 7, 14, 30] as const;
@@ -55,6 +55,11 @@ export interface StoryMapFilters {
    * release's lane. It changes the layout only, not which stories are kept. Internal views only.
    */
   released?: boolean;
+  /**
+   * Activity IDs to expand into their steps, or `all` for every activity with steps. It changes the
+   * layout only, not which stories are kept. Activities without steps are ignored. Internal views only.
+   */
+  expand?: "all" | string | readonly string[];
 }
 
 /** The pages of an internal board: the story map, the Personas tab, the Actions tab or the Analytics tab. */
@@ -96,7 +101,8 @@ function readStatuses(value: unknown): StoryStatusFilter[] {
  * status or `stalled`, and `status=all` chooses every status. `persona`, `job`
  * and `activity` repeat, once for each ID. `view=personas` opens the Personas
  * tab, `view=actions` the Actions tab, which reads `action-kind`, `action-item-type`, `action-release`,
- * `action-item` and `needs-person=1`, and `view=analytics` the Analytics tab. `released=1` puts shipped stories in one Released lane. Unknown values are ignored.
+ * `action-item` and `needs-person=1`, and `view=analytics` the Analytics tab. `released=1` puts shipped stories in one Released lane.
+ * `expand` lists activity IDs to expand into their steps, separated by commas or repeated, or is `all`. Unknown values are ignored.
  */
 export function readStoryMapFilters(params: URLSearchParams): StoryMapFilters {
   const query = params.get("q")?.trim().slice(0, maxQueryLength) || undefined;
@@ -124,6 +130,8 @@ export function readStoryMapFilters(params: URLSearchParams): StoryMapFilters {
   };
   const [story] = readIds(params.getAll("story"));
   const [release] = readIds(params.getAll("release"));
+  const expandValues = params.getAll("expand").flatMap(value => value.split(","));
+  const expand = expandValues.some(value => value.trim() === "all") ? "all" as const : readIds(expandValues);
   return {
     query,
     status,
@@ -139,6 +147,7 @@ export function readStoryMapFilters(params: URLSearchParams): StoryMapFilters {
     ...(story ? { story } : {}),
     ...(release ? { release } : {}),
     ...(params.get("released") === "1" ? { released: true } : {}),
+    ...(expand === "all" || expand.length ? { expand } : {}),
   };
 }
 
@@ -209,6 +218,11 @@ export function filterStoryMapView<View extends StoryMapView>(
   // A permalink only counts for a story or release the viewer can see.
   const linkedStory = filters.story !== undefined ? view.stories.find(item => item.id === filters.story)?.id : undefined;
   const linkedRelease = filters.release !== undefined ? view.releases.find(item => item.id === filters.release)?.id : undefined;
+  // Only activities with steps can expand, and only internal views have steps.
+  const wantedExpand = filters.expand === "all" ? undefined : listed(filters.expand);
+  const expand = internal
+    ? (view.activities as InternalActivityLabel[]).filter(item => item.steps?.length && (!wantedExpand || wantedExpand.has(item.id))).map(item => item.id)
+    : [];
 
   const hidden = { blocked: 0, cut: 0 };
   // The Analytics tab counts every story, so it keeps them all. The filters stay in the state, for the tabs' links back to the map.
@@ -259,6 +273,7 @@ export function filterStoryMapView<View extends StoryMapView>(
       ...(linkedStory && !analyticsPage ? { story: linkedStory } : {}),
       ...(linkedRelease && !analyticsPage ? { release: linkedRelease } : {}),
       ...(internal && filters.released === true ? { released: true as const } : {}),
+      ...(expand.length ? { expand } : {}),
       total: view.stories.length,
       ...(hidden.blocked || hidden.cut ? { hidden } : {}),
     },

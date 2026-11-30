@@ -42,9 +42,9 @@ const usage = `Usage:
   story-map claims [--format text|json] [--remote <name>] [--store <dir>]
   story-map unclaim [--format text|json] [--remote <name>] [--store <dir>] [--agent <name>] <ID>
   story-map tokens [--format text|markdown|json] [--map <path>] [--logs <path>] [--branch <name>] [--session <ID>] [--prices <file>] [--since <time>] [--until <time>] <ID>
-  story-map edit <ID> [--status <status> [--reason <text>]] [--release <ID>] [--activity <ID>] [--title <text>] [--summary <text>] [--notes <text>] [--add-source <source>] [--remove-source <source>] [--add-job <ID>] [--remove-job <ID>] [--add-persona <ID>] [--remove-persona <ID>] [--add-dependency <ID>] [--remove-dependency <ID>] [--customer-title <text>] [--customer-summary <text>] [--priority must|should|could|none] [--tokens <n>] [--estimated-cost <usd>] [common edit options]
+  story-map edit <ID> [--status <status> [--reason <text>]] [--release <ID>] [--activity <ID>] [--step <ID|none>] [--title <text>] [--summary <text>] [--notes <text>] [--add-source <source>] [--remove-source <source>] [--add-job <ID>] [--remove-job <ID>] [--add-persona <ID>] [--remove-persona <ID>] [--add-dependency <ID>] [--remove-dependency <ID>] [--customer-title <text>] [--customer-summary <text>] [--priority must|should|could|none] [--tokens <n>] [--estimated-cost <usd>] [common edit options]
   story-map edit --from <edits.json> [common edit options]
-  story-map add --title <text> --activity <ID> --release <ID> [--id <ID>] [--status <status> [--reason <text>]] [--summary <text>] [--notes <text>] [--source <source>] [--job <ID>] [--persona <ID>] [--dependency <ID>] [common edit options]
+  story-map add --title <text> --activity <ID> [--step <ID>] --release <ID> [--id <ID>] [--status <status> [--reason <text>]] [--summary <text>] [--notes <text>] [--source <source>] [--job <ID>] [--persona <ID>] [--dependency <ID>] [common edit options]
   story-map release-impact <release ID> --metric <text> --expected <text> [--solves <text>] [common edit options]
   story-map settings [--plans <folder>|off] [--story-ids next|lowest-free] [--upgrade simple|advanced] [--architecture-decisions recommended|required] [common edit options]
   story-map plan [--map <path>] [--release <ID>] [<ID> ...]
@@ -457,7 +457,9 @@ edit
   --status <status>  planned, in-progress, merged, shipped, blocked or cut.
                      blocked and cut need --reason, which says why.
   --release, --activity, --title, --summary, --notes
-                     Set that field.
+                     Set that field. Moving to another activity drops the
+                     story's step, unless --step sets a new one.
+  --step <ID|none>   Set the story's step in its activity. none removes it.
   --add-source, --remove-source <source>
                      Add or remove a source. Repeat for several.
   --add-job, --remove-job <ID>
@@ -483,7 +485,7 @@ edit
   --from <file>      A JSON list of edits, such as
                      [{"op": "status", "id": "ESM-744", "status": "merged"}],
                      applied all or none. The ops are status, release,
-                     activity, title, summary, notes, priority, tokens,
+                     activity, step, title, summary, notes, priority, tokens,
                      estimated-cost, add-source,
                      remove-source, add-job, remove-job, add-persona,
                      remove-persona, add-dependency, remove-dependency,
@@ -511,8 +513,8 @@ add
   story in its release. It takes the next ID in sequence, one after the highest
   in the whole map, counting cut stories so an ID is never reused, or --id. With
   settings.storyIds: lowest-free in the map, it takes the lowest free number
-  instead, still counting cut stories. Takes
-  --source for each source, --job for each job it serves, --persona for each
+  instead, still counting cut stories. Takes --step for its step in the
+  activity, --source for each source, --job for each job it serves, --persona for each
   persona it helps, --dependency for each story that must land first, and the
   common edit options in story-map help edit.
 

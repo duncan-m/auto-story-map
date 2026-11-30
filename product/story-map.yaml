@@ -984,7 +984,7 @@ stories:
     title: Expand activities into steps
     activity: explore
     release: v0-8-2
-    status: planned
+    status: in-progress
     estimate: 8
     priority: could
     jobs:

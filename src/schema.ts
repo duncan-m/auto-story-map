@@ -49,6 +49,9 @@ export const personaUsesTodayMaxLength = 60;
 /** Most constraints in a persona's context. */
 export const personaConstraintsMaxItems = 6;
 
+/** Most steps on one activity. */
+export const activityStepsMaxItems = 12;
+
 /** Weeks a story can stay in progress before it is flagged as stalled, when the map does not say. */
 export const defaultStalledAfterWeeks = 4;
 
@@ -74,8 +77,17 @@ function formatSchemas(strict: boolean) {
     };
   }
 
-  const activity = object(groupFields("activity"))
-    .describe("Activities run left to right in the order of the user journey.");
+  const activityStep = object({
+    id: id.describe("Step ID, unique within its activity, that stories reference in their step. Keep it when renaming."),
+    title: z.string().trim().min(1).max(jobStepTitleMaxLength).describe(`Internal step title, up to ${jobStepTitleMaxLength} characters.`),
+    summary: summary.describe("Optional internal step summary."),
+  }).describe("One step of an activity, left to right in the order of the journey. Internal only: customers never see steps.");
+
+  const activity = object({
+    ...groupFields("activity"),
+    steps: z.array(activityStep).min(1).max(activityStepsMaxItems).optional()
+      .describe(`Optional. Up to ${activityStepsMaxItems} steps that split the activity on the board, in journey order. Stories choose one with their step. Internal only.`),
+  }).describe("Activities run left to right in the order of the user journey.");
 
   const impactItem = object({
     metric: z.string().trim().min(1).max(120).describe("What is measured, such as “Estimate turnaround time”."),
@@ -145,6 +157,7 @@ function formatSchemas(strict: boolean) {
     id: id.describe("Stable story ID, such as BUILDER-102. Keep it when renaming or moving the story."),
     title: title.describe("Outcome-focused internal title."),
     activity: id.describe("ID of the activity column this story sits under."),
+    step: id.optional().describe("Optional ID of one of its activity's steps. A story without one sits in the activity's No step column when the activity is expanded. Internal only."),
     release: id.describe("ID of the release lane this story belongs to."),
     summary: summary.describe("Optional internal summary, shown when the card is opened."),
     status: z.enum(storyStatuses).default("planned")
@@ -202,14 +215,14 @@ function formatSchemas(strict: boolean) {
     releases: z.array(release).min(1).max(50),
     stories: z.array(story.describe("Stories appear in this order within each cell.")).max(1000),
   });
-  return { map, story, impactItem, persona, job, jobStep, personaContext };
+  return { map, story, impactItem, persona, job, jobStep, personaContext, activityStep };
 }
 
 const strictSchemas = formatSchemas(true);
 const lenientSchemas = formatSchemas(false);
 
 type Path = (string | number)[];
-type Item = { id?: unknown; activity?: unknown; release?: unknown; customer?: unknown; jobs?: unknown; personas?: unknown; dependsOn?: unknown; context?: unknown; steps?: unknown };
+type Item = { id?: unknown; activity?: unknown; step?: unknown; release?: unknown; customer?: unknown; jobs?: unknown; personas?: unknown; dependsOn?: unknown; context?: unknown; steps?: unknown };
 
 function items(value: unknown): Item[] {
   return Array.isArray(value) ? value.map(item => item && typeof item === "object" ? item as Item : {}) : [];
@@ -242,6 +255,14 @@ function crossReferenceIssues(input: unknown): CrossReferenceIssue[] {
   }
 
   const activityIds = new Set(items(map.activities).map(activity => activity.id));
+  items(map.activities).forEach((activity, activityIndex) => {
+    const stepIds = new Set<unknown>();
+    items(activity.steps).forEach((step, stepIndex) => {
+      if (typeof step.id !== "string") return;
+      if (stepIds.has(step.id)) issue(["activities", activityIndex, "steps", stepIndex, "id"], `Duplicate step ID '${step.id}'. Step IDs are unique within their activity, so give one of them a new ID.`, "duplicate-id");
+      stepIds.add(step.id);
+    });
+  });
   const personaIds = new Set(items(map.personas).map(persona => persona.id));
   const jobIds = new Set<unknown>();
   items(map.personas).forEach((persona, personaIndex) => {
@@ -272,6 +293,18 @@ function crossReferenceIssues(input: unknown): CrossReferenceIssue[] {
     const release = releases.get(story.release);
 
     if (typeof story.activity === "string" && !activity) issue(["stories", index, "activity"], `Unknown activity '${story.activity}'. Use an activity ID from the map.`, "unknown-reference");
+    if (typeof story.step === "string" && activity) {
+      const steps = items(activity.steps);
+      if (!steps.some(step => step.id === story.step)) {
+        const owner = items(map.activities).find(other => items(other.steps).some(step => step.id === story.step));
+        const message = owner && typeof owner.id === "string"
+          ? `Step '${story.step}' belongs to activity '${owner.id}', not '${story.activity}'. Move the story to '${owner.id}', or ${steps.length ? `choose a step of '${story.activity}'` : "remove the step"}.`
+          : steps.length
+            ? `Unknown step '${story.step}'. Use a step ID from activity '${story.activity}': ${steps.map(step => step.id).join(", ")}.`
+            : `Unknown step '${story.step}'. Activity '${story.activity}' has no steps, so remove the step or add it to the activity.`;
+        issue(["stories", index, "step"], message, "unknown-reference");
+      }
+    }
     if (typeof story.release === "string" && !release) issue(["stories", index, "release"], `Unknown release '${story.release}'. Use a release ID from the map.`, "unknown-reference");
     for (const [field, known, kind] of [["jobs", jobIds, "job"], ["personas", personaIds, "persona"]] as const) {
       const listed = Array.isArray(story[field]) ? story[field] as unknown[] : [];
@@ -370,6 +403,7 @@ export type ReleaseImpact = z.infer<typeof strictSchemas.impactItem>;
 export type StoryMapPersona = z.infer<typeof strictSchemas.persona>;
 export type StoryMapJob = z.infer<typeof strictSchemas.job>;
 export type StoryMapJobStep = z.infer<typeof strictSchemas.jobStep>;
+export type StoryMapActivityStep = z.infer<typeof strictSchemas.activityStep>;
 export type StoryMapPersonaContext = z.infer<typeof strictSchemas.personaContext>;
 
 /**
