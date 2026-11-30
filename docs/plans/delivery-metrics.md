@@ -81,7 +81,7 @@ The release starts with a spike, ESM-174, which puts a simple delivery report in
 
 **User story:** As a Solo Builder, I want a clear burn-up or burn-down chart by release so that I can see what is changing and whether work remains.
 
-**Scope:** add to the Analytics tab from ESM-174; default burn-up (completed and total scope); toggle burn-down, story counts/points, release, 8/12 weeks and merged/shipped. Accessible chart labels, table fallback/accessible data, clear empty and insufficient-history states. Calculate the series from the map and the history file the board already loads with `--history`; support optional static/no-JS host rendering patterns. Put the view's heading below the filters, as ESM-133 does for the **Delivered** view.
+**Scope:** add to the Analytics tab from ESM-174; default burn-up (completed and total scope); toggle burn-down, story counts/points, release, 8/12 weeks and merged/shipped. Accessible chart labels, table fallback/accessible data, clear empty and insufficient-history states. Calculate the series from the map and the history file the board already loads with `--history`; support optional static/no-JS host rendering patterns. Add the row of view tabs inside Analytics, **Delivered** and **Release progress**, each a link with a `show` parameter that keeps the chosen release and milestone. Put the view's heading below the filters, as ESM-133 does for the **Delivered** view.
 
 **Acceptance:** added scope is visible separately from completed work; charts never claim missing history is zero; unestimated work remains visible in count mode.
 
@@ -172,7 +172,7 @@ Proposed: the view tabs inside Analytics, the **Release**, **Units** and **Windo
 
 What it shows:
 
-1. **View tabs inside Analytics.** **Delivered** is the ESM-174 table, which ESM-133 extends. **Release progress** is new in ESM-132. **Scope**, **Lead time** and **Flow** are 0.8.4's views (ESM-136, ESM-135 and ESM-138), shown greyed and tagged 0.8.4, as in the 0.8.4 mockup that PR 221 adds. Each tab is a link with a `show` parameter, `periods`, `release`, `scope`, `lead` or `flow`, so it works without JavaScript, and keeps the chosen release and milestone. They replace a **Show** select that an earlier draft of this mockup used.
+1. **View tabs inside Analytics.** **Delivered** is the ESM-174 table, which ESM-133 extends. **Release progress** is new in ESM-132. **Scope**, **Lead time** and **Flow** are 0.8.4's views (ESM-136, ESM-135 and ESM-138), shown greyed and tagged 0.8.4, as in the 0.8.4 mockup that PR 221 adds. Each tab is a link with a `show` parameter, `periods`, `release`, `scope`, `lead` or `flow`, so it works without JavaScript, and keeps the chosen release and milestone. They replace a **Show** select that an earlier draft of this mockup used. 0.8.3 ships only the **Delivered** and **Release progress** tabs, and each 0.8.4 story adds its own.
 2. **Release, chart, units, window and milestone,** as ESM-132's scope lists. Burn-up is the default. The release list starts with the release in progress.
 3. **Values at the time,** from ESM-130's history and ESM-131's daily series. A story that moved to another release later still counts where it was that day. The chart starts on the day the release got its first story, or at the start of the window if that is later.
 4. **Scope change apart from delivery.** Release 0.7.6 grew from 3 stories to 16 while its work was done, and each day's additions and removals are labelled on the scope line.
