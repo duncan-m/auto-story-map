@@ -2,6 +2,7 @@ import { writeFile } from "node:fs/promises";
 import { createInterface } from "node:readline/promises";
 import { proposeDraftConfirmation, StoryMapEditError, type StoryMapDraft, type StoryMapDraftTarget } from "../edit.js";
 import { jobStatement } from "../personas.js";
+import { parseStoryMap, type StoryMapDocument } from "../schema.js";
 import { printEditResult, readInside } from "./edit.js";
 import { ArgumentError, defineCommand, escapeLines, escapeText, optionValue, printJson, readFormat } from "./shared.js";
 
@@ -39,6 +40,26 @@ export function describeDraft(draft: StoryMapDraft): string[] {
     `Impact ${position} of ${release.id} (${release.title}): ${item.metric}`,
     `  Expected: ${item.expected}`,
     ...(item.solves ? [`  Solves: ${item.solves}`] : []),
+  ];
+}
+
+/** The release a release target names, as context for its drafts: its summary and notes, which are never drafts. */
+export function releaseContext(source: string, target: StoryMapDraftTarget): Pick<StoryMapDocument["releases"][number], "id" | "title" | "summary" | "notes"> | undefined {
+  const id = "allImpactOf" in target ? target.allImpactOf : "release" in target ? target.release : undefined;
+  const release = id === undefined ? undefined : parseStoryMap(source).releases.find(item => item.id === id);
+  return release && { id: release.id, title: release.title, ...(release.summary ? { summary: release.summary } : {}), ...(release.notes ? { notes: release.notes } : {}) };
+}
+
+/** The lines that show a release's summary and notes before its drafts, labelled as context that does not change. */
+export function describeReleaseContext(release: NonNullable<ReturnType<typeof releaseContext>>): string[] {
+  const indented = (text: string, label: string) => {
+    const [first, ...more] = escapeLines(text);
+    return [`  ${label}${first}`, ...more.map(line => (line ? `    ${line}` : ""))];
+  };
+  return [
+    `Release ${escapeText(release.id)} (${escapeText(release.title)})`,
+    ...(release.summary ? indented(release.summary, "Summary: ") : []),
+    ...(release.notes ? ["  Notes (not drafts, and not changed):", ...escapeLines(release.notes).map(line => (line ? `    ${line}` : ""))] : []),
   ];
 }
 
@@ -92,7 +113,8 @@ export default defineCommand({
     if (ids.length !== 1) return null;
     const [id] = ids;
     if (impact === undefined) return { map, write, format, target: { id }, answer: id };
-    if (!/^\d+$/.test(impact)) throw new ArgumentError(`--impact must be the item's number in the release's impact list, from 1, not ${impact}`);
+    if (impact === "all") return { map, write, format, target: { allImpactOf: id }, answer: id };
+    if (!/^\d+$/.test(impact)) throw new ArgumentError(`--impact must be the item's number in the release's impact list, from 1, or all, not ${impact}`);
     return { map, write, format, target: { release: id, impact: Number(impact) }, answer: id };
   },
 
@@ -110,10 +132,12 @@ export default defineCommand({
     }
     let mapPath: string;
     let result;
+    let release: ReturnType<typeof releaseContext>;
     try {
       const map = await readInside(root, options.map);
       mapPath = map.path;
       result = await proposeDraftConfirmation(map.text, options.target, { check: { root } });
+      release = releaseContext(map.text, options.target);
     } catch (error) {
       if (!(error instanceof StoryMapEditError)) throw error;
       refuse(error.message);
@@ -121,13 +145,16 @@ export default defineCommand({
     }
     if (!result.valid) process.exitCode = 1;
 
-    const what = "allJobsOf" in options.target ? `${options.target.allJobsOf} has no drafted jobs` : "release" in options.target ? `impact ${options.target.impact} of ${options.target.release} is not a draft` : `${options.target.id} is not a draft`;
+    const what = "allJobsOf" in options.target ? `${options.target.allJobsOf} has no drafted jobs`
+      : "allImpactOf" in options.target ? `${options.target.allImpactOf} has no drafted impact`
+      : "release" in options.target ? `impact ${options.target.impact} of ${options.target.release} is not a draft` : `${options.target.id} is not a draft`;
     if (options.format === "json") {
       printJson("confirm", {
         written: false,
         valid: result.valid,
         changed: result.changed,
         drafts: result.drafts,
+        ...(release ? { release } : {}),
         lineDiff: result.lineDiff,
         ...(result.diff ? { diff: result.diff, summary: result.summary } : {}),
         check: result.check,
@@ -138,6 +165,11 @@ export default defineCommand({
     if (!result.changed) {
       console.error(`Nothing to confirm: ${escapeText(what)}.`);
       return;
+    }
+    // Confirming all of a release's impact at once, the person reads what it is for first.
+    if (release && "allImpactOf" in options.target) {
+      for (const line of describeReleaseContext(release)) console.log(line);
+      console.log("");
     }
     console.log(result.drafts.length === 1 ? "Confirms this draft:" : `Confirms these ${result.drafts.length} drafts:`);
     for (const draft of result.drafts) {

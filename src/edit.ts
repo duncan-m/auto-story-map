@@ -707,9 +707,10 @@ async function finishEdit(source: string, before: StoryMapDocument, editor: Text
 
 /**
  * What to confirm: a job, or a persona's context, by `id`; a release's impact item
- * by its position, from 1; or every drafted job of one persona.
+ * by its position, from 1; every drafted job of one persona; or every drafted impact
+ * item of one release.
  */
-export type StoryMapDraftTarget = { id: string } | { release: string; impact: number } | { allJobsOf: string };
+export type StoryMapDraftTarget = { id: string } | { release: string; impact: number } | { allJobsOf: string } | { allImpactOf: string };
 
 /** One draft that a confirmation removes `draft: true` from, as the reader sees it. */
 export type StoryMapDraft =
@@ -747,23 +748,34 @@ export async function proposeDraftConfirmation(source: string, target: StoryMapD
     editor.setFieldAt(["personas", personaIndex, "jobs", jobIndex], "draft", undefined, jobKeyOrder);
   };
 
-  if ("release" in target) {
-    const releaseIndex = before.releases.findIndex(release => release.id === target.release);
+  const findRelease = (id: string) => {
+    const releaseIndex = before.releases.findIndex(release => release.id === id);
     if (releaseIndex === -1) {
-      const suggestions = closestIds(target.release, before.releases.map(release => release.id));
-      throw new StoryMapEditError(`There is no release ${target.release}.${suggestions.length ? ` Did you mean ${suggestions.join(", ")}?` : ""}`);
+      const suggestions = closestIds(id, before.releases.map(release => release.id));
+      throw new StoryMapEditError(`There is no release ${id}.${suggestions.length ? ` Did you mean ${suggestions.join(", ")}?` : ""}`);
     }
+    return releaseIndex;
+  };
+  const confirmImpact = (releaseIndex: number, position: number) => {
+    const release = before.releases[releaseIndex];
+    const item = (release.impact ?? [])[position - 1];
+    if (!item.draft) return;
+    drafts.push({ kind: "impact", release: named(release), position, item });
+    delete present(intended.releases[releaseIndex].impact?.[position - 1], `impact item ${position} of ${release.id}`).draft;
+    editor.setFieldAt(["releases", releaseIndex, "impact", position - 1], "draft", undefined, []);
+  };
+
+  if ("release" in target) {
+    const releaseIndex = findRelease(target.release);
     const release = before.releases[releaseIndex];
     const impact = release.impact ?? [];
     if (!Number.isInteger(target.impact) || target.impact < 1 || target.impact > impact.length) {
       throw new StoryMapEditError(impact.length ? `${release.id} has ${impact.length} impact ${impact.length === 1 ? "item" : "items"}, so give a number from 1 to ${impact.length}.` : `${release.id} has no impact items.`);
     }
-    const item = impact[target.impact - 1];
-    if (item.draft) {
-      drafts.push({ kind: "impact", release: named(release), position: target.impact, item });
-      delete present(intended.releases[releaseIndex].impact?.[target.impact - 1], `impact item ${target.impact} of ${release.id}`).draft;
-      editor.setFieldAt(["releases", releaseIndex, "impact", target.impact - 1], "draft", undefined, []);
-    }
+    confirmImpact(releaseIndex, target.impact);
+  } else if ("allImpactOf" in target) {
+    const releaseIndex = findRelease(target.allImpactOf);
+    for (let position = 1; position <= (before.releases[releaseIndex].impact ?? []).length; position++) confirmImpact(releaseIndex, position);
   } else if ("allJobsOf" in target) {
     const personaIndex = personas.findIndex(persona => persona.id === target.allJobsOf);
     if (personaIndex === -1) unknownPersona(target.allJobsOf, intended.personas ?? [], undefined, "persona");

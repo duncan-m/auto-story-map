@@ -2,6 +2,14 @@
 
 All notable changes to `auto-story-map` are recorded here. The project follows [semantic versioning](https://semver.org). Before 1.0.0, a minor version can include breaking changes, and each one is listed with its upgrade steps.
 
+## Unreleased
+
+- **Confirm a release's drafted impact in one step:** `story-map confirm <release ID> --impact all` shows the release's summary and notes, then every drafted impact item, and confirms them all after you type the release ID back once. It still needs a terminal, so agents can only run the dry run (ESM-196).
+
+**For developers**
+
+- `StoryMapDraftTarget` gains a fourth form, `{ allImpactOf: string }`, for `proposeDraftConfirmation`. Host code that switches over every form needs a branch for it. The `confirm` JSON output adds `release`, with its `id`, `title`, `summary` and `notes`, when the target is a release (ESM-196).
+
 ## 0.7.11
 
 0.7.11 helps host teams plan work and keep their set-up current, checks the map's rules in CI, and asks for a review and the architecture decisions before each pull request is ready. It brings together 0.7.7 to 0.7.10, which were not published on their own.

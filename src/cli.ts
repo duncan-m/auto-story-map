@@ -48,7 +48,7 @@ const usage = `Usage:
   story-map release-impact <release ID> --metric <text> --expected <text> [--solves <text>] [common edit options]
   story-map settings [--plans <folder>|off] [--story-ids next|lowest-free] [--upgrade simple|advanced] [--architecture-decisions recommended|required] [common edit options]
   story-map plan [--map <path>] [--release <ID>] [<ID> ...]
-  story-map confirm [--format text|json] [--map <path>] [--write] <job ID> | <persona ID> | <release ID> --impact <n> | --all-in <persona ID>
+  story-map confirm [--format text|json] [--map <path>] [--write] <job ID> | <persona ID> | <release ID> --impact <n>|all | --all-in <persona ID>
   story-map preview [--port <n>] [--history <file>] [--tests-index <file>] [--source-base-url <url>] [--read-only] [<map.yaml>]
   story-map mcp [--root <path>] [--map <path>] [--read-only]
   story-map help [<command>]
@@ -569,6 +569,8 @@ confirm
   --write. Comments and other lines are kept.
 
   --impact <n>       Confirm the nth impact item of the release, from 1.
+  --impact all       Confirm every drafted impact item of the release, after
+                     showing its summary and notes, which are not drafts.
   --all-in <persona ID>
                      Confirm every drafted job of the persona.
   --write            Save, after you type the ID back. It needs a terminal,

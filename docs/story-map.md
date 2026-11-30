@@ -1435,12 +1435,14 @@ When you have reviewed a job, a persona's context or an impact item that an agen
 npx --no-install story-map confirm get-oriented            # a job
 npx --no-install story-map confirm founder                 # a persona's context
 npx --no-install story-map confirm v0-7-6 --impact 1       # a release's first impact item
+npx --no-install story-map confirm v0-7-6 --impact all     # every drafted impact item of a release
 npx --no-install story-map confirm --all-in founder        # every drafted job of a persona
 ```
 
 - **Read it as the reader does.** It prints each draft as the board shows it, such as the job's “When …, I want …, so that …” statement and its steps, then the line diff and the [`story-map diff`](#review-a-map-change) summary, where it shows under “Confirmed”. Nothing is saved until you add `--write`. Only the `draft: true` line goes, and comments and other lines stay as they were.
 - **People only.** `--write` asks you to type the ID back, the job, persona or release, and saves only when it matches. It refuses when standard input is not a terminal, which is how agents run commands, and there is no option to skip the prompt. Agents may run the dry run to show a person what a draft says, but never run it with `--write`.
-- `--format json` prints the drafts and the change, and never writes. Exit codes are 0 for a dry run or a confirmed draft, 1 for a refusal or a wrong ID, and 2 for a usage error.
+- **A release's impact in one step.** `--impact all` prints the release's summary and notes first, labelled as not drafts, then every drafted impact item with its number, and confirms them all after you type the release ID back once. The summary and notes never change. Items already confirmed are left out, and a release with nothing drafted prints “Nothing to confirm” and exits 0. To confirm only some items, use `--impact <n>` for each. The PR's [Needs a person](#review-a-map-change) section still lists each confirmed item.
+- `--format json` prints the drafts and the change, and never writes. For a release, it adds `release` with its `id`, `title`, `summary` and `notes`. Exit codes are 0 for a dry run or a confirmed draft, 1 for a refusal or a wrong ID, and 2 for a usage error.
 
 The history credits the commit that removes `draft` to its author, as for any other edit. In code, `proposeDraftConfirmation(source, target)` returns the drafts and the same result as `proposeStoryMapEdit` without writing.
 
