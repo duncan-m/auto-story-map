@@ -598,11 +598,11 @@ releases:
 
       Activity and release titles stay in view while the board scrolls (ESM-157). Mockup: docs/plans/sticky-board-headings.md#ui-mockup
 
-      Step columns (ESM-108). Mockup: docs/plans/0.4.0-enhancements.md#ui-mockup
+      Activities expand into steps (ESM-108). Mockup: docs/plans/0.4.0-enhancements.md#ui-mockup
 
       Confirm all of a release's drafted impact with one command (ESM-196), so approving a release takes one step.
 
-      Plans: docs/plans/map-versions.md, docs/plans/0.4.0-enhancements.md and docs/plans/sticky-board-headings.md
+      Plans: docs/plans/map-versions.md, 0.4.0-enhancements.md and sticky-board-headings.md
     impact:
       - metric: Map changes that are missing from feature PRs
         expected: Found by the weekly audit and proposed in a PR
