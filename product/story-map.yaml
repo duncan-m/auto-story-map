@@ -2659,6 +2659,30 @@ stories:
     sources:
       - docs/story-map.md#preview-the-map-locally
       - docs/ENGINEERING-OVERVIEW.md#engineering-links
+  - id: ESM-197
+    title: Approve map changes in chat instead of a GitHub label
+    activity: review
+    release: v0-8-1
+    status: merged
+    tokens: 3915602
+    estimatedCostUsd: 1.01
+    dependsOn:
+      - ESM-163
+    jobs:
+      - plan-and-build
+    personas:
+      - founder
+    summary: |-
+      For the person working with an agent in Claude Code: approving a change only they should make meant leaving the session to add a GitHub label.
+      The agent may now add `map-approved` once the person approves each change in chat, quoting their words in the PR.
+      Done when this repository's AGENTS.md and the guide say so.
+      Leaves out hosts' AGENTS.md. Drafts are still confirmed on a terminal.
+    notes: |-
+      Changes only this repository's rule. The CI check is unchanged: it still reads the label, and an agent adds it only after an approval it can quote.
+      Hosts get their AGENTS.md from templates/AGENTS.md through the upgrade review, which this leaves for a separate change.
+    sources:
+      - AGENTS.md
+      - docs/story-map.md#approve-changes-in-chat
   - id: ESM-161
     title: Check plan mockups and their links
     activity: review
