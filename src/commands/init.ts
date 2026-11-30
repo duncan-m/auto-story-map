@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { initParts, initStoryMap, type InitPart } from "../init.js";
+import { initAudit, initParts, initStoryMap, type InitPart } from "../init.js";
 import { describeUpgradeState, upgradeReport, type UpgradePart, type UpgradePartId, type UpgradeReport } from "../upgrade.js";
 import { applyUpgrade, parseUpgradeParts, type UpgradeAnswers, type UpgradeApplyMode, type UpgradeApplyResult } from "../upgrade-apply.js";
 import { upgradeOverviewLines } from "../upgrade-overview.js";
@@ -10,6 +10,8 @@ import { present } from "../present.js";
 interface InitCommandOptions {
   ci: boolean;
   skill: boolean;
+  /** Also add the scheduled audit workflow and its prompt. */
+  audit: boolean;
   dir: string;
   /** Set by --mode, or advanced by --apply. Left out, the map's settings.upgrade decides, or simple. */
   mode?: UpgradeApplyMode;
@@ -18,20 +20,23 @@ interface InitCommandOptions {
   answers: UpgradeAnswers;
 }
 
+/** The options that take no value. */
+const switches = {
+  "--no-ci": (options: InitCommandOptions) => { options.ci = false; },
+  "--skill": (options: InitCommandOptions) => { options.skill = true; },
+  "--audit": (options: InitCommandOptions) => { options.audit = true; },
+};
+
 const pad = (text: string, width: number) => text.padEnd(width);
 const isInitPart = (part: UpgradePartId): part is InitPart => (initParts as readonly string[]).includes(part);
 
 export default defineCommand({
   parse(rest: string[]): InitCommandOptions | null {
-    const options: InitCommandOptions = { ci: true, skill: false, dir: ".", answers: {} };
+    const options: InitCommandOptions = { ci: true, skill: false, audit: false, dir: ".", answers: {} };
     for (let index = 0; index < rest.length; index++) {
       const arg = rest[index];
-      if (arg === "--no-ci") {
-        options.ci = false;
-        continue;
-      }
-      if (arg === "--skill") {
-        options.skill = true;
+      if (Object.hasOwn(switches, arg)) {
+        switches[arg as keyof typeof switches](options);
         continue;
       }
       const name = arg.split("=")[0];
@@ -72,7 +77,9 @@ export default defineCommand({
       return;
     }
     if (report.overview.kind !== "install") {
-      await handOver(options, report);
+      // The audit is not part of the upgrade review, so a host that is already set up adds it here.
+      if (options.audit) await addAudit(options, report);
+      else await handOver(options, report);
       return;
     }
 
@@ -99,16 +106,14 @@ export default defineCommand({
 
     let steps;
     try {
-      steps = await initStoryMap(options.dir, { ci: options.ci, skill: options.skill, parts });
+      steps = await initStoryMap(options.dir, { ci: options.ci, skill: options.skill, parts, audit: options.audit });
     } catch (error) {
       console.error(error instanceof Error ? error.message : String(error));
       process.exitCode = 1;
       return;
     }
     console.log("");
-    for (const step of steps) {
-      console.log(`${step.action.padEnd(8)} ${step.path}${step.reason ? ` (${step.reason})` : ""}`);
-    }
+    printSteps(steps);
 
     let choices;
     try {
@@ -137,6 +142,35 @@ Next, ask an agent in this repository to populate the map:
   \`story-map settings\`.` : ""}`);
   },
 });
+
+const printSteps = (steps: readonly { path: string; action: string; reason?: string }[]) => {
+  for (const step of steps) console.log(`${step.action.padEnd(8)} ${step.path}${step.reason ? ` (${step.reason})` : ""}`);
+};
+
+/** Adds only the scheduled audit to a host that is already set up, and says what it needs next. */
+async function addAudit(options: InitCommandOptions, report: UpgradeReport) {
+  const { dir, answers } = options;
+  const otherOptions = [options.mode, options.parts, answers.plans, answers.storyIds].some(value => value !== undefined);
+  const pointToUpgrade = report.overview.kind !== "current" || otherOptions;
+  let steps;
+  try {
+    steps = await initAudit(dir);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+    return;
+  }
+  printSteps(steps);
+  if (steps.some(step => step.action === "created")) {
+    console.log(`
+Next, in the repository's settings, add an ANTHROPIC_API_KEY secret to a
+story-map-audit environment, and turn on "Allow GitHub Actions to create and
+approve pull requests" under Actions > General. Edit .github/story-map-audit.md
+to suit your team. See "Audit the map on a schedule" in docs/story-map.md.`);
+  }
+  // With --audit, init adds only the audit to a set-up host, so other options go to story-map upgrade.
+  if (pointToUpgrade) console.log("\nThis repository is already set up, so init added only the audit and used no other option. Run story-map upgrade to review the rest of the set-up.");
+}
 
 /**
  * The parts simple mode adds: every part, as init always has, less the

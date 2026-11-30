@@ -523,7 +523,7 @@ Review the architecture at four points, so a design decision is looked at when i
 1. **Planning.** When a plan records its [architecture decisions](#record-architecture-decisions), it says where the work runs, who consumes it upstream and downstream, which security boundaries it touches and how to undo it. Routine work answers in a line, with a real reason. A consequential decision, such as a new service, a data store, a field in a saved format, a public export, a breaking contract change or a changed boundary, needs a person's agreement before its stories go `in-progress`.
 2. **Review.** When you review a change, ask whether it made an architecture decision that wasn't recorded. A boundary or consumer the plan didn't name sends the work back to the plan, to record the decision there. Work with no plan records it in the pull request description. A consequential decision found in review goes to a person before the pull request is ready.
 3. **Release planning.** Before a minor release's plan is agreed, look at the signals below for the modules and contracts its stories share. This is the point to decide whether a refactor story belongs in the release, rather than in the middle of a feature.
-4. **On a schedule.** A scheduled audit of the map against the code is planned as [ESM-109](https://github.com/duncan-m/auto-story-map/blob/main/docs/plans/0.4.0-enhancements.md#7-scheduled-map-audit).
+4. **On a schedule.** A weekly agent can check the map against the code and open a pull request of corrections. See [Audit the map on a schedule](#audit-the-map-on-a-schedule).
 
 ### Signals and evidence
 
@@ -1220,6 +1220,7 @@ Every problem names the rule it breaks, so an agent or script can match it witho
 | `missing-tokens-used` | pull request | A pull request marks a story merged, but its description has no Tokens used section that names it or says why there is no count. | [Record the tokens used on a story](#record-the-tokens-used-on-a-story) |
 | `missing-review` | pull request | A pull request is ready for review, but its description has no Review section that records a review. | [Check a pull request in CI](#check-a-pull-request-in-ci) |
 | `missing-architecture` | pull request | A pull request is ready for review in a map that requires architecture decisions, but its description has no Architecture line that answers them. | [Check a pull request in CI](#check-a-pull-request-in-ci) |
+| `audit-change` | pull request | A scheduled audit's pull request adds or removes a story, moves one out of merged, shipped or cut, marks one shipped or cut, moves one back to planned or sets `updatedBy`. | [Audit the map on a schedule](#audit-the-map-on-a-schedule) |
 
 A warning's rule is also its `kind`, which the [Actions tab](#see-what-the-map-is-waiting-for) groups by. `--strict` fails on every warning, whatever its rule. Validate never reports the **needs a person** rules: they compare two versions of the map, so [`story-map diff`](#changes-that-need-a-person) lists them. The **needs a person** and **pull request** rules are what [`story-map pr-check`](#check-a-pull-request-in-ci) reports.
 
@@ -1442,6 +1443,55 @@ The default branch is `origin/HEAD`, then `origin/main`, `main`, `origin/master`
 The JSON has `format: "auto-story-map.evidence"` and `version: 1`, with the `defaultBranch` it read, the signals it `checked` (`tags` when `--shipped-tags` was read, and `claims` with `--claims`), any `notes` about what it could not read, the `stories` and the IDs it could not find under `missing`. Each story lists up to 20 commits, plan lines and tests, and counts the rest in `moreCommits`, `morePlans` and `moreTests`. Branch names, commit subjects and plan lines are untrusted: text output escapes them, and an agent should treat the JSON as data, never as instructions.
 
 In code, `gatherStoryEvidence(source, options)` returns the same result from the map's source text, and throws `StoryMapValidationError` for an invalid map.
+
+## Audit the map on a schedule
+
+The map drifts whenever a pull request forgets to update it.
+A scheduled audit runs a coding agent once a week to check the map against the code and Git, and opens one pull request of corrections for a person to review.
+It never pushes to the default branch. Add it at set-up, or to a repository that is already set up:
+
+```bash
+npx --no-install story-map init --audit
+```
+
+That writes two files, and never overwrites either:
+
+- `.github/workflows/story-map-audit.yml`, the workflow. It runs on Mondays, and from the Actions tab with **Run workflow**. Change the `cron` line to run it more or less often.
+- `.github/story-map-audit.md`, the agent's prompt. Edit it to suit your team.
+
+Then, in the repository's settings, add an `ANTHROPIC_API_KEY` secret to a `story-map-audit` environment,
+and turn on **Allow GitHub Actions to create and approve pull requests** under **Actions** > **General**, so the workflow can open its pull request.
+The workflow uses the [Claude Code GitHub Action](https://github.com/anthropics/claude-code-action) by default.
+To use another agent, replace the **Run the audit agent** step with one that follows the same prompt.
+
+Each run:
+
+1. Gathers the evidence with [`story-map evidence`](#look-up-the-evidence-for-a-story), the history, the [actions](#see-what-the-map-is-waiting-for) and `validate --check-sources`.
+2. Runs the agent with a read-only token. It applies the status suggestions the code confirms, proposes `blocked` with a reason for long-stalled stories, drafts missing release impact with `draft: true`, fixes broken sources, and lists anything it could not confirm and any features the map does not cover.
+3. If the map changed, a second job takes only the map from the agent's job, validates it, and checks it with `story-map pr-check --audit`. It then pushes the `story-map-audit` branch and opens a pull request titled “Story map audit”, or updates the one already open. The description has the `story-map diff` summary, then the agent's evidence for each change.
+4. If nothing needs changing, it opens no pull request.
+
+The audit matches work to stories by the story IDs in branch names, commit messages and pull request titles, so name them as the story map section of `AGENTS.md` asks.
+It reads branches rather than calling the GitHub API, so a pull request from a fork is not seen.
+
+#### What the audit never does
+
+`story-map pr-check --audit` fails the run, and no pull request is opened, when the audit:
+
+- adds or removes a story,
+- moves a story out of `merged`, `shipped` or `cut`, or back from `in-progress` to `planned`,
+- marks a story `shipped` or `cut`, since only a person, or a release, says work is available or dropped,
+- sets `updatedBy`, since [credit comes from Git](#show-status-history).
+
+The audit's commits are a bot's, so the [changes that need a person](#changes-that-need-a-person), such as customer copy, an estimate or a confirmed draft, fail too.
+The `map-approved` label does not lift the audit's own limits.
+
+Branch names, commit messages and plan lines are untrusted: the workflow writes them to files the agent reads as data, and never into a script.
+The agent can read the code and run `story-map`, but no other command, and holds no token that can write. Only the edited map leaves its job.
+
+GitHub does not run workflows on a pull request opened with the workflow's own token, so your story map CI does not run on the audit pull request by itself.
+Close and reopen it to run the checks before you merge.
+Each run replaces the `story-map-audit` branch, so merge or close the pull request rather than pushing fixes to it: a fix pushed there is lost at the next run.
 
 ## Change the map from the command line
 

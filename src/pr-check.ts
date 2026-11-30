@@ -7,7 +7,7 @@ import type { StoryMapDocument, StoryMapIssue } from "./schema.js";
 import { present } from "./present.js";
 
 /** The rules only `pr-check` reports, beside the ones `story-map diff` lists under Needs a person. */
-export const prCheckRules = ["missing-tokens-used", "missing-review", "missing-architecture"] as const satisfies readonly StoryMapRuleId[];
+export const prCheckRules = ["missing-tokens-used", "missing-review", "missing-architecture", "audit-change"] as const satisfies readonly StoryMapRuleId[];
 
 /**
  * Names in a commit's author or `Co-Authored-By` trailers that mark it as
@@ -48,6 +48,11 @@ export interface PrCheckOptions {
   draft?: boolean;
   /** Fail on warnings too, as `validate --strict` does. */
   strict?: boolean;
+  /**
+   * Check the pull request as a scheduled audit's, which may only move stories
+   * forward from evidence: see `auditIssues`. `approved` does not lift these.
+   */
+  audit?: boolean;
 }
 
 /** Why a commit counts as an agent's: its author is a bot, or a trailer names an agent. */
@@ -77,6 +82,8 @@ export interface PrCheckResult {
   checkedReview: boolean;
   /** Whether the body was checked for an Architecture line, because the pull request is ready and the map requires architecture decisions. */
   checkedArchitecture: boolean;
+  /** Whether the scheduled audit's limits were checked. */
+  checkedAudit: boolean;
   issues: PrCheckIssue[];
 }
 
@@ -312,6 +319,8 @@ export function checkPullRequest(options: PrCheckOptions): PrCheckResult {
   const architecture = checkedArchitecture ? architectureIssue(body) : undefined;
   if (architecture) issues.push(architecture);
 
+  if (options.audit) issues.push(...auditIssues(diff, after));
+
   return {
     passed: !issues.some(issue => issue.severity === "error" || (options.strict && issue.severity === "warning")),
     agentCommits,
@@ -321,6 +330,38 @@ export function checkPullRequest(options: PrCheckOptions): PrCheckResult {
     checkedBody,
     checkedReview,
     checkedArchitecture,
+    checkedAudit: !!options.audit,
     issues,
   };
+}
+
+/** Statuses an audit never moves a story out of: only a person reopens finished or dropped work. */
+const auditFinal = new Set<string>(["merged", "shipped", "cut"]);
+/** Statuses an audit never sets: only a person or a release says work is available, and only a person drops it. */
+const auditNever = new Set<string>(["shipped", "cut"]);
+
+/**
+ * What a scheduled audit's pull request may not do, beside the changes that
+ * need a person, which an audit's bot commits already fail: move a story out
+ * of merged, shipped or cut, mark one shipped or cut, move one back from in
+ * progress to planned, add or remove a story, or set `updatedBy`, since
+ * credit comes from Git. Each is an error, whatever the approval.
+ */
+export function auditIssues(diff: StoryMapDiff, after: StoryMapDocument): PrCheckIssue[] {
+  const issues: PrCheckIssue[] = [];
+  const at = (id: string) => {
+    const index = after.stories.findIndex(story => story.id === id);
+    return index === -1 ? [] : ["stories", index];
+  };
+  const fail = (id: string, message: string) => issues.push({ severity: "error", path: at(id), itemId: id, rule: "audit-change", message });
+  for (const story of diff.stories.added) fail(story.id, `The audit added ${story.id}. An audit only corrects existing stories: list work the map does not cover in the pull request instead.`);
+  for (const story of diff.stories.removed) fail(story.id, `The audit removed ${story.id}. An audit never removes a story.`);
+  for (const story of diff.stories.updated) {
+    const status = story.status;
+    if (status && auditFinal.has(status.from)) fail(story.id, `The audit moved ${story.id} from ${status.from} to ${status.to}. Only a person moves a story out of merged, shipped or cut.`);
+    else if (status && auditNever.has(status.to)) fail(story.id, `The audit marked ${story.id} ${status.to}. Only a person marks a story ${status.to}.`);
+    else if (status?.from === "in-progress" && status.to === "planned") fail(story.id, `The audit moved ${story.id} back from in-progress to planned. An audit only moves stories forward, or to blocked with a reason.`);
+    if (story.details.includes("updatedBy")) fail(story.id, `The audit changed updatedBy on ${story.id}. Credit comes from Git, so an audit never sets it.`);
+  }
+  return issues;
 }

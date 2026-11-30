@@ -16,6 +16,8 @@ export interface InitOptions {
    * Naming `skill` writes the skill and the short pointer form of the section.
    */
   parts?: readonly InitPart[];
+  /** Also write the scheduled audit workflow and its agent prompt. See `initAudit`. */
+  audit?: boolean;
 }
 
 /** The parts `init` can write besides the map, as the upgrade review names them. */
@@ -269,6 +271,8 @@ export async function initStoryMap(root: string, options: InitOptions = {}): Pro
     });
   }
 
+  if (options.audit) steps.push(...(await initAudit(root)));
+
   if (options.ci !== false && wants("workflow")) {
     const workflowPath = ".github/workflows/story-map.yml";
     if (await exists(await at(workflowPath))) {
@@ -286,5 +290,31 @@ export async function initStoryMap(root: string, options: InitOptions = {}): Pro
     }
   }
 
+  return steps;
+}
+
+export const auditWorkflowPath = ".github/workflows/story-map-audit.yml";
+export const auditPromptPath = ".github/story-map-audit.md";
+
+/**
+ * Writes the scheduled audit: a weekly workflow that runs a coding agent on
+ * the map and opens one pull request of corrections, and the agent's prompt,
+ * for the team to edit. Existing files are never overwritten. Like the
+ * validation workflow, it needs a `package-lock.json` to install the package.
+ */
+export async function initAudit(root: string): Promise<InitStep[]> {
+  const realRoot = await realpath(root);
+  if (!(await exists(join(root, "package-lock.json")))) {
+    return [{ path: auditWorkflowPath, action: "skipped", reason: "no package-lock.json; the audit workflow installs the package with npm ci" }];
+  }
+  const steps: InitStep[] = [];
+  for (const [path, name] of [[auditWorkflowPath, "story-map-audit.yml"], [auditPromptPath, "story-map-audit.md"]]) {
+    if (await exists(await destination(realRoot, path))) {
+      steps.push({ path, action: "skipped", reason: "already exists" });
+    } else {
+      await writeNew(realRoot, path, await template(name));
+      steps.push({ path, action: "created" });
+    }
+  }
   return steps;
 }

@@ -1006,9 +1006,11 @@ stories:
     title: Audit the map against the code on a schedule
     activity: review
     release: v0-8-2
-    status: planned
+    status: merged
     estimate: 5
     priority: must
+    tokens: 10137967
+    estimatedCostUsd: 4.42
     dependsOn:
       - ESM-105
     jobs:
@@ -1021,6 +1023,7 @@ stories:
       Not included: pushing to main, marking work shipped, moving a story backwards, or customer copy.
     sources:
       - docs/plans/0.4.0-enhancements.md#7-scheduled-map-audit
+      - docs/story-map.md#audit-the-map-on-a-schedule
     customer:
       title: Keep the map in step with the code
       summary: A scheduled check compares the map with your code and proposes corrections for you to review.
