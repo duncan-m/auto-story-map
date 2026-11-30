@@ -230,7 +230,7 @@ Proposed: the lane summary, its bar and link, and their styles, which take the p
 What it shows:
 
 1. **A release in progress.** 0.8.1 has 3 of 8 merged and 5 left. The points line under it is unchanged: the 3 merged stories have no estimate, so all 24 points are still left, which stops the bar giving false confidence.
-2. **A shipped release.** 0.7.10 has 1 of 1 shipped. ESM-127 was cut, so the summary names it but leaves it out of the total, as the measurement contract says.
+2. **A shipped release.** 0.7.10 has 1 of 1 shipped. ESM-127 was cut, so the summary shows it as 1 cut and leaves it out of the total, as the measurement contract says.
 3. **A release with no history.** 0.1.0 shipped before the history starts. Its counts still come from the map, and the summary says there is no history to chart.
 4. **Blocked work.** The Icebox has 0 of 3 merged, and all 3 are blocked, in the board's blocked colour.
 5. **The milestone is named.** A release whose done stories are all shipped says shipped. Any other says merged, which counts merged and shipped stories. Shipped stories are the solid part of the bar.
