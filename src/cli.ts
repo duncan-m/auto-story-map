@@ -458,7 +458,7 @@ edit
                      blocked and cut need --reason, which says why.
   --release, --activity, --title, --summary, --notes
                      Set that field. Moving to another activity drops the
-                     story's step, unless --step sets a new one.
+                     story's step, unless it has that step or --step sets one.
   --step <ID|none>   Set the story's step in its activity. none removes it.
   --add-source, --remove-source <source>
                      Add or remove a source. Repeat for several.

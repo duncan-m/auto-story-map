@@ -585,7 +585,7 @@ Both are optional, and a map without steps looks and validates as before.
 A step has an `id`, unique within its activity, a `title` of up to 60 characters and an optional `summary`, and an activity has up to 12 steps.
 `validate` reports a story whose step its activity does not have, naming the activity the step belongs to, and two steps with the same ID in one activity.
 Set a story's step with `story-map edit <ID> --step <step ID>`, remove it with `--step none`, or give it to a new story with `story-map add --step`.
-Moving a story to another activity with `--activity` drops its step, unless `--step` sets a new one.
+Moving a story to another activity with `--activity` drops its step, unless that activity has a step with the same ID or `--step` sets a new one.
 
 Steps are internal only: customers never see them, and the customer view keeps one column per activity.
 Steps for customers would need their own approved titles, and are not built yet.

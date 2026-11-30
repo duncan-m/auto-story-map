@@ -606,11 +606,13 @@ export async function proposeStoryMapEdit(source: string, operations: readonly S
         set("statusReason", operation.reason);
         break;
       }
-      case "activity":
-        // A step belongs to one activity, so a move to another drops it unless an edit sets a new one.
-        if (story.activity !== operation.activity) set("step", undefined);
+      case "activity": {
+        // A step belongs to one activity, so a move to an activity without that step drops it.
+        const target = (intended.activities as (Raw & { id?: unknown; steps?: { id?: unknown }[] })[] | undefined)?.find(item => item.id === operation.activity);
+        if (story.activity !== operation.activity && !target?.steps?.some(item => item.id === story.step)) set("step", undefined);
         set("activity", operation.activity);
         break;
+      }
       case "step":
         set("step", operation.step === "none" ? undefined : operation.step);
         break;

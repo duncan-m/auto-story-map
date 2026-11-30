@@ -17,6 +17,8 @@ export interface StoryDiffRef {
 
 export interface StoryAddition extends StoryDiffRef {
   activity: string;
+  /** The title of the story's step, when it has one. */
+  step?: string;
   release: string;
   status: StoryStatus;
 }
@@ -337,6 +339,7 @@ export function diffStoryMaps(before: StoryMapDocument | null, after: StoryMapDo
         id: story.id,
         title: story.title,
         activity: activityTitles[1].get(story.activity) ?? story.activity,
+        ...(story.step !== undefined ? { step: stepTitle(after, story) } : {}),
         release: releaseTitles[1].get(story.release) ?? story.release,
         status: story.status,
       });
@@ -563,7 +566,8 @@ export function formatStoryMapDiff(diff: StoryMapDiff): string {
 
   const rows: [string, string][] = [];
   for (const added of diff.stories.added) {
-    rows.push([story(added), `Added to ${text(added.activity)} / ${text(added.release)} as ${status(added.status)}`]);
+    const where = added.step === undefined ? text(added.activity) : `${text(added.activity)} (${text(added.step)})`;
+    rows.push([story(added), `Added to ${where} / ${text(added.release)} as ${status(added.status)}`]);
   }
   for (const update of diff.stories.updated) {
     const changes: string[] = [];

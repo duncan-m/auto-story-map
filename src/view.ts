@@ -660,7 +660,7 @@ export function getStoryMapForViewer<Viewer extends StoryMapViewer>(
 export interface StoryMapPageOptions<Viewer extends StoryMapViewer = StoryMapViewer> extends StoryMapAccessOptions<Viewer> {
   /**
    * The request's query parameters, such as `url.searchParams`. The `q`,
-   * `status`, `changed`, `persona`, `job` and `activity` filters, the `view`, the Analytics tab's `period`, `completed` and `chart`, and a permalink's `story` or `release` are read from them, and anything else is ignored.
+   * `status`, `changed`, `persona`, `job` and `activity` filters, the `view`, the Analytics tab's `period`, `completed` and `chart`, `released` and `expand`, and a permalink's `story` or `release` are read from them, and anything else is ignored.
    */
   searchParams?: URLSearchParams;
 }

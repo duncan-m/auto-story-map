@@ -214,6 +214,8 @@ export function filterStoryMapView<View extends StoryMapView>(
   // Search also matches the titles of a story's personas and the statements of its jobs, for internal viewers.
   const personaTitles = new Map(internalPersonas.map(item => [item.id, item.title]));
   const statements = new Map(internalPersonas.flatMap(item => item.jobs.map(entry => [entry.id, jobStatement(entry)] as const)));
+  // And the title of a story's step.
+  const stepTitles = new Map(internal ? (view.activities as InternalActivityLabel[]).flatMap(item => (item.steps ?? []).map(step => [`${item.id}:${step.id}`, step.title] as const)) : []);
 
   // A permalink only counts for a story or release the viewer can see.
   const linkedStory = filters.story !== undefined ? view.stories.find(item => item.id === filters.story)?.id : undefined;
@@ -237,6 +239,7 @@ export function filterStoryMapView<View extends StoryMapView>(
       const fields = internal
         ? [
           story.id, story.title, story.summary, story.notes, story.statusReason,
+          story.step === undefined ? undefined : stepTitles.get(`${story.activity}:${story.step}`),
           ...(story.personas ?? []).map(id => personaTitles.get(id)),
           ...(story.jobs ?? []).map(id => statements.get(id)),
         ]

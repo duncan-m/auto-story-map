@@ -172,6 +172,8 @@ test("ESM-108: filterStoryMapView keeps only activities with steps, in map order
   assert.equal("expand" in filterStoryMapView(view, { expand: ["purchase"] }).filter, false);
   assert.equal("expand" in filterStoryMapView(view, {}).filter, false);
   assert.equal(filterStoryMapView(view, { expand: "all" }).stories.length, filterStoryMapView(view, {}).stories.length);
+  // Internal search matches a story's step title.
+  assert.deepEqual(filterStoryMapView(view, { query: "add materials" }).stories.map(story => story.id), ["BUILDER-102"]);
   // A map without steps has nothing to expand.
   const plain = getStoryMapForViewer(parseStoryMap(fixtureSource), engineer, access);
   assert.equal("expand" in filterStoryMapView(plain, { expand: "all" }).filter, false);
@@ -343,8 +345,14 @@ test("ESM-108: edit sets and removes a story's step, and a move to another activ
   assert.equal(wrong.valid, false);
   assert.ok(wrong.newIssues.some(issue => issue.rule === "unknown-reference"));
 
+  // In either order: a step the new activity has is kept.
+  const stepFirst = await proposeStoryMapEdit(source, [{ op: "step", id: "BUILDER-102", step: "send" }, { op: "activity", id: "BUILDER-102", activity: "submit" }]);
+  assert.ok(stepFirst.valid);
+  assert.equal(parseStoryMap(stepFirst.source).stories.find(story => story.id === "BUILDER-102").step, "send");
+
   const added = await proposeStoryMapEdit(source, [{ op: "add", title: "Pick a supplier", activity: "prepare", step: "add-materials", release: "builder-mvp" }]);
   assert.ok(added.valid);
+  assert.match(added.summary, /Added to Prepare estimate \(Add materials\) \/ Builder workflow as Planned/);
   assert.equal(parseStoryMap(added.source).stories.find(story => story.title === "Pick a supplier").step, "add-materials");
 });
 
