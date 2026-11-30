@@ -185,6 +185,22 @@ What it shows:
 3. **Where the data is limited.** The note says where the history starts and that values are today's.
 4. **Coverage, not zeros.** Days whose stories have no estimate or tokens show a dash and how many are missing, and empty days stay in the table.
 
+### Delivery intelligence mockup (0.8.4)
+
+![Mockup of the Analytics tab for release 0.7.6 with its scope since a baseline on 23 November and its lead time, the tab for all releases with cumulative flow and stories waiting now, and the 0.7.6 release panel with its baseline line](delivery-intelligence-mockup.png)
+
+The mockup is [delivery-intelligence-mockup.html](delivery-intelligence-mockup.html), for ESM-135, ESM-136 and ESM-138. It is built on the real `styles.css` and the shipped Analytics tab, tab row, toolbar and release panel markup. The numbers are this repository's map and its `story-map history` file on 30 November 2026, with the release moves and estimate changes read from each revision of the map, as ESM-130 will record them. The map has no baselines yet, so 0.7.6 has one of 23 November 2026 for the mockup. The release selector, the new sections and the release panel's baseline line are proposed, and the burn-up is a simplified stand-in for ESM-132's. To refresh the image, take a full-page screenshot at 1360 px wide.
+
+What it shows:
+
+1. **Scope since baseline (ESM-136).** The baseline's stories and points, each kind of change since it and today's scope. 0.7.6 grew from 5 stories and 21 points to 16 stories and 58 points, all of it from stories added, moved in or estimated after the baseline, and none of it from slow delivery.
+2. **The baseline on the burn-up.** A marker on the baseline date and a line at the baseline scope, with the growth after it shaded.
+3. **Each change, with its pull request.** A move names the release it came from, and links go to pull requests, never to people.
+4. **Lead time (ESM-135).** The median and 85th percentile from entering the map to merged, merged to shipped as its own value, a distribution and each story. Stories added to the map already merged are listed as not measured, not as zero.
+5. **Cumulative flow (ESM-138).** Every story in the map by status at the end of each day, for all releases, with the table as the accessible data. Here the merged band shows work waiting to ship until 28 November.
+6. **Waiting now (ESM-138).** Blocked, in-progress and merged-but-not-shipped stories, with how long each has waited, linking to their panels.
+7. **The release panel (ESM-136).** One line with the baseline and the net change since, linking to Analytics.
+
 ## Implementation guidance
 
 1. Extend existing history parsing, not a second Git reader. Keep history logic separate from rendering.

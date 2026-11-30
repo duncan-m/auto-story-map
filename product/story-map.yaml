@@ -628,7 +628,9 @@ releases:
     summary: Lead time, release baselines and cumulative flow to find bottlenecks.
     notes: |
       Builds on 0.8.3's history events and daily series. No mandatory estimates or new database.
+      A person sets a release's baseline date in a pull request, and the scope at that date is rebuilt from the history, so Git stays the record.
       Plan: docs/plans/delivery-metrics.md
+      Mockup: docs/plans/delivery-metrics.md#delivery-intelligence-mockup-084
     impact:
       - metric: Effort to assess release predictability and bottlenecks
         expected: Review lead time, scope change since baseline and observed flow in one place
@@ -2338,6 +2340,7 @@ stories:
     summary: Show observed lead time from entering the map to merged or shipped, and merged-to-shipped delay, distinguishing unknown dates from zero durations.
     sources:
       - docs/plans/delivery-metrics.md#6-measure-lead-time
+      - docs/plans/delivery-metrics.md#delivery-intelligence-mockup-084
   - id: ESM-136
     title: Baseline releases and expose scope changes
     activity: track
@@ -2358,6 +2361,7 @@ stories:
       Not included: forecasts, several baselines per release, or customer views.
     sources:
       - docs/plans/delivery-metrics.md#7-baseline-releases-and-expose-scope-changes
+      - docs/plans/delivery-metrics.md#delivery-intelligence-mockup-084
   - id: ESM-138
     title: Display cumulative flow and bottlenecks
     activity: track
@@ -2374,6 +2378,7 @@ stories:
     summary: Show cumulative status inventory, WIP and blocked ageing to identify delivery bottlenecks.
     sources:
       - docs/plans/delivery-metrics.md#8-display-cumulative-flow-and-bottlenecks
+      - docs/plans/delivery-metrics.md#delivery-intelligence-mockup-084
 
   # Proposed visual dependency map (planning only)
   - id: ESM-139
