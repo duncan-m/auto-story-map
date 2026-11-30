@@ -5,6 +5,9 @@ import { storyMapRuleLinker } from "../check.js";
 import type { ReferenceIssue } from "../references.js";
 import { describeIssueTarget, loadStoryMap, StoryMapValidationError, type LoadedStoryMap } from "../schema.js";
 import { parseStoryMapTests, type StoryMapTests } from "../tests-index.js";
+import { StoryMapHistoryError } from "../history-git.js";
+import { describeStoryMapVersion, droppedNote, historyAsOf, loadStoryMapVersion, StoryMapVersionError, versionName, type StoryMapVersion } from "../versions.js";
+import type { StoryMapDocument } from "../schema.js";
 
 /** A problem with the command line, reported before the command's usage text. Exits 2. */
 export class ArgumentError extends Error {}
@@ -101,6 +104,42 @@ export async function loadMapOrReport(path: string): Promise<LoadedStoryMap | nu
     return null;
   }
 }
+
+/**
+ * Reads the map as it was at a version, for `--at`, printing which version on stderr, such as
+ * “Map as of v0.7.0 (a1b2c3d, 12 Oct 2026)”, and what a lenient read of an older format left
+ * out. Returns null when it cannot: exit code 2 for a ref Git does not know, 1 for a version
+ * where the map is missing or unreadable, which names the nearest readable one before it.
+ */
+export async function loadMapAtOrReport(path: string, at: string): Promise<{ map: StoryMapDocument; version: StoryMapVersion } | null> {
+  try {
+    const { version, loaded } = await loadStoryMapVersion(at, { map: path });
+    console.error(escapeText(describeStoryMapVersion(version)));
+    const note = droppedNote(loaded, versionName(version));
+    if (note) console.error(`note: ${escapeText(note)}`);
+    return { map: loaded.map, version };
+  } catch (error) {
+    if (!(error instanceof StoryMapHistoryError || error instanceof StoryMapVersionError)) throw error;
+    console.error(`story-map: ${escapeText(error.message)}`);
+    process.exitCode = error instanceof StoryMapHistoryError ? 2 : 1;
+    return null;
+  }
+}
+
+/** The map now, or at `at` when it is given, with the history cut to that version. Returns null, having reported why, when either cannot be read. */
+export async function loadMapAndInputsOrReport(options: { map: string; at?: string; history?: string; tests?: string }): Promise<{ map: StoryMapDocument; version?: StoryMapVersion; history?: StoryMapHistory; tests?: StoryMapTests; now?: Date } | null> {
+  const loaded = options.at === undefined ? await loadMapOrReport(options.map) : await loadMapAtOrReport(options.map, options.at);
+  if (!loaded) return null;
+  const inputs = await loadInputsOrReport({ history: options.history, tests: options.tests });
+  if (!inputs) return null;
+  const version = "version" in loaded ? loaded.version : undefined;
+  if (!version) return { map: loaded.map, ...inputs };
+  // Events after the version are left out, and times are measured from it, so the map reads as it did then.
+  return { map: loaded.map, version, ...inputs, ...(inputs.history ? { history: historyAsOf(inputs.history, version) } : {}), now: new Date(version.committedAt) };
+}
+
+/** The version's fields for a JSON body, so a plan can cite which map it read. */
+export const versionJson = (version: StoryMapVersion | undefined) => (version ? { at: version } : {});
 
 /** Reads the optional history and tests index files. Returns null, with exit code 1, when either cannot be read. */
 export async function loadInputsOrReport(paths: { history?: string; tests?: string }): Promise<{ history?: StoryMapHistory; tests?: StoryMapTests } | null> {

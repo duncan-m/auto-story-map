@@ -20,20 +20,22 @@ import tokens from "./commands/tokens.js";
 import survey from "./commands/survey.js";
 import upgrade from "./commands/upgrade.js";
 import validate from "./commands/validate.js";
+import versions from "./commands/versions.js";
 import { defaultExportMaxStories } from "./export.js";
 
 const usage = `Usage:
   story-map init [--no-ci] [--skill] [--dir <path>] [--mode simple|advanced] [--apply <parts>] [--plans <folder>|off] [--story-ids next|lowest-free]
   story-map upgrade [--format text|markdown|json] [--diff] [--root <path>] [--map <path>] [--mode simple|advanced] [--apply <parts>] [--plans <folder>|off] [--story-ids next|lowest-free] [--write]
   story-map validate [--format text|github|json] [--strict] [--check-sources] [--plans <path>] [--tests <path>] <map.yaml> [...]
-  story-map diff [--format markdown|json] [--map <path>] <base-ref>
+  story-map diff [--format markdown|json] [--map <path>] <base-ref> [<head-ref>]
+  story-map versions [--format text|json] [--map <path>] [--limit <n>] [--since <date>] [--named] [--story <ID>] [--bot-names <names>]
   story-map pr-check [--format text|github|json] [--map <path>] [--head <ref>] [--bot-names <names>] [--approved] [--body-file <file>|-] [--draft true|false] [--strict] <base-ref>
   story-map history [--map <path>] [--ref <ref>] [--out <file>] [--bot-names <names>] [--allow-shallow]
   story-map tests [--tests <path>] [--root <path>] [--out <file>] [<map.yaml>]
-  story-map export --format vsdx|csv|json [--output <file>] [--history <file>] [--tests-index <file>] [--collapsed <release IDs>] [--max-stories <n>] [<map.yaml>]
-  story-map story [--format text|json] [--map <path>] [--history <file>] [--tests-index <file>] <ID> [...]
-  story-map stories [--format text|json] [--map <path>] [--status <status>] [--release <ID>] [--activity <ID>] [--persona <ID>] [--job <ID>] [--readiness <state>] [--query <text>] [--changed-within <days>] [--history <file>] [--tests-index <file>]
-  story-map releases [--format text|json] [--map <path>] [--history <file>] [--tests-index <file>] [<release ID> ...]
+  story-map export --format vsdx|csv|json [--at <ref or date>] [--output <file>] [--history <file>] [--tests-index <file>] [--collapsed <release IDs>] [--max-stories <n>] [<map.yaml>]
+  story-map story [--format text|json] [--map <path>] [--at <ref or date>] [--history <file>] [--tests-index <file>] <ID> [...]
+  story-map stories [--format text|json] [--map <path>] [--at <ref or date>] [--status <status>] [--release <ID>] [--activity <ID>] [--persona <ID>] [--job <ID>] [--readiness <state>] [--query <text>] [--changed-within <days>] [--history <file>] [--tests-index <file>]
+  story-map releases [--format text|json] [--map <path>] [--at <ref or date>] [--history <file>] [--tests-index <file>] [<release ID> ...]
   story-map actions [--format text|json] [--map <path>] [--kind <kind>] [--item-type <type>] [--release <ID>] [--needs-person] [--tests <path> | --tests-index <file>] [--root <path>]
   story-map evidence [--format text|json] [--map <path>] [--root <path>] [--default-branch <name>] [--plans <path>] [--tests <path>] [--history <file>] [--shipped-tags <pattern>] [--claims] [--claims-remote <name>] [--claims-store <dir>] [<ID> ...]
   story-map brief [--format text|json] [--map <path>] [--full] [--read-first <path>] [--history <file>] [--tests-index <file>] [--root <path>] [--default-branch <name>] [--claims] [--claims-remote <name>] [--claims-store <dir>] [--no-evidence] <ID> [...] | --release <ID> | --activity <ID>
@@ -49,7 +51,7 @@ const usage = `Usage:
   story-map settings [--plans <folder>|off] [--story-ids next|lowest-free] [--upgrade simple|advanced] [--architecture-decisions recommended|required] [common edit options]
   story-map plan [--map <path>] [--release <ID>] [<ID> ...]
   story-map confirm [--format text|json] [--map <path>] [--write] <job ID> | <persona ID> | <release ID> --impact <n>|all | --all-in <persona ID>
-  story-map preview [--port <n>] [--history <file>] [--tests-index <file>] [--source-base-url <url>] [--read-only] [<map.yaml>]
+  story-map preview [--port <n>] [--at <ref or date>] [--history <file>] [--tests-index <file>] [--source-base-url <url>] [--read-only] [<map.yaml>]
   story-map mcp [--root <path>] [--map <path>] [--read-only]
   story-map help [<command>]
 
@@ -149,6 +151,9 @@ validate
 diff
   Compares the map with its version at <base-ref>, such as origin/main, and
   prints a Markdown summary for a pull request. Customer-facing changes come first.
+  With <head-ref> too, such as story-map diff v0.7.0 v0.7.1, it compares those two
+  versions with each other instead of with the working copy. Older versions are
+  read leniently, and a note says what was left out of each.
 
   --map <path>       Map to compare. Defaults to product/story-map.yaml.
   --format json      Print the comparison as JSON instead.
@@ -182,6 +187,23 @@ pr-check
                      Whether the pull request is a draft. Only false checks
                      the Review section, so a draft is never warned.
   --strict           Exit 1 on warnings too.
+
+versions
+  Lists the map's versions, newest first: each commit on the branch's
+  first-parent history that changed the map, with its tags, short commit, the
+  date it reached the branch, who to credit, by the same rules as history, its
+  pull request and a one-line count of what changed from the version before.
+  Read any of them with --at on story, stories, releases, export or preview,
+  and compare two with story-map diff <ref> <ref>.
+
+  --limit <n>        Most versions to list. Defaults to 20.
+  --since <date>     Only versions from this day on, such as 2026-10-01.
+  --named            Only versions a tag points at.
+  --story <ID>       Only versions that added, removed or changed this story.
+  --bot-names <names>
+                     Commit authors that are bots, as for history.
+  --format json      Print the versions as JSON.
+  --map <path>       Map to read. Defaults to product/story-map.yaml.
 
 history
   Reads the map's Git history and writes when each story was added, each
@@ -231,6 +253,8 @@ export
                      Ignored by json, which includes every release.
   --max-stories <n>  Most stories to export. Defaults to ${defaultExportMaxStories}, or
                      every story for json.
+  --at <ref or date> Export the map as it was at a tag, branch, commit or
+                     date, as for story. json records it in provenance.
 
 story
   Prints one or more stories in full: status, release, activity, estimate,
@@ -244,6 +268,13 @@ story
   --history <file>   History from story-map history, for dates and changes.
   --tests-index <file>
                      Tests index from story-map tests, for tagged tests.
+  --at <ref or date> Read the map as it was at a tag, branch or commit, such
+                     as v0.7.0 or HEAD~3, or a date, such as 2026-10-01, for
+                     the last version on or before that day. The first line
+                     on stderr names the version, history after it is left
+                     out, and json adds it as at. A version where the map is
+                     missing or invalid exits 1 and names the nearest
+                     readable one before it.
 
 stories
   Lists stories with the board's filters, one line per story: ID, status,
@@ -595,6 +626,9 @@ preview
   --history <file>   History from story-map history, for dates and changes.
   --tests-index <file>
                      Tests index from story-map tests, for tagged tests.
+  --at <ref or date> Show the map as it was at a version, as for story, with
+                     a banner that names it and links to the current map.
+                     The preview is then read-only.
   --source-base-url <url>
                      Base URL for repository-relative sources, such as
                      https://github.com/<owner>/<repo>/blob/main/
@@ -621,7 +655,7 @@ help
   Prints this text, or just the section for <command>.`;
 
 // biome-ignore lint/suspicious/noExplicitAny: each command has its own options type, and Command is invariant in it, so no narrower type holds them all.
-const commands: Record<string, Command<any>> = { init, upgrade, validate, diff, "pr-check": prCheck, history, tests, export: exportMap, story, stories, releases, actions, evidence, brief, survey, claim, claims, unclaim, tokens, preview, mcp, edit, add, "release-impact": releaseImpact, settings, plan, confirm };
+const commands: Record<string, Command<any>> = { init, upgrade, validate, diff, versions, "pr-check": prCheck, history, tests, export: exportMap, story, stories, releases, actions, evidence, brief, survey, claim, claims, unclaim, tokens, preview, mcp, edit, add, "release-impact": releaseImpact, settings, plan, confirm };
 
 /** The usage line and section for one command, or null for an unknown one. */
 function commandUsage(name: string): string | null {

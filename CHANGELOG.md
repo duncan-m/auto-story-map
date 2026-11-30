@@ -4,10 +4,13 @@ All notable changes to `auto-story-map` are recorded here. The project follows [
 
 ## Unreleased
 
+- **Read the map as it was at a version:** `story-map stories`, `story`, `releases`, `export` and `preview` take `--at <ref or date>`, such as `--at v0.7.0` or `--at 2026-10-01`, and name the version they show. The preview shows a banner with a link back to the current map (ESM-113).
+- **List the map's versions and compare any two:** `story-map versions` lists each version of the map newest first, with its tags, date, who to credit, pull request and a one-line count of what changed. `story-map diff v0.7.0 v0.7.1` compares two versions with each other (ESM-114).
 - **Confirm a release's drafted impact in one step:** `story-map confirm <release ID> --impact all` shows the release's summary and notes, then every drafted impact item, and confirms them all after you type the release ID back once. It still needs a terminal, so agents can only run the dry run (ESM-196).
 
 **For developers**
 
+- The JSON export's options take `mapVersion`, which `export --at` sets, and the file records it in `provenance.mapVersion`. The JSON of `story`, `stories` and `releases` adds `at` with `--at`, and `story-map diff` JSON adds `headDropped` when it compares two versions. Nothing changes without `--at` or a second ref (ESM-113, ESM-114).
 - `StoryMapDraftTarget` gains a fourth form, `{ allImpactOf: string }`, for `proposeDraftConfirmation`. Host code that switches over every form needs a branch for it. The `confirm` JSON output adds `release`, with its `id`, `title`, `summary` and `notes`, when the target is a release (ESM-196).
 
 ## 0.7.11

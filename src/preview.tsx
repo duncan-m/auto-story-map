@@ -11,6 +11,8 @@ import { StoryMapBoard } from "./react.js";
 import { loadStoryMap } from "./schema.js";
 import { parseStoryMapTests } from "./tests-index.js";
 import { getStoryMapForViewer, getStoryMapPage, storyMapResponseHeaders } from "./view.js";
+import { historyAsOf, versionDate, versionName, type StoryMapVersion } from "./versions.js";
+import type { StoryMapDocument } from "./schema.js";
 
 /** Options for `createStoryMapPreviewServer`. Files are read again on every request, so edits show on reload. */
 export interface StoryMapPreviewOptions {
@@ -29,6 +31,12 @@ export interface StoryMapPreviewOptions {
    * read-only preview. Saves are checked as `createStoryMapEditServer` describes.
    */
   writable?: boolean;
+  /**
+   * Shows the map as it was at an earlier version, from `story-map preview --at`, with a banner
+   * that names it. The preview is then read-only, history after the version is left out, and
+   * `?version=current` shows the current map.
+   */
+  at?: { version: StoryMapVersion; map: StoryMapDocument };
 }
 
 export { storyMapEditTokenHeader as previewTokenHeader, storyMapRevision } from "./edit-server.js";
@@ -55,12 +63,17 @@ main { max-width: 1700px; margin: 0 auto; padding: 28px clamp(1rem, 4vw, 3rem) 4
 .preview-issues h2 { margin: 0 0 .5rem; font-size: 1rem; }
 .preview-issues ul { margin: 0; padding-left: 1.2rem; }
 .preview-issues code { font-size: .85em; }
+.preview-version { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .6rem; margin: 0 0 1.25rem; padding: .6rem .9rem; border: 1px solid #e5c866; border-radius: 10px; background: #fff8dc; color: #4a3b00; font-size: .875rem; }
+.preview-version p { margin: 0; }
+.preview-version a { color: #4b43a8; font-weight: 600; }
 @media (prefers-color-scheme: dark) {
   body { background: #11151f; color: #e4e8f1; }
   .preview-bar { background: #181d2a; border-color: #2b3243; }
   .preview-bar a { color: #aab4c8; }
   .preview-bar a[aria-current="page"] { border-color: #2b3243; color: #b9b3ff; }
   .preview-issues { background: #2c1616; border-color: #7a3434; }
+  .preview-version { background: #2b2410; border-color: #6b5a1a; color: #f2e2a6; }
+  .preview-version a { color: #b9b3ff; }
 }`;
 
 /** The errors that stop an invalid map from showing. Warnings are on the board's Actions tab. */
@@ -85,7 +98,24 @@ function Issues({ issues }: { issues: StoryMapCheckIssue[] }) {
   );
 }
 
-function page(title: string, view: PreviewView, mapPath: string, body: ReactNode, writable = false) {
+/** The banner across a board at an earlier version, with a link back to the current map. */
+function VersionBanner({ version, view, current }: { version: StoryMapVersion; view: PreviewView; current: boolean }) {
+  const name = versionName(version);
+  if (current) {
+    return (
+      <aside className="preview-version" aria-label="Version">
+        <p>{"You're viewing the current map. "}<a href={`/story-map?view=${view}`}>{`Back to the map as of ${name}`}</a>.</p>
+      </aside>
+    );
+  }
+  return (
+    <aside className="preview-version" aria-label="Version">
+      <p>{`You're viewing the map as of ${name}, ${versionDate(version.committedAt, "long")}. `}<a href={`/story-map?view=${view}&version=current`}>Back to the current map</a>.</p>
+    </aside>
+  );
+}
+
+function page(title: string, view: PreviewView, mapPath: string, body: ReactNode, writable = false, version?: string) {
   const html = renderToStaticMarkup(
     <html lang="en">
       <head>
@@ -101,7 +131,7 @@ function page(title: string, view: PreviewView, mapPath: string, body: ReactNode
           <span><strong>Story map preview</strong> of <code>{mapPath}</code>. {writable ? "Local only. Edits on the Personas tab and in story panels save to this file." : "Local only, for checking the map."}</span>
           <nav aria-label="View">
             {views.map(([id, label]) => (
-              <a key={id} href={`/story-map?view=${id}`} aria-current={view === id ? "page" : undefined}>{label}</a>
+              <a key={id} href={`/story-map?view=${id}${version ? `&version=${version}` : ""}`} aria-current={view === id ? "page" : undefined}>{label}</a>
             ))}
           </nav>
         </header>
@@ -137,7 +167,8 @@ export function createStoryMapPreviewServer(options: StoryMapPreviewOptions): Se
   // Catch here so a missing asset fails its request, not the process.
   for (const asset of assets.values()) asset.catch(() => {});
   const headers = { ...storyMapResponseHeaders };
-  const writable = options.writable !== false;
+  // An earlier version is not the file on disk, so there is nothing to save edits to.
+  const writable = options.writable !== false && !options.at;
   // Only this machine can reach the preview, and its Host check runs first, so whoever opens it may edit.
   const editor = writable ? createStoryMapEditServer({ map: options.map, authorize: () => true, enabled: true }) : undefined;
 
@@ -153,7 +184,7 @@ export function createStoryMapPreviewServer(options: StoryMapPreviewOptions): Se
       if (editor) {
         await editor.handle(request, response);
       } else {
-        response.writeHead(403, { ...headers, "Content-Type": "application/json; charset=utf-8" }).end(JSON.stringify({ error: "This preview is read-only. Start it without --read-only to save edits." }));
+        response.writeHead(403, { ...headers, "Content-Type": "application/json; charset=utf-8" }).end(JSON.stringify({ error: options.at ? "This preview shows an earlier version of the map, so it is read-only." : "This preview is read-only. Start it without --read-only to save edits." }));
       }
       return;
     }
@@ -179,25 +210,30 @@ export function createStoryMapPreviewServer(options: StoryMapPreviewOptions): Se
     }
 
     const view: PreviewView = url.searchParams.get("view") === "customer" ? "customer" : "internal";
-    const source = await readFile(options.map, "utf8");
-    const checked = await checkStoryMap(source);
-    if (!checked.valid) {
+    // At an earlier version, ?version=current shows the map on disk; anything else shows the version.
+    const at = options.at && url.searchParams.get("version") !== "current" ? options.at : undefined;
+    const currentParam = options.at && !at ? "current" : undefined;
+    const source = at ? undefined : await readFile(options.map, "utf8");
+    const checked = source === undefined ? undefined : await checkStoryMap(source);
+    if (checked && !checked.valid) {
       if (isApi || isExport) {
         response.writeHead(422, { ...headers, "Content-Type": "application/json; charset=utf-8" }).end(JSON.stringify({ error: "The map is not valid.", issues: checked.issues }));
         return;
       }
-      const html = page("Story map", view, options.map, <Issues issues={checked.issues} />);
+      const html = page("Story map", view, options.map, <Issues issues={checked.issues} />, false, currentParam);
       response.writeHead(200, { ...headers, "Content-Type": "text/html; charset=utf-8" }).end(html);
       return;
     }
 
-    const document = loadStoryMap(source).map;
-    const history = await readOptional(options.history, parseStoryMapHistory);
+    const document = at ? at.map : loadStoryMap(source ?? "").map;
+    const fullHistory = await readOptional(options.history, parseStoryMapHistory);
+    // At a version, events after it are left out and times are measured from it, so the board reads as it did then.
+    const history = at && fullHistory ? historyAsOf(fullHistory, at.version) : fullHistory;
     const tests = await readOptional(options.tests, parseStoryMapTests);
     const internal = view === "internal";
     const mapPath = relative(process.cwd(), options.map).split(sep).join("/") || options.map;
     // The source gives each action on the Actions tab its line in the map.
-    const access = { canViewInternal: () => internal, history, tests, mapFile: { path: mapPath, source } };
+    const access = { canViewInternal: () => internal, history, tests, ...(source === undefined ? {} : { mapFile: { path: mapPath, source } }), ...(at ? { now: new Date(at.version.committedAt) } : {}) };
     // The customer view is a signed-in customer with no internal role.
     const viewer = { roles: [] as string[] };
 
@@ -227,12 +263,13 @@ export function createStoryMapPreviewServer(options: StoryMapPreviewOptions): Se
     }
     const body = (
       <>
+        {options.at ? <VersionBanner version={options.at.version} view={view} current={!at} /> : null}
         {map
-          ? <StoryMapBoard map={map} sourceBaseUrl={options.sourceBaseUrl} preservedParams={{ view }} exportHref={internal ? "/story-map/export?view=internal" : undefined} personaEditing={internal ? editor?.editing(source) ?? false : undefined} storyEditing={internal ? editor?.editing(source) ?? false : undefined} />
+          ? <StoryMapBoard map={map} sourceBaseUrl={options.sourceBaseUrl} preservedParams={currentParam ? { view, version: currentParam } : { view }} exportHref={internal ? `/story-map/export?view=internal${currentParam ? "&version=current" : ""}` : undefined} personaEditing={internal ? (source !== undefined && editor?.editing(source)) || false : undefined} storyEditing={internal ? (source !== undefined && editor?.editing(source)) || false : undefined} />
           : <p>{message}</p>}
       </>
     );
-    response.writeHead(200, { ...headers, "Content-Type": "text/html; charset=utf-8" }).end(page(document.title, view, options.map, body, writable));
+    response.writeHead(200, { ...headers, "Content-Type": "text/html; charset=utf-8" }).end(page(document.title, view, options.map, body, writable, currentParam));
   }
 
   const server = createServer((request, response) => {

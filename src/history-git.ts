@@ -41,7 +41,7 @@ export interface BuildHistoryOptions {
 
 export class StoryMapHistoryError extends Error {}
 
-interface Commit {
+export interface Commit {
   sha: string;
   parents: string[];
   committedAt: string;
@@ -52,7 +52,7 @@ interface Commit {
   pullRequest?: number;
 }
 
-async function git(cwd: string, args: string[], maxBuffer = 64 * 1024 * 1024) {
+export async function git(cwd: string, args: string[], maxBuffer = 64 * 1024 * 1024) {
   try {
     const { stdout } = await run("git", args, { cwd, maxBuffer });
     return stdout;
@@ -63,6 +63,9 @@ async function git(cwd: string, args: string[], maxBuffer = 64 * 1024 * 1024) {
 }
 
 const separator = "\u001f";
+
+/** The `git log` format `parseCommits` reads. */
+export const commitFormat = ["%H", "%P", "%cI", "%an", "%cn", "%s", "%b"].join("%x1f");
 
 /** Git names have no length limit, so fit each one to the history format. */
 const historyName = (name: string | undefined) => fitHistoryText(name, historyNameMaxLength);
@@ -89,7 +92,7 @@ export function pullRequestNumber(subject: string, body = ""): number | undefine
   return gitlab ? asPullRequest(gitlab[1]) : undefined;
 }
 
-function parseCommits(output: string): Commit[] {
+export function parseCommits(output: string): Commit[] {
   return output.split("\0").map(record => record.replace(/^\n/, "")).filter(Boolean).map(record => {
     const [sha, parents, committedAt, authorName, committerName, subject = "", ...body] = record.split(separator);
     const message = body.join(separator);
@@ -99,7 +102,7 @@ function parseCommits(output: string): Commit[] {
 }
 
 /** GitHub records its own name as the committer of squash and rebase merges made on the website. */
-function mergedBy(commit: Commit) {
+export function mergedBy(commit: Commit) {
   if (commit.parents.length > 1) return commit.authorName;
   return commit.committerName === "GitHub" ? undefined : commit.committerName;
 }

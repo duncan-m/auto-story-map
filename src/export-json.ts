@@ -61,7 +61,20 @@ export type StoryMapJsonExportOptions = Omit<StoryMapExportOptions, "collapsedRe
    * release then gets a `permalink` to its panel, so an agent can link to the board.
    */
   permalinkBase?: string;
+  /**
+   * The Git version the map was read at, from `story-map export --at`. Recorded in
+   * `provenance.mapVersion`, so a plan can cite which map it read.
+   */
+  mapVersion?: StoryMapJsonMapVersion;
 };
+
+/** A version of the map in Git: what was asked for, the commit, when it reached the branch, and its tags. */
+export interface StoryMapJsonMapVersion {
+  ref: string;
+  commit: string;
+  committedAt: string;
+  tags: string[];
+}
 
 /** The document written by `storyMapToJson`. */
 export interface StoryMapJsonExport {
@@ -78,6 +91,8 @@ export interface StoryMapJsonExport {
     history?: { generatedAt: string; complete: boolean };
     /** The tests index the tests come from. Absent when none was supplied. */
     tests?: { generatedAt: string };
+    /** The Git version the map was read at, from `--at`. Absent for the current map. */
+    mapVersion?: StoryMapJsonMapVersion;
     /** Plain-language notes on the sources of the data. */
     notes: string[];
   };
@@ -155,6 +170,9 @@ export function buildStoryMapJsonExport(view: StoryMapView, options: StoryMapJso
   const hasDraftImpact = view.releases.some(release => release.impact?.some(item => item.draft));
 
   const provenanceNotes = [
+    ...(options.mapVersion
+      ? [`The map as it was at ${options.mapVersion.ref}, commit ${options.mapVersion.commit} from ${options.mapVersion.committedAt}, not the current map. Status history after that time is left out.`]
+      : []),
     `A read-only snapshot of the internal “${view.title}” story map, exported by auto-story-map ${storyMapVersion} at ${exportedAt}. The map's YAML file in the product's repository is the source of truth, and edits to this file do not go back to it.`,
     "Activities, releases, stories, statuses, notes and impact are written by people and agents in pull requests. They record what was agreed, and can lag behind the code, so check the repository before relying on a status.",
     view.history
@@ -202,6 +220,7 @@ export function buildStoryMapJsonExport(view: StoryMapView, options: StoryMapJso
       generator: { name: "auto-story-map", version: storyMapVersion, ...(storyMapCommit ? { commit: storyMapCommit } : {}) },
       ...(view.history ? { history: { ...view.history } } : {}),
       ...(testsIndexed && view.testsGeneratedAt ? { tests: { generatedAt: view.testsGeneratedAt } } : {}),
+      ...(options.mapVersion ? { mapVersion: options.mapVersion } : {}),
       notes: provenanceNotes,
     },
     completeness: {
