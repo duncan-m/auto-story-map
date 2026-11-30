@@ -139,6 +139,11 @@ test("ESM-142: the release panel shows the steps, the risks and that the order i
   assert.match(panel, /<li data-risk="cut">A-2 depends on A-8, which is cut\.<\/li>/);
   assert.match(panel, /<li data-risk="outside">2 unfinished prerequisites are outside [^<]+: A-1, A-2\. Nothing in this release can start until work in other releases lands\.<\/li>/);
   assert.match(panel, /It is not priority, a claim or approval to build/);
+
+  // A release with links and no risks says so, and one with no links shows no order.
+  const clear = renderToStaticMarkup(createElement(StoryMapBoard, { map: getStoryMapForViewer(mapOf([["A-1", mvp, "planned"], ["A-2", mvp, "planned", ["A-1"]], ["B-1", later, "planned"]]), engineer) }));
+  assert.match(clear, /<p class="esm-delivery-ok">No prerequisites are cut, blocked or in a later release\.<\/p>/);
+  assert.equal(clear.match(/Suggested order<\/h4>/g).length, 1, "only the release with links has an order");
 });
 
 test("ESM-142: releases prints the order and risks, and its JSON and the JSON export carry them", async t => {
@@ -165,6 +170,9 @@ test("ESM-142: releases prints the order and risks, and its JSON and the JSON ex
   const exported = JSON.parse(storyMapToJson(getStoryMapForViewer(panelMap(), engineer), { now: new Date("2026-01-01T00:00:00Z") }));
   assert.deepEqual(exported.releases.find(release => release.id === later).deliveryOrder.risks.map(risk => risk.risk), ["cut"]);
   assert.ok(exported.completeness.notes.some(note => /deliveryOrder/.test(note) && /not a priority/.test(note)));
+
+  await writeFile(join(root, "product/story-map.yaml"), stringify(mapOf([["A-1", mvp, "planned"], ["A-2", mvp, "planned", ["A-1"]]])));
+  assert.match(run("releases", mvp).stdout, /\n  Risks:    No prerequisites are cut, blocked or in a later release\.\n/);
 });
 
 test("ESM-142: customers never get the order or its risks", async () => {

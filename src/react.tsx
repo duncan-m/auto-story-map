@@ -602,16 +602,15 @@ function DeliveryOrderSection({ release, panelId, storyPanelIds, releaseTitles }
   releaseTitles: ReadonlyMap<string, string>;
 }) {
   const order = release.deliveryOrder;
-  if (!order) return null;
+  // A release whose stories record no dependencies has no order to show, as a story with none shows no readiness.
+  if (!order || order.noLinks) return null;
   const headingId = `${panelId}-order`;
   const releaseName = (id: string) => releaseTitles.get(id) ?? id;
   const outside = deliveryOutsideText(order, releaseShortName(release.title));
   return (
     <section className="esm-detail-section" aria-labelledby={headingId}>
       <h4 id={headingId}>Suggested order</h4>
-      {order.noLinks
-        ? <p className="esm-delivery-note">No dependencies are recorded for these stories, so they can be built in any order as far as the map knows.</p>
-        : (
+      {(
           <ol className="esm-delivery-steps">
             {order.steps.map((step, index) => (
               <li key={index}>

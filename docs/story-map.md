@@ -723,7 +723,7 @@ Each internal release panel with planned or in-progress stories has a **Suggeste
 - **A step is not a ranking.** Stories in the same step can be built in parallel, and are listed in map order. The order follows the recorded links only: it is not a priority, a claim or approval to build, and it has no dates, durations or critical path.
 - **Prerequisites from other releases** are in the steps, labelled with their release, so the order never implies that everything a release needs is inside it.
 - **Release risks** name each prerequisite that is cut or blocked, which are not in the steps because they cannot be built as they are, or in a later release than the story that waits for it, including risks further up the chain. When none of the release's own stories is in step 1, it says that nothing in the release can start until work in other releases lands.
-- A release whose stories record no dependencies says so, rather than listing an order. Each story in the panel opens its own panel.
+- A release whose stories record no dependencies has no **Suggested order** section in its panel, as a story with none shows no readiness, and `story-map releases` says no dependencies are recorded. Each story in the order opens its own panel.
 
 `story-map releases <ID> --format json` and the JSON export carry it as each release's `deliveryOrder`: `steps`, each with its `stories` and their ID, title, status, release and `inRelease`; `risks`, each with the waiting story, the prerequisite, its status and release, and the risk; `outside`, the prerequisites from other releases; and `waitsForOtherReleases` and `noLinks` when they apply.
 

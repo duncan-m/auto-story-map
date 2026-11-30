@@ -332,7 +332,9 @@ function storyParts(view: InternalView, id: string, options: ResolvedOptions): B
     rules,
     targets: [story],
     built,
-    builtLabel: "Already built in this activity. Reuse it, do not rebuild it:",
+    builtLabel: built.some(entry => entry.story.activity !== story.activity)
+      ? "Already built. Reuse it, do not rebuild it:"
+      : "Already built in this activity. Reuse it, do not rebuild it:",
     notYet,
     decisions,
     doneWhen: [
@@ -374,7 +376,7 @@ function releaseParts(view: InternalView, id: string, options: ResolvedOptions):
     // The targets' own risks are in their readiness lines. These are the risks further up the chain.
     decisions.push(...order.risks.filter(risk => !targetIds.has(risk.id)).map(risk => `${safe(deliveryRiskText(risk, releaseName))} Check with a person before you build what depends on it.`));
     const outside = deliveryOutsideText(order, release.id);
-    if (outside) decisions.push(`${safe(outside)} Do not build them in this release's branch unless a person agrees.`);
+    if (outside) decisions.push(`${safe(outside)} Do not build ${order.outside.length === 1 ? "it" : "them"} in this release's branch unless a person agrees.`);
   }
 
   return {
@@ -489,6 +491,7 @@ function storiesParts(view: InternalView, ids: readonly string[], options: Resol
     return found;
   });
   const chosen = new Set(unique);
+  const chosenActivities = new Set(targets.map(story => story.activity));
   const { built, notYet } = relatedContext(view, targets, releaseId => `release ${releaseId}`, "");
   // unique has at least two IDs here, and each found a story.
   const first = targets[0];
@@ -509,7 +512,9 @@ function storiesParts(view: InternalView, ids: readonly string[], options: Resol
     rules: manyRules(branch, first.id),
     targets,
     built,
-    builtLabel: "Already built in these activities. Reuse it, do not rebuild it:",
+    builtLabel: built.some(entry => !chosenActivities.has(entry.story.activity))
+      ? "Already built. Reuse it, do not rebuild it:"
+      : "Already built in these activities. Reuse it, do not rebuild it:",
     notYet,
     decisions,
     doneWhen: manyDoneWhen(options),

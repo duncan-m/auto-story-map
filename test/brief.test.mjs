@@ -757,8 +757,8 @@ test("ESM-143: a story brief lists each prerequisite with its status and release
   assert.ok(atRisk.sections.target.includes("    SHOP-1 (shipped, release r1)  Story SHOP-1"));
   assert.ok(atRisk.sections.target.includes("    SHOP-6 (blocked, same release)  Story SHOP-6"));
   assert.ok(atRisk.sections.open_decisions.includes("- SHOP-4: At risk: SHOP-6 is blocked. It started before it landed. Check with a person before you work on it."));
-  // The shipped prerequisite is built work to reuse.
-  assert.match(atRisk.sections.context.join("\n"), /^- SHOP-1 \(shipped, prerequisite of SHOP-4\)  Story SHOP-1$/m);
+  // The shipped prerequisite is built work to reuse, from another activity, so the label does not say "in this activity".
+  assert.match(atRisk.sections.context.join("\n"), /^Already built\. Reuse it, do not rebuild it:\n- SHOP-1 \(shipped, prerequisite of SHOP-4\)  Story SHOP-1$/m);
 
   // A map that records no dependencies gets no readiness line.
   assert.ok(!storyMapBriefDetails(getStoryMapForViewer(shopMap(), engineer), { story: "SHOP-3" }).sections.target.some(line => /readiness/.test(line)));
@@ -789,7 +789,7 @@ test("ESM-143: a release brief names prerequisites from other releases and their
   const details = storyMapBriefDetails(getStoryMapForViewer(document, engineer), { release: "r2" });
   assert.equal(details.sections.target[0], "Suggested order, from recorded dependencies only and not a priority. Stories in a step can be built in parallel: 1. SHOP-1 (release r1, planned) · 2. SHOP-3");
   assert.ok(details.sections.open_decisions.includes("- SHOP-1 depends on SHOP-9, which is cut. Check with a person before you build what depends on it."));
-  assert.ok(details.sections.open_decisions.includes("- 1 unfinished prerequisite is outside r2: SHOP-1. Nothing in this release can start until work in other releases lands. Do not build them in this release's branch unless a person agrees."));
+  assert.ok(details.sections.open_decisions.includes("- 1 unfinished prerequisite is outside r2: SHOP-1. Nothing in this release can start until work in other releases lands. Do not build it in this release's branch unless a person agrees."));
   assert.deepEqual(details.targets, ["SHOP-3"], "a prerequisite from another release is not a target");
 });
 
