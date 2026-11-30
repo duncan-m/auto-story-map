@@ -23,7 +23,13 @@
   .mock-legend .mock-callout { margin: 0; }
   .mock-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 
-  /* Proposed for ESM-130 to ESM-133 */
+  /* Proposed for ESM-130 to ESM-133. The view tabs are copied from the 0.8.4 mockup, docs/plans/delivery-intelligence-mockup.html. */
+  .esm-analytics-views { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 0; padding: 12px 17px 0; }
+  .esm-analytics-view { padding: 6px 12px; border: 1px solid transparent; border-radius: 999px; color: var(--esm-muted); font-size: .875rem; font-weight: 600; text-decoration: none; }
+  .esm-analytics-view:hover { background: var(--esm-hover); color: var(--esm-ink); }
+  .esm-analytics-view[aria-current="page"] { border-color: #c9c4f5; background: var(--esm-activity-bg); color: var(--esm-accent-ink); }
+  .esm-analytics-view-later { color: var(--esm-faint); }
+  .esm-analytics-view-tag { margin-left: 6px; padding: 1px 6px; border: 1px dashed var(--esm-card-line); border-radius: 999px; font-size: .6875rem; font-weight: 600; }
   .esm-analytics-toolbar .esm-filters { flex-wrap: wrap; }
   .esm-analytics-heading { margin: 4px 0 10px; }
   .esm-burn { margin: 0 0 6px; }
@@ -74,9 +80,9 @@
   <section class="esm-board" data-theme="light">
     <div class="esm-frame">
       <nav class="esm-tabs" aria-label="Board views"><a class="esm-tab" href="#">Story map<span class="esm-tab-count"><span aria-hidden="true">165</span><span class="esm-visually-hidden">, 165 stories</span></span></a><a class="esm-tab" href="#">Personas<span class="esm-tab-count"><span aria-hidden="true">4</span><span class="esm-visually-hidden">, 4 personas</span></span></a><a class="esm-tab" href="#">Actions<span class="esm-tab-count"><span aria-hidden="true">58</span><span class="esm-visually-hidden">, 58 actions</span></span></a><a class="esm-tab" href="#" aria-current="page">Analytics</a><span class="esm-tabs-end">Internal only. Customers see the story map.</span></nav>
+      <nav class="esm-analytics-views" aria-label="Analytics views"><a class="esm-analytics-view" href="?view=analytics&amp;show=periods&amp;release=v0-7-6&amp;completed=merged">Delivered</a><a class="esm-analytics-view" href="?view=analytics&amp;show=release&amp;release=v0-7-6&amp;completed=merged" aria-current="page">Release progress</a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=scope&amp;release=v0-7-6&amp;completed=merged">Scope<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-136</span></span></a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=lead&amp;release=v0-7-6&amp;completed=merged">Lead time<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-135</span></span></a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=flow&amp;release=v0-7-6&amp;completed=merged">Flow<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-138</span></span></a><span class="mock-callout">1</span></nav>
       <div class="esm-toolbar esm-analytics-toolbar">
         <form class="esm-filters" aria-label="Analytics options" method="get">
-          <select class="esm-select" name="show" aria-label="Show"><option value="periods">Delivered each period</option><option value="release" selected>Release progress</option></select><span class="mock-callout">1</span>
           <select class="esm-select" name="release" aria-label="Release"><option>0.8.1: Dependency planning and graph</option><option selected>0.7.6: Triage, readiness and agent access</option><option>0.1.0: First release</option></select>
           <select class="esm-select" name="burn" aria-label="Chart"><option selected>Burn-up</option><option>Burn-down</option></select>
           <select class="esm-select" name="units" aria-label="Units"><option selected>Stories</option><option>Points</option></select>
@@ -142,7 +148,7 @@
   </section>
 
   <ol class="mock-legend">
-    <li><span class="mock-callout">1</span><span><strong>Two views in one tab.</strong> <em>Delivered each period</em> is the ESM-174 table, which ESM-133 extends. <em>Release progress</em> is new in ESM-132. Both are links and a form, so they work without JavaScript.</span></li>
+    <li><span class="mock-callout">1</span><span><strong>View tabs inside Analytics.</strong> <em>Delivered</em> is the ESM-174 table, which ESM-133 extends. <em>Release progress</em> is new in ESM-132. Scope, Lead time and Flow come in 0.8.4. Each tab is a link, so it works without JavaScript, and keeps the release and milestone chosen.</span></li>
     <li><span class="mock-callout">2</span><span><strong>Release, chart, units, window and milestone.</strong> Burn-up is the default. The release list starts with the release in progress. Points use only agreed estimates.</span></li>
     <li><span class="mock-callout">3</span><span><strong>Values at the time.</strong> From ESM-130's history and ESM-131's daily series, so a story moved out later still counts where it was that day.</span></li>
     <li><span class="mock-callout">4</span><span><strong>Scope change apart from delivery.</strong> Each day's additions and removals are labelled on the scope line, so a growing release is never mistaken for slow delivery.</span></li>
@@ -156,6 +162,7 @@
   <div class="mock-pair">
     <section class="esm-board" data-theme="light">
       <div class="esm-frame">
+        <nav class="esm-analytics-views" aria-label="Analytics views"><a class="esm-analytics-view" href="?view=analytics&amp;show=periods&amp;release=v0-8-1&amp;completed=merged">Delivered</a><a class="esm-analytics-view" href="?view=analytics&amp;show=release&amp;release=v0-8-1&amp;completed=merged" aria-current="page">Release progress</a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=scope&amp;release=v0-8-1&amp;completed=merged">Scope<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-136</span></span></a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=lead&amp;release=v0-8-1&amp;completed=merged">Lead time<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-135</span></span></a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=flow&amp;release=v0-8-1&amp;completed=merged">Flow<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-138</span></span></a></nav>
         <div class="esm-toolbar esm-analytics-toolbar">
           <form class="esm-filters" aria-label="Analytics options" method="get">
             <select class="esm-select" name="release" aria-label="Release"><option selected>0.8.1: Dependency planning and graph</option></select>
@@ -209,6 +216,7 @@
 
     <section class="esm-board" data-theme="light">
       <div class="esm-frame">
+        <nav class="esm-analytics-views" aria-label="Analytics views"><a class="esm-analytics-view" href="?view=analytics&amp;show=periods&amp;release=v0-1&amp;completed=merged">Delivered</a><a class="esm-analytics-view" href="?view=analytics&amp;show=release&amp;release=v0-1&amp;completed=merged" aria-current="page">Release progress</a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=scope&amp;release=v0-1&amp;completed=merged">Scope<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-136</span></span></a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=lead&amp;release=v0-1&amp;completed=merged">Lead time<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-135</span></span></a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=flow&amp;release=v0-1&amp;completed=merged">Flow<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-138</span></span></a></nav>
         <div class="esm-toolbar esm-analytics-toolbar">
           <form class="esm-filters" aria-label="Analytics options" method="get">
             <select class="esm-select" name="release" aria-label="Release"><option selected>0.1.0: First release</option></select>
@@ -247,9 +255,9 @@
   <section class="esm-board" data-theme="light">
     <div class="esm-frame">
       <nav class="esm-tabs" aria-label="Board views"><a class="esm-tab" href="#">Story map<span class="esm-tab-count"><span aria-hidden="true">165</span><span class="esm-visually-hidden">, 165 stories</span></span></a><a class="esm-tab" href="#">Personas<span class="esm-tab-count"><span aria-hidden="true">4</span><span class="esm-visually-hidden">, 4 personas</span></span></a><a class="esm-tab" href="#">Actions<span class="esm-tab-count"><span aria-hidden="true">58</span><span class="esm-visually-hidden">, 58 actions</span></span></a><a class="esm-tab" href="#" aria-current="page">Analytics</a><span class="esm-tabs-end">Internal only. Customers see the story map.</span></nav>
+      <nav class="esm-analytics-views" aria-label="Analytics views"><a class="esm-analytics-view" href="?view=analytics&amp;show=periods&amp;completed=merged" aria-current="page">Delivered</a><a class="esm-analytics-view" href="?view=analytics&amp;show=release&amp;completed=merged">Release progress</a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=scope&amp;completed=merged">Scope<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-136</span></span></a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=lead&amp;completed=merged">Lead time<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-135</span></span></a><a class="esm-analytics-view esm-analytics-view-later" href="?view=analytics&amp;show=flow&amp;completed=merged">Flow<span class="esm-analytics-view-tag">0.8.4<span class="esm-visually-hidden">, ESM-138</span></span></a></nav>
       <div class="esm-toolbar esm-analytics-toolbar">
         <form class="esm-filters" aria-label="Analytics options" method="get">
-          <select class="esm-select" name="show" aria-label="Show"><option value="periods" selected>Delivered each period</option><option value="release">Release progress</option></select>
           <select class="esm-select" name="period" aria-label="Period"><option value="day">Day</option><option value="week" selected>Week</option><option value="month">Month</option></select>
           <select class="esm-select" name="window" aria-label="Window"><option selected>Last 12 weeks</option><option>Last 8 weeks</option></select><span class="mock-callout">8</span>
           <select class="esm-select" name="completed" aria-label="Completed when"><option value="merged" selected>Merged</option><option value="shipped">Shipped</option></select>
