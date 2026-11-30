@@ -977,6 +977,11 @@ stories:
     priority: could
     jobs:
       - triage-backlog
+    summary: |-
+      Teams can split an activity into named steps and give each story a step, and an activity on the board expands into one column per step.
+      A busy activity holds a long, unordered pile of stories today, so it is hard to see where in the journey each one sits.
+      Done when: steps and each story's step validate, an expanded activity shows a column per step plus No step, and a link to it can be shared.
+      Not included: steps for customers before they have customer titles, or editing steps on the board.
     sources:
       - docs/plans/0.4.0-enhancements.md#6-expandable-steps-within-activities
     customer:
@@ -994,7 +999,11 @@ stories:
     jobs:
       - update-the-map
       - get-oriented
-    summary: A scheduled agent gathers evidence from branches, PRs and commits, and proposes corrections in a single PR.
+    summary: |-
+      A weekly agent checks the map against branches, pull requests and commits, and opens one pull request of fixes for a person to review.
+      The map drifts whenever a pull request forgets to update it, and today someone has to notice by hand.
+      Done when: a host can add the workflow at set-up, it builds on story-map evidence, keeps a single audit PR up to date, and opens none when nothing changed.
+      Not included: pushing to main, marking work shipped, moving a story backwards, or customer copy.
     sources:
       - docs/plans/0.4.0-enhancements.md#7-scheduled-map-audit
     customer:
@@ -1080,7 +1089,11 @@ stories:
     jobs:
       - validate-inherited-map
       - get-oriented
-    summary: story-map stories, story, releases, export and preview take --at with a Git ref or a date, and show the map as it was then. Preview adds a banner naming the version.
+    summary: |-
+      Anyone can read the map as it stood at a tag, commit or date, from the CLI or the local preview, without checking out an old commit.
+      Answering "what did the plan look like when we agreed 0.7.0?" needs Git skills today.
+      Done when: the read commands, the export and the preview take --at and name the version they show, and a missing version points to the nearest readable one.
+      Not included: the board's Version picker (ESM-115), or restoring an old map.
     sources:
       - docs/plans/map-versions.md#1-read-the-map-as-it-was-at-a-version
   - id: ESM-114
@@ -1093,7 +1106,11 @@ stories:
     jobs:
       - validate-inherited-map
       - agree-first-release-plan
-    summary: story-map versions lists each commit that changed the map, newest first, with its tags, date, who to credit, pull request and a one-line count of what changed. story-map diff takes a second ref to compare two versions.
+    summary: |-
+      People can list the map's versions, newest first, with tags, date, who to credit, pull request and a one-line count of what changed, and compare any two.
+      Today the diff compares one ref with the working copy, so "what changed in the map last month?" means reading the Git log.
+      Done when: story-map versions lists versions with filters and JSON, and story-map diff compares two refs, reading old formats leniently.
+      Not included: the board's Version picker (ESM-115).
     sources:
       - docs/plans/map-versions.md#2-list-the-maps-versions-and-compare-any-two
   - id: ESM-115
@@ -1109,7 +1126,11 @@ stories:
     jobs:
       - agree-first-release-plan
       - share-roadmap
-    summary: The internal board's Version picker shows the map as it was at each named version, from snapshots in the history file, with a banner and a summary of what changed since.
+    summary: |-
+      Internal viewers choose a named version from a Version picker on the board and see the map as it was then, with a banner and what has changed since.
+      A product manager reviewing a past plan otherwise needs the CLI or an old checkout.
+      Done when: the picker lists named versions from snapshots in the history file, works without JavaScript, and a link to a version can be shared.
+      Not included: customer access, every commit as a version, or restoring an old version from the board.
     notes: Internal only. Snapshots are off by default and capped at 30, so existing history files keep their size.
     sources:
       - docs/plans/map-versions.md#3-switch-the-board-to-an-earlier-version
@@ -2258,7 +2279,11 @@ stories:
     jobs:
       - get-oriented
       - agree-first-release-plan
-    summary: Reconstruct story additions, status, estimates and release changes as dated events, with an explicit history-coverage indicator.
+    summary: |-
+      The history file also records when a story's estimate, release or cut status changed, not only when it was added or changed status.
+      Every 0.8.3 and 0.8.4 chart needs these changes, or it uses today's values and hides how scope moved over time.
+      Done when: they sit in an optional list an older board still reads, the file says where its history starts, and tests cover moves, shallow clones and same-time changes.
+      Not included: guessing changes from before the history starts, or a second Git reader.
     sources:
       - docs/plans/delivery-metrics.md#1-reconstruct-delivery-events-from-git
   - id: ESM-131
@@ -2273,7 +2298,11 @@ stories:
     jobs:
       - get-oriented
       - agree-first-release-plan
-    summary: Calculate daily scope, completed and remaining story/point series from historical events without mistaking scope changes for delivery.
+    summary: |-
+      Each release gets a daily series of its scope, completed and remaining work, in stories and points, as the map stood at the end of each day.
+      Burn charts built from today's map hide scope that was added or cut, and make a growing release look slow.
+      Done when: remaining equals scope minus completed on every day, additions and cuts never count as delivery, and days before the history are marked unknown.
+      Not included: the charts themselves (ESM-132), or forecasts.
     sources:
       - docs/plans/delivery-metrics.md#2-calculate-historical-scope-and-completion
   - id: ESM-132
@@ -2289,7 +2318,11 @@ stories:
     jobs:
       - get-oriented
       - agree-first-release-plan
-    summary: Add internal delivery charts by release with burn-up default, burn-down toggle, units, history coverage and accessible data.
+    summary: |-
+      Internal viewers see a release's burn-up in the Analytics tab, with a burn-down toggle, stories or points, an 8 or 12 week window, and merged or shipped.
+      Solo Builders can't see today whether a release is closing in or still growing.
+      Done when: added scope shows apart from completed work, missing history is never drawn as zero, and a table gives the same data without JavaScript.
+      Not included: forecasts, completion dates or a chart library.
     sources:
       - docs/plans/delivery-metrics.md#3-show-burn-up-and-burn-down-in-analytics
   - id: ESM-133
@@ -2305,7 +2338,11 @@ stories:
     jobs:
       - get-oriented
       - agree-first-release-plan
-    summary: Extend the Analytics spike's weekly table with story-point velocity at the time and a 12-week window, without sprint administration or misleading missing-estimate totals.
+    summary: |-
+      The Analytics tab's weekly table adds the points delivered each week, using each story's estimate at the time, over 12 weeks as well as 8.
+      Solo Builders want to see their real delivery pace without running sprints.
+      Done when: each story counts once in a window, weeks with nothing delivered stay visible, and stories with no estimate show as coverage, never as zero.
+      Not included: scores for each person or agent, or commit counts as a measure.
     sources:
       - docs/plans/delivery-metrics.md#4-report-throughput-and-velocity
   - id: ESM-134
@@ -2320,7 +2357,11 @@ stories:
     jobs:
       - get-oriented
       - triage-backlog
-    summary: Show completed and remaining work, blocked counts and a link to analytics within each release row.
+    summary: |-
+      Each release lane on the board shows how many of its stories are done, remaining and blocked, with a link to the release in Analytics.
+      Today people choosing the next slice open each release panel to see its progress.
+      Done when: the counts match the map and the chosen milestone, blocked and cut are told apart, and customers never see the summary.
+      Not included: history or trends, since it uses the map as it is now.
     sources:
       - docs/plans/delivery-metrics.md#5-summarise-delivery-on-each-release-lane
   - id: ESM-135
@@ -2415,7 +2456,11 @@ stories:
     jobs:
       - triage-backlog
       - plan-and-build
-    summary: Add an internal, read-only Dependencies tab with a server-rendered graph and list, arrows from prerequisites to dependents, and the release's suggested order beside it, with nodes opening existing story details.
+    summary: |-
+      Internal viewers open a read-only Dependencies tab that shows a release's stories as a graph, with arrows from each prerequisite to the stories waiting on it.
+      Today the chain behind a release can only be traced story by story, panel by panel.
+      Done when: the graph and a list view work without JavaScript and by keyboard, nodes open the story panel, and the suggested order and risks sit beside them.
+      Not included: editing dependencies, a graph of every story by default, or customer access.
     sources:
       - docs/plans/visual-dependency-map.md#4-explore-dependencies-as-a-graph
       - docs/plans/visual-dependency-map.md#ui-mockup
@@ -2431,7 +2476,11 @@ stories:
     jobs:
       - agree-first-release-plan
       - triage-backlog
-    summary: Filter the graph to a release or story and expand its dependency chain, keeping relevant prerequisites from other releases visible and sharing the selected view by URL.
+    summary: |-
+      Viewers can focus the Dependencies tab on one release or story, with its direct neighbours or its full chain, and share that view by link.
+      A release's graph gets hard to read once its stories have prerequisites in several other releases.
+      Done when: prerequisites from other releases stay visible and labelled, the link restores the view, and an out-of-date story or release ID says so.
+      Not included: editing dependencies or saving views.
     sources:
       - docs/plans/visual-dependency-map.md#5-focus-on-a-release-or-story
       - docs/plans/visual-dependency-map.md#ui-mockup
@@ -2448,7 +2497,11 @@ stories:
       - plan-and-build
       - agree-first-release-plan
       - pick-up-work
-    summary: Show a release's unfinished work and its prerequisites from other releases as ordered steps, with cut, blocked and later-release risks, in the release panel and from story-map releases, without implying business priority.
+    summary: |-
+      The release panel and the CLI list a release's unfinished stories as ordered steps, with prerequisites from other releases and risks such as a cut prerequisite.
+      People and agents planning parallel work can't see a workable build order without tracing every dependency.
+      Done when: the order respects every recorded dependency, stories that can run together share a step, and the output says the order is not a priority.
+      Not included: dates, durations or a critical path.
     sources:
       - docs/plans/visual-dependency-map.md#2-suggest-a-delivery-order-for-a-release
       - docs/plans/visual-dependency-map.md#ui-mockup
@@ -2464,7 +2517,11 @@ stories:
     jobs:
       - pick-up-work
       - plan-and-build
-    summary: Add each target's prerequisites and readiness to the handoff brief, put waiting and at-risk targets in its open decisions, and list a release brief's targets in suggested order. Also print personas and jobs once, list related stories as context, say plainly when there is nothing to build, and narrow the hint for stories left out.
+    summary: |-
+      Agent briefs list each target's prerequisites with their status and release, say whether it can start, and put a release brief's targets in suggested order.
+      An agent handed a brief today can't tell that a prerequisite hasn't landed, and briefs repeat personas and pad their context.
+      Done when: waiting and at-risk targets appear in open decisions, personas print once, context lists related stories, and an empty brief says so.
+      Not included: the prerequisites' summaries, to keep briefs short.
     sources:
       - docs/plans/visual-dependency-map.md#3-list-prerequisites-in-agent-briefs
   - id: ESM-193
