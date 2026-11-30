@@ -189,6 +189,9 @@ export function buildStoryMapJsonExport(view: StoryMapView, options: StoryMapJso
     ...(view.stories.some(story => story.readiness)
       ? ["A planned or in-progress story's readiness is worked out from the recorded dependsOn links only: ready when every prerequisite is merged or shipped, waiting when one is not, and at-risk when one is cut, blocked or unfinished in a later release. readiness.blocking lists the unfinished direct prerequisites. Links nobody recorded are unknown, so ready does not prove a story is independent. Readiness is not a status and is never written to the map."]
       : []),
+    ...(view.releases.some(release => release.deliveryOrder)
+      ? ["A release's deliveryOrder lists its planned and in-progress stories, and the unfinished prerequisites they reach in other releases, as steps that follow the recorded dependsOn links. Stories in the same step can be built in parallel and are in map order: the order is not a priority, a claim or approval to build, and it has no dates or critical path. deliveryOrder.risks lists cut, blocked and later-release prerequisites."]
+      : []),
     "Customer-facing copy is not included, and sources are recorded by authors without being checked by the export.",
   ];
 

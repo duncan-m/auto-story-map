@@ -1,6 +1,8 @@
 import type { StoryEvidence } from "./evidence.js";
 import { jobStatement } from "./personas.js";
-import { isActiveStatus } from "./status.js";
+import { storyReadinessText } from "./readiness.js";
+import { isActiveStatus, storyStatuses } from "./status.js";
+import { deliveryOutsideText, deliveryRiskText, type ReleaseDeliveryOrder } from "./delivery-order.js";
 import type { InternalReleaseLabel, InternalStoryCard, PersonaJobLabel, PersonaLabel, StoryMapLabel, StoryMapView } from "./view.js";
 
 /** A document the brief asks the agent to read before it changes anything. */
@@ -48,6 +50,8 @@ export type StoryMapBriefRequest = StoryMapBriefTarget & StoryMapBriefOptions;
 export interface StoryMapBriefSections {
   rules: string[];
   target: string[];
+  /** With `full`, each persona and job the targets name, once. Empty otherwise. */
+  personas: string[];
   context: string[];
   in_flight: string[];
   open_decisions: string[];
@@ -61,8 +65,8 @@ export interface StoryMapBriefResult {
   for: string[];
   /** The stories the agent is asked to build, in the brief's order. */
   targets: string[];
-  /** The branch the brief names. */
-  branch: string;
+  /** The branch the brief names. Null when there is nothing to build, so the brief suggests no branch. */
+  branch: string | null;
   /** The line before the brief's tagged sections. */
   intro: string;
   /** Each section's lines, with text from the map escaped as in the brief. */
@@ -161,7 +165,7 @@ interface Neighbour {
 interface BriefParts {
   scope: StoryMapBriefResult["scope"];
   for: string[];
-  branch: string;
+  branch: string | null;
   intro: string;
   attributes: string;
   rules: string[];
@@ -174,16 +178,38 @@ interface BriefParts {
   maxBytes: number;
   /** Most "Already built" stories to list before the size limit applies. Defaults to all. */
   builtLimit?: number;
+  /** Lines before the targets, such as a release's suggested order. */
+  targetIntro?: string[];
+  /** The one line a brief with nothing to build prints in place of its sections. */
+  empty?: string;
 }
 
 function storyLine(entry: Neighbour) {
   return `- ${entry.story.id} (${entry.story.status}${entry.where ? `, ${entry.where}` : ""})  ${safe(entry.story.title)}`;
 }
 
-function list(entries: readonly Neighbour[], keep: number) {
+/**
+ * The command that lists only the stories a cut-down list left out: their activities and statuses,
+ * and their release when they share one, rather than the whole map.
+ */
+function moreCommand(view: InternalView, left: readonly Neighbour[], mapPath: string) {
+  // In map order and status order, so the same stories always give the same command.
+  const inOrder = (all: readonly string[], values: string[]) => all.filter(value => values.includes(value));
+  const releases = [...new Set(left.map(entry => entry.story.release))];
+  const parts = [
+    "npx story-map stories",
+    ...(mapPath !== "product/story-map.yaml" ? [`--map ${mapPath}`] : []),
+    `--activity ${inOrder(view.activities.map(activity => activity.id), left.map(entry => entry.story.activity)).join(",")}`,
+    ...(releases.length === 1 ? [`--release ${releases[0]}`] : []),
+    `--status ${inOrder(storyStatuses, left.map(entry => entry.story.status)).join(",")}`,
+  ];
+  return code(parts.join(" "));
+}
+
+function list(view: InternalView, entries: readonly Neighbour[], keep: number, mapPath: string) {
   const lines = entries.slice(0, keep).map(storyLine);
-  const left = entries.length - Math.min(keep, entries.length);
-  if (left > 0) lines.push(`- ${left} more not listed. Run \`npx story-map stories\` to see them.`);
+  const left = entries.slice(Math.min(keep, entries.length));
+  if (left.length > 0) lines.push(`- ${left.length} more not listed. Run ${moreCommand(view, left, mapPath)} to see them.`);
   return lines;
 }
 
@@ -276,10 +302,7 @@ export function storyNeighbours(view: InternalView, story: InternalStoryCard): {
 function storyParts(view: InternalView, id: string, options: ResolvedOptions): BriefParts {
   const story = view.stories.find(candidate => candidate.id === id);
   if (!story) throw new RangeError(`Story ${id} is not in the map.`);
-  const releaseTitle = (releaseId: string) => releaseId === story.release ? "same release" : `release ${releaseId}`;
-  const nearby = storyNeighbours(view, story);
-  const built = nearby.built.map(candidate => ({ story: candidate, where: "" }));
-  const notYet = nearby.notYet.map(candidate => ({ story: candidate, where: releaseTitle(candidate.release) }));
+  const { built, notYet } = relatedContext(view, [story], releaseId => releaseId === story.release ? "same release" : `release ${releaseId}`, "");
 
   const branch = storyMapBriefBranch(story.id, story.title);
   const rules = [
@@ -309,7 +332,9 @@ function storyParts(view: InternalView, id: string, options: ResolvedOptions): B
     rules,
     targets: [story],
     built,
-    builtLabel: "Already built in this activity. Reuse it, do not rebuild it:",
+    builtLabel: built.some(entry => entry.story.activity !== story.activity)
+      ? "Already built. Reuse it, do not rebuild it:"
+      : "Already built in this activity. Reuse it, do not rebuild it:",
     notYet,
     decisions,
     doneWhen: [
@@ -324,32 +349,35 @@ function storyParts(view: InternalView, id: string, options: ResolvedOptions): B
 }
 
 function releaseParts(view: InternalView, id: string, options: ResolvedOptions): BriefParts {
-  const index = view.releases.findIndex(release => release.id === id);
-  if (index < 0) throw new RangeError(`Release ${id} is not in the map.`);
-  const release = view.releases[index];
-  const before = view.releases[index - 1];
-  const after = view.releases[index + 1];
+  const release = view.releases.find(candidate => candidate.id === id);
+  if (!release) throw new RangeError(`Release ${id} is not in the map.`);
   const activityOrder = new Map(view.activities.map((activity, position) => [activity.id, position]));
-  const inRelease = (releaseId: string | undefined) => view.stories.map((story, position) => ({ story, position }))
-    .filter(({ story }) => releaseId !== undefined && story.release === releaseId)
-    .sort((a, b) => (activityOrder.get(a.story.activity) ?? 0) - (activityOrder.get(b.story.activity) ?? 0) || a.position - b.position)
+  const order = release.deliveryOrder;
+  // With a suggested order, its steps come first. Within a step, and without one, by activity from left to right, then in map order.
+  const steps = new Map(order?.steps.flatMap((step, index) => step.stories.map(story => [story.id, index] as const)) ?? []);
+  const targets = view.stories.map((story, position) => ({ story, position }))
+    .filter(({ story }) => story.release === release.id && (story.status === "planned" || story.status === "in-progress"))
+    .sort((a, b) => (steps.get(a.story.id) ?? 0) - (steps.get(b.story.id) ?? 0)
+      || (activityOrder.get(a.story.activity) ?? 0) - (activityOrder.get(b.story.activity) ?? 0) || a.position - b.position)
     .map(({ story }) => story);
+  if (!targets.length) {
+    return emptyParts("release", release.id, `Release ${release.id} (${safe(release.title)}) has no planned or in-progress stories, so there is nothing to build. Run ${code(`npx story-map stories --release ${release.id} --status all`)} to see its stories.`);
+  }
+  const { built, notYet } = relatedContext(view, targets, releaseId => releaseId === release.id ? "same release" : `release ${releaseId}`);
 
-  const stories = inRelease(release.id);
-  const targets = stories.filter(story => story.status === "planned" || story.status === "in-progress");
-  const built = [
-    ...stories.filter(isBuilt).map(story => ({ story, where: "same release" })),
-    ...(before ? inRelease(before.id).filter(isBuilt).map(story => ({ story, where: `release ${before.id}` })) : []),
-  ];
-  const notYet = after ? inRelease(after.id).filter(story => story.status === "planned").map(story => ({ story, where: `release ${after.id}` })) : [];
-
-  const example = targets[0]?.id ?? "<ID>";
   const branch = storyMapBriefBranch(release.id, release.title);
-  const rules = manyRules(branch, example);
+  const rules = manyRules(branch, targets[0].id);
 
+  const targetIds = new Set(targets.map(story => story.id));
   const decisions = targetDecisions(view, targets);
   decisions.push(...blockedInRelease(view, release.id, new Set()));
-  if (!targets.length) decisions.unshift(`Release ${release.id} has no planned or in-progress stories. Check with a person before you start work on it.`);
+  if (order) {
+    const releaseName = (releaseId: string) => labelOf(view.releases, releaseId);
+    // The targets' own risks are in their readiness lines. These are the risks further up the chain.
+    decisions.push(...order.risks.filter(risk => !targetIds.has(risk.id)).map(risk => `${safe(deliveryRiskText(risk, releaseName))} Check with a person before you build what depends on it.`));
+    const outside = deliveryOutsideText(order, release.id);
+    if (outside) decisions.push(`${safe(outside)} Do not build ${order.outside.length === 1 ? "it" : "them"} in this release's branch unless a person agrees.`);
+  }
 
   return {
     scope: "release",
@@ -359,6 +387,7 @@ function releaseParts(view: InternalView, id: string, options: ResolvedOptions):
     attributes: `map="${attribute(options.mapPath)}" scope="release" target="${attribute(release.id)}"`,
     rules,
     targets,
+    ...(order && !order.noLinks ? { targetIntro: [suggestedOrderLine(order), ""] } : {}),
     built,
     builtLabel: "Already built. Reuse it, do not rebuild it:",
     notYet,
@@ -366,6 +395,70 @@ function releaseParts(view: InternalView, id: string, options: ResolvedOptions):
     doneWhen: manyDoneWhen(options),
     maxBytes: releaseBriefMaxBytes,
   };
+}
+
+/** “Suggested order …: 1. ESM-142, ESM-143 · 2. ESM-140”, with prerequisites from other releases naming their release. */
+function suggestedOrderLine(order: ReleaseDeliveryOrder) {
+  const steps = order.steps.map((step, index) =>
+    `${index + 1}. ${step.stories.map(story => `${safe(story.id)}${story.inRelease ? "" : ` (release ${safe(story.release)}, ${story.status})`}`).join(", ")}`);
+  return `Suggested order, from recorded dependencies only and not a priority. Stories in a step can be built in parallel: ${steps.join(" · ")}`;
+}
+
+function labelOf(labels: readonly StoryMapLabel[], id: string) {
+  const title = labels.find(label => label.id === id)?.title;
+  return title ? `${id} (${title})` : id;
+}
+
+/** The parts of a brief with nothing to build: one line, no branch, rules or done-when list. */
+function emptyParts(scope: "release" | "activity", id: string, line: string): BriefParts {
+  return {
+    scope,
+    for: [id],
+    branch: null,
+    intro: line,
+    attributes: "",
+    rules: [],
+    targets: [],
+    built: [],
+    builtLabel: "",
+    notYet: [],
+    decisions: [],
+    doneWhen: [],
+    maxBytes: releaseBriefMaxBytes,
+    empty: line,
+  };
+}
+
+/**
+ * What a brief's context lists around its targets: the delivered stories they build on, which are
+ * their merged or shipped prerequisites and up to five delivered stories in each target's activity,
+ * and the planned stories not to build yet, which are those in the targets' activities in the same
+ * or a later release and those that depend on a target. Targets are never listed.
+ */
+function relatedContext(view: InternalView, targets: readonly InternalStoryCard[], where: (releaseId: string) => string, builtWhere?: string): { built: Neighbour[]; notYet: Neighbour[] } {
+  const byId = new Map(view.stories.map(story => [story.id, story]));
+  const seen = new Set(targets.map(story => story.id));
+  const built: Neighbour[] = [];
+  const notYet: Neighbour[] = [];
+  const add = (into: Neighbour[], story: InternalStoryCard | undefined, label: string) => {
+    if (!story || seen.has(story.id)) return;
+    seen.add(story.id);
+    into.push({ story, where: label });
+  };
+  const linked = (target: InternalStoryCard, kind: "dependsOn" | "dependents") =>
+    (target[kind] ?? []).flatMap(link => byId.get(link.id) ?? []);
+  for (const target of targets) {
+    for (const story of linked(target, "dependsOn").filter(isBuilt)) add(built, story, `prerequisite of ${target.id}`);
+  }
+  for (const target of targets) {
+    const nearby = storyNeighbours(view, target);
+    for (const story of nearby.built) add(built, story, builtWhere ?? where(story.release));
+    for (const story of nearby.notYet) add(notYet, story, where(story.release));
+  }
+  for (const target of targets) {
+    for (const story of linked(target, "dependents").filter(story => story.status === "planned")) add(notYet, story, `${where(story.release)}, depends on ${target.id}`);
+  }
+  return { built, notYet };
 }
 
 /** The rules for a brief with several target stories, from a list, a release or an activity. */
@@ -398,22 +491,8 @@ function storiesParts(view: InternalView, ids: readonly string[], options: Resol
     return found;
   });
   const chosen = new Set(unique);
-  const seen = new Set<string>();
-  const built: Neighbour[] = [];
-  const notYet: Neighbour[] = [];
-  for (const story of targets) {
-    const nearby = storyNeighbours(view, story);
-    for (const candidate of nearby.built) {
-      if (chosen.has(candidate.id) || seen.has(candidate.id)) continue;
-      seen.add(candidate.id);
-      built.push({ story: candidate, where: "" });
-    }
-    for (const candidate of nearby.notYet) {
-      if (chosen.has(candidate.id) || seen.has(candidate.id)) continue;
-      seen.add(candidate.id);
-      notYet.push({ story: candidate, where: `release ${candidate.release}` });
-    }
-  }
+  const chosenActivities = new Set(targets.map(story => story.activity));
+  const { built, notYet } = relatedContext(view, targets, releaseId => `release ${releaseId}`, "");
   // unique has at least two IDs here, and each found a story.
   const first = targets[0];
   const branch = storyMapBriefBranch(first.id, first.title);
@@ -433,7 +512,9 @@ function storiesParts(view: InternalView, ids: readonly string[], options: Resol
     rules: manyRules(branch, first.id),
     targets,
     built,
-    builtLabel: "Already built in these activities. Reuse it, do not rebuild it:",
+    builtLabel: built.some(entry => !chosenActivities.has(entry.story.activity))
+      ? "Already built. Reuse it, do not rebuild it:"
+      : "Already built in these activities. Reuse it, do not rebuild it:",
     notYet,
     decisions,
     doneWhen: manyDoneWhen(options),
@@ -453,22 +534,26 @@ function activityParts(view: InternalView, id: string, options: ResolvedOptions)
   const built = stories.filter(({ story }) => isBuilt(story))
     .sort((a, b) => changedAt(b.story) - changedAt(a.story) || b.position - a.position)
     .map(({ story }) => ({ story, where: `release ${story.release}` }));
+  if (!targets.length) {
+    return emptyParts("activity", activity.id, `Activity ${activity.id} (${safe(activity.title)}) has no planned or in-progress stories, so there is nothing to build. Run ${code(`npx story-map stories --activity ${activity.id} --status all`)} to see its stories.`);
+  }
   const branch = storyMapBriefBranch(activity.id, activity.title);
   const decisions = targetDecisions(view, targets);
   decisions.push(...stories.filter(({ story }) => story.status === "blocked")
     .map(({ story }) => `${story.id} in the same activity is blocked${story.statusReason ? `: ${safe(story.statusReason)}` : ""}. Do not build it, and do not depend on it.`));
-  if (!targets.length) decisions.unshift(`Activity ${activity.id} has no planned or in-progress stories. Check with a person before you start work on it.`);
+  // Planned stories elsewhere that wait for a target, so they are not built before it.
+  const notYet = relatedContext(view, targets, releaseId => `release ${releaseId}`).notYet.filter(entry => entry.story.activity !== activity.id);
   return {
     scope: "activity",
     for: [activity.id],
     branch,
     intro: `Build the open stories in activity ${activity.id} (${safe(activity.title)}) from the ${safe(view.title)} story map in this repository, earliest release first. Read the files linked below before you change anything.`,
     attributes: `map="${attribute(options.mapPath)}" scope="activity" target="${attribute(activity.id)}"`,
-    rules: manyRules(branch, targets[0]?.id ?? "<ID>"),
+    rules: manyRules(branch, targets[0].id),
     targets,
     built,
     builtLabel: "Already built in this activity. Reuse it, do not rebuild it:",
-    notYet: [],
+    notYet,
     decisions,
     doneWhen: manyDoneWhen(options),
     maxBytes: releaseBriefMaxBytes,
@@ -491,12 +576,26 @@ function targetDecisions(view: InternalView, targets: readonly InternalStoryCard
   if (drafts.length) {
     decisions.push(`${drafts.length === 1 ? "Job" : "Jobs"} ${joinWords(drafts.map(safe))} ${drafts.length === 1 ? "is" : "are"} draft. Treat ${drafts.length === 1 ? "it" : "them"} as intent, not agreed scope.`);
   }
+  const targetIds = new Set(targets.map(story => story.id));
+  decisions.push(...targets.flatMap(story => readinessDecision(view, story, targetIds)));
   for (const story of targets) {
     if (!isActiveStatus(story.status) || isBuilt(story)) continue;
     if (story.estimate === undefined) decisions.push(`${story.id} has no agreed estimate. Do not set one. Flag it in the PR.`);
     if (!planSource(story.sources)) decisions.push(`${story.id} has no plan linked in its sources. Ask what done means before you build more than its summary.`);
   }
   return decisions;
+}
+
+/** A waiting or at-risk target's open decision, with the IDs it waits for. None for a ready target. */
+function readinessDecision(view: InternalView, story: InternalStoryCard, targetIds: ReadonlySet<string>): string[] {
+  const readiness = story.readiness;
+  if (!readiness || readiness.state === "ready") return [];
+  const text = safe(storyReadinessText(readiness, id => labelOf(view.releases, id)));
+  const one = readiness.blocking.length === 1;
+  let next = `Do not start it until ${one ? "it lands" : "they land"}, or check with a person.`;
+  if (readiness.state === "at-risk") next = "Check with a person before you work on it.";
+  else if (readiness.blocking.every(item => targetIds.has(item.id))) next = `Build ${one ? "that prerequisite" : "those prerequisites"} first: ${one ? "it is" : "they are"} in this brief.`;
+  return [`${story.id}: ${text} ${next}`];
 }
 
 function blockedInRelease(view: InternalView, releaseId: string, skip: ReadonlySet<string>): string[] {
@@ -537,23 +636,51 @@ function targetLines(view: InternalView, story: InternalStoryCard, full: boolean
   if (who.length || jobText.length) {
     lines.push(`  ${[who.length ? `for: ${who.join(", ")}` : "", jobText.length ? `jobs: ${jobText.join(", ")}` : ""].filter(Boolean).join(" · ")}`);
   }
-  if (full) {
-    for (const id of story.personas ?? []) {
-      const context = personas.get(id)?.context;
-      if (!context) continue;
-      const facts = [
-        context.success ? `success: ${safe(context.success)}` : "",
-        context.usesToday?.length ? `uses today: ${context.usesToday.map(safe).join(", ")}` : "",
-        context.constraints?.length ? `constraints: ${context.constraints.map(sentence).join(" ")}` : "",
-      ].filter(Boolean);
-      if (facts.length) lines.push(`  persona ${safe(id)}: ${facts.join(" · ")}`);
-    }
-    for (const id of story.jobs ?? []) {
-      const found = jobs.get(id);
-      if (found) lines.push(`  job ${safe(id)}: ${safe(jobStatement(found.job))}${found.job.draft ? " (draft)" : ""}`);
+  // Prerequisites by ID, status and release, not their summaries, to keep the brief short.
+  if (story.dependsOn?.length) {
+    lines.push("  prerequisites:");
+    for (const prerequisite of story.dependsOn) {
+      const where = prerequisite.release === story.release ? "same release" : `release ${safe(prerequisite.release)}`;
+      lines.push(`    ${safe(prerequisite.id)} (${prerequisite.status}, ${where})  ${safe(prerequisite.title)}`);
     }
   }
+  // Only on a map that records dependencies, so a map without them gets no “Ready to start” on every target.
+  if (story.readiness && view.stories.some(candidate => candidate.dependsOn?.length)) {
+    lines.push(`  readiness: ${safe(storyReadinessText(story.readiness, id => labelOf(view.releases, id)))}`);
+  }
   lines.push(`  details: npx story-map story ${story.id}`);
+  return lines;
+}
+
+/** A persona's context on one line: what success means, what they use today and their constraints. */
+function personaFacts(context: PersonaLabel["context"]): string[] {
+  if (!context) return [];
+  return [
+    context.success ? `success: ${safe(context.success)}` : "",
+    context.usesToday?.length ? `uses today: ${context.usesToday.map(safe).join(", ")}` : "",
+    context.constraints?.length ? `constraints: ${context.constraints.map(sentence).join(" ")}` : "",
+  ].filter(Boolean);
+}
+
+/**
+ * With `full`, each persona and job the targets name, once, so a release brief does not repeat a
+ * persona's text under every story. Each target names them by ID. Personas in map order, each with
+ * the targets' jobs it owns, in its own order.
+ */
+function personaLines(view: InternalView, targets: readonly InternalStoryCard[]): string[] {
+  const named = new Set(targets.flatMap(story => story.personas ?? []));
+  const jobIds = new Set(targets.flatMap(story => story.jobs ?? []));
+  const lines: string[] = [];
+  for (const persona of view.personas ?? []) {
+    const jobs = persona.jobs.filter(job => jobIds.has(job.id));
+    if (!named.has(persona.id) && !jobs.length) continue;
+    const facts = personaFacts(persona.context);
+    lines.push(`persona ${safe(persona.id)} (${safe(persona.title)})${facts.length ? `: ${facts.join(" · ")}` : ""}`);
+    for (const job of jobs) {
+      jobIds.delete(job.id);
+      lines.push(`  job ${safe(job.id)}: ${safe(jobStatement(job))}${job.draft ? " (draft)" : ""}`);
+    }
+  }
   return lines;
 }
 
@@ -608,6 +735,9 @@ function inFlightLines(story: InternalStoryCard, options: ResolvedOptions): stri
 const bytes = (text: string) => new TextEncoder().encode(text).length;
 
 function render(view: InternalView, parts: BriefParts, options: ResolvedOptions): { brief: string; sections: StoryMapBriefSections } {
+  if (parts.empty !== undefined) {
+    return { brief: `${parts.empty}\n`, sections: { rules: [], target: [], personas: [], context: [], in_flight: [], open_decisions: [], done_when: [] } };
+  }
   const write = (keepBuilt: number, keepNotYet: number) => {
     const text: string[] = [parts.intro, "", `<brief ${parts.attributes}>`, ""];
     const sections = {} as StoryMapBriefSections;
@@ -616,7 +746,8 @@ function render(view: InternalView, parts: BriefParts, options: ResolvedOptions)
       if (lines.length) text.push(`<${tag}>`, ...lines, `</${tag}>`, "");
     };
     section("rules", parts.rules.map(rule => `- ${rule}`));
-    section("target", parts.targets.flatMap((story, index) => [...(index ? [""] : []), ...targetLines(view, story, options.full)]));
+    section("target", [...(parts.targetIntro ?? []), ...parts.targets.flatMap((story, index) => [...(index ? [""] : []), ...targetLines(view, story, options.full)])]);
+    section("personas", options.full ? personaLines(view, parts.targets) : []);
 
     const context: string[] = [];
     if (options.readFirst?.length) {
@@ -624,11 +755,11 @@ function render(view: InternalView, parts: BriefParts, options: ResolvedOptions)
     }
     if (parts.built.length) {
       if (context.length) context.push("");
-      context.push(parts.builtLabel, ...list(parts.built, keepBuilt));
+      context.push(parts.builtLabel, ...list(view, parts.built, keepBuilt, options.mapPath));
     }
     if (parts.notYet.length) {
       if (context.length) context.push("");
-      context.push("Not yet. Do not build these:", ...list(parts.notYet, keepNotYet));
+      context.push("Not yet. Do not build these:", ...list(view, parts.notYet, keepNotYet, options.mapPath));
     }
     section("context", context);
     section("in_flight", parts.targets.flatMap(story => inFlightLines(story, options)));
@@ -646,7 +777,7 @@ function render(view: InternalView, parts: BriefParts, options: ResolvedOptions)
   let over = bytes(written.brief) - parts.maxBytes;
   if (over > 0) {
     const size = (entry: Neighbour | undefined) => entry ? bytes(storyLine(entry)) + 1 : 0;
-    const moreLine = bytes(list(parts.built.length ? parts.built : parts.notYet, 0)[0] ?? "") + 1;
+    const moreLine = bytes(list(view, parts.built.length ? parts.built : parts.notYet, 0, options.mapPath)[0] ?? "") + 1;
     while (over > 0 && (keepBuilt > 0 || keepNotYet > 0)) {
       const cutNotYet = keepNotYet >= keepBuilt;
       const entries = cutNotYet ? parts.notYet : parts.built;

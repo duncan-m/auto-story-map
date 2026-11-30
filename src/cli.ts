@@ -272,7 +272,11 @@ stories
 releases
   Lists releases, or the ones named, with story counts by status, estimates,
   notes and expected impact. Impact items drafted by an agent are marked
-  [draft]. Takes the same options as story.
+  [draft]. A release with planned or in-progress stories also gets a
+  suggested order: its unfinished stories and their unfinished prerequisites
+  from other releases, as steps that follow the recorded dependencies, with
+  its dependency risks. The order is not a priority. Takes the same options
+  as story.
 
 actions
   Lists what the map is waiting for, as the board's Actions tab does: every
@@ -335,10 +339,12 @@ brief
   Name one or more stories, or brief a release's or an activity's planned and
   in-progress stories. The in-flight section adds what story-map evidence
   finds for each target: branches, commits on the default branch, tagged
-  tests and broken sources, and claims with --claims. It never changes the
-  map. An ID that is not in the map exits 1.
+  tests and broken sources, and claims with --claims. Each target lists its
+  prerequisites and readiness. It never changes the map. An ID that is not
+  in the map exits 1. A release or activity with nothing to build prints one
+  line and exits 4.
 
-  --release <ID>     Brief the release's open stories, in board order.
+  --release <ID>     Brief the release's open stories, in suggested order.
   --activity <ID>    Brief the activity's open stories, earliest release first.
   --full             Include each target's notes, persona context, job
                      statements and every tagged test, for agents that
