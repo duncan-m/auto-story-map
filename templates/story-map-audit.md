@@ -23,8 +23,8 @@ Read the map rules in `docs/story-map.md` and `AGENTS.md` before you change anyt
 ## What to do
 
 1. **Apply the status suggestions you can confirm.**
-   For each story whose suggested status differs from its status, read the commits or branch it cites.
-   Move it with `npx --no-install story-map edit <ID> --status <status> --write` only when the code confirms it.
+   For each story whose suggested status differs from its status, read the commits or branch it cites in `evidence.json`,
+   and the code they name. Move it with `npx --no-install story-map edit <ID> --status <status> --write` only when the code confirms it.
 2. **Check merged and shipped stories.**
    Read the code to check that the work they describe exists.
    List any you cannot find under **Could not confirm**. Do not change their status.

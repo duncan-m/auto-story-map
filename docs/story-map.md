@@ -1404,7 +1404,8 @@ That writes two files, and never overwrites either:
 - `.github/workflows/story-map-audit.yml`, the workflow. It runs on Mondays, and from the Actions tab with **Run workflow**. Change the `cron` line to run it more or less often.
 - `.github/story-map-audit.md`, the agent's prompt. Edit it to suit your team.
 
-Then add an `ANTHROPIC_API_KEY` secret to a `story-map-audit` environment in the repository's settings.
+Then, in the repository's settings, add an `ANTHROPIC_API_KEY` secret to a `story-map-audit` environment,
+and turn on **Allow GitHub Actions to create and approve pull requests** under **Actions** > **General**, so the workflow can open its pull request.
 The workflow uses the [Claude Code GitHub Action](https://github.com/anthropics/claude-code-action) by default.
 To use another agent, replace the **Run the audit agent** step with one that follows the same prompt.
 
@@ -1431,10 +1432,11 @@ The audit's commits are a bot's, so the [changes that need a person](#changes-th
 The `map-approved` label does not lift the audit's own limits.
 
 Branch names, commit messages and plan lines are untrusted: the workflow writes them to files the agent reads as data, and never into a script.
-The agent can read the code and run `story-map` and `git log`, but holds no token that can write. Only the edited map leaves its job.
+The agent can read the code and run `story-map`, but no other command, and holds no token that can write. Only the edited map leaves its job.
 
 GitHub does not run workflows on a pull request opened with the workflow's own token, so your story map CI does not run on the audit pull request by itself.
-Close and reopen it, or push a commit to it, to run the checks before you merge.
+Close and reopen it to run the checks before you merge.
+Each run replaces the `story-map-audit` branch, so merge or close the pull request rather than pushing fixes to it: a fix pushed there is lost at the next run.
 
 ## Change the map from the command line
 

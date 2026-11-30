@@ -78,7 +78,7 @@ export default defineCommand({
     }
     if (report.overview.kind !== "install") {
       // The audit is not part of the upgrade review, so a host that is already set up adds it here.
-      if (options.audit) await addAudit(options.dir);
+      if (options.audit) await addAudit(options, report);
       else await handOver(options, report);
       return;
     }
@@ -148,7 +148,10 @@ const printSteps = (steps: readonly { path: string; action: string; reason?: str
 };
 
 /** Adds only the scheduled audit to a host that is already set up, and says what it needs next. */
-async function addAudit(dir: string) {
+async function addAudit(options: InitCommandOptions, report: UpgradeReport) {
+  const { dir, answers } = options;
+  const otherOptions = [options.mode, options.parts, answers.plans, answers.storyIds].some(value => value !== undefined);
+  const pointToUpgrade = report.overview.kind !== "current" || otherOptions;
   let steps;
   try {
     steps = await initAudit(dir);
@@ -158,11 +161,15 @@ async function addAudit(dir: string) {
     return;
   }
   printSteps(steps);
-  if (!steps.some(step => step.action === "created")) return;
-  console.log(`
-Next, add an ANTHROPIC_API_KEY secret to a story-map-audit environment in the
-repository's settings, and edit .github/story-map-audit.md to suit your team.
-See "Audit the map on a schedule" in docs/story-map.md.`);
+  if (steps.some(step => step.action === "created")) {
+    console.log(`
+Next, in the repository's settings, add an ANTHROPIC_API_KEY secret to a
+story-map-audit environment, and turn on "Allow GitHub Actions to create and
+approve pull requests" under Actions > General. Edit .github/story-map-audit.md
+to suit your team. See "Audit the map on a schedule" in docs/story-map.md.`);
+  }
+  // With --audit, init adds only the audit to a set-up host, so other options go to story-map upgrade.
+  if (pointToUpgrade) console.log("\nThis repository is already set up, so init added only the audit and used no other option. Run story-map upgrade to review the rest of the set-up.");
 }
 
 /**

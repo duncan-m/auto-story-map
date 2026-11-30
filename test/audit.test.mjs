@@ -173,6 +173,14 @@ test("ESM-109: the audit workflow pins its actions, keeps untrusted text out of 
   const open = workflow.jobs.propose.steps.find(step => step.name === "Open or update the audit pull request").run;
   assert.match(open, /gh pr list --head "\$AUDIT_BRANCH"/, "one audit pull request, updated by each run");
   assert.match(open, /--title "Story map audit"/);
+  // git log and git show can write files with --output, so the agent gets no git commands.
+  const agentArgs = workflow.jobs.audit.steps.find(step => step.uses?.startsWith("anthropics/")).with.claude_args;
+  assert.doesNotMatch(agentArgs, /Bash\(git/);
+  // The notes file is always uploaded beside the map, so the artifact keeps the product/ folder.
+  assert.match(workflow.jobs.audit.steps.find(step => step.id === "changes").run, /> story-map-audit\/notes\.md/);
+  // The audit branch is built on the commit the audit read, so it is compared with that, not a newer main.
+  assert.match(checks, /pr-check --audit "\$GITHUB_SHA"/);
+  assert.doesNotMatch(JSON.stringify(workflow.jobs.propose.steps), /origin\/\$DEFAULT_BRANCH/);
   const gather = workflow.jobs.audit.steps.find(step => step.name === "Gather the evidence").run;
   assert.match(gather, /story-map evidence --format json --history/, "the audit builds on story-map evidence");
 });
@@ -223,7 +231,10 @@ test("ESM-109: init --audit on a host that is already set up adds only the audit
   assert.equal(added.status, 0, added.stderr);
   assert.doesNotMatch(added.stdout, /hands over to story-map upgrade/);
   assert.match(added.stdout, /^created {2}\.github\/workflows\/story-map-audit\.yml$/m);
-  assert.match(added.stdout, /ANTHROPIC_API_KEY secret to a story-map-audit environment/);
+  assert.match(added.stdout, /ANTHROPIC_API_KEY secret to a\nstory-map-audit environment/);
+  assert.match(added.stdout, /Allow GitHub Actions to create and\napprove pull requests/);
+  const withApply = init(root, "--audit", "--apply", "guide");
+  assert.match(withApply.stdout, /added only the audit and used no other option\. Run story-map upgrade/);
 
   await writeFile(join(root, ".github/story-map-audit.md"), "Our own prompt.\n");
   const again = init(root, "--audit");
