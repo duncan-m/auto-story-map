@@ -10,12 +10,13 @@ export {
 } from "./schema.js";
 export { countStoryMapActions, filterStoryMapActions, getStoryMapActions, isStoryMapActionItemType, isStoryMapActionKind, storyMapActionItemTypes, storyMapActionKindOrder, storyMapActionKinds, untestedStoryWarnings } from "./actions.js";
 export type { StoryMapAction, StoryMapActionCategory, StoryMapActionFilter, StoryMapActionGroup, StoryMapActionItem, StoryMapActionKindInfo, StoryMapActionOptions } from "./actions.js";
-export { defaultStalledAfterWeeks, estimatePoints, storyPriorities, jobStatementMaxLength, jobStepsMaxItems, jobStepTitleMaxLength, personaConstraintsMaxItems, personaContextMaxLength, personaJobsMaxItems, personaSuccessMaxLength, personasMaxItems, personaUsesTodayMaxItems, personaUsesTodayMaxLength, releaseImpactMaxItems, releaseNotesMaxLength, storyDependsOnMaxItems, storyPersonasMaxItems } from "./schema.js";
-export type { EstimatePoints, StoryPriority, ReleaseImpact, StoryMapDocument, StoryMapJob, StoryMapJobStep, StoryMapPersona, StoryMapPersonaContext, StoryMapIssue, StoryMapIssueSeverity, StoryMapWarning, StoryMapWarningKind, StoryStatus } from "./schema.js";
+export { activityStepsMaxItems, defaultStalledAfterWeeks, estimatePoints, storyPriorities, jobStatementMaxLength, jobStepsMaxItems, jobStepTitleMaxLength, personaConstraintsMaxItems, personaContextMaxLength, personaJobsMaxItems, personaSuccessMaxLength, personasMaxItems, personaUsesTodayMaxItems, personaUsesTodayMaxLength, releaseImpactMaxItems, releaseNotesMaxLength, storyDependsOnMaxItems, storyPersonasMaxItems } from "./schema.js";
+export type { EstimatePoints, StoryPriority, ReleaseImpact, StoryMapActivityStep, StoryMapDocument, StoryMapJob, StoryMapJobStep, StoryMapPersona, StoryMapPersonaContext, StoryMapIssue, StoryMapIssueSeverity, StoryMapWarning, StoryMapWarningKind, StoryStatus } from "./schema.js";
 export { activeStoryStatuses, customerStatus, customerStoryStatuses, inactiveStoryStatuses, isActiveStatus, storyStatusLabels } from "./status.js";
 export type { CustomerStoryStatus, StoryStatusFilter } from "./status.js";
 export { defaultInternalRoles, getStoryMapForViewer, getStoryMapPage, recentUpdateDays, storyMapResponseHeaders } from "./view.js";
 export type {
+  InternalActivityLabel,
   InternalReleaseLabel,
   InternalStoryCard,
   PersonaJobLabel,

@@ -116,7 +116,7 @@ export const escapeDiff = (diff: string) => diff.split("\n").map(escapeText).joi
 
 export const edit = defineCommand({
   parse(rest: string[]) {
-    const fields: Partial<Record<"status" | "reason" | "release" | "activity" | "title" | "summary" | "notes" | "customerTitle" | "customerSummary" | "from" | "priority" | "tokens" | "estimatedCost", string>> = {};
+    const fields: Partial<Record<"status" | "reason" | "release" | "activity" | "step" | "title" | "summary" | "notes" | "customerTitle" | "customerSummary" | "from" | "priority" | "tokens" | "estimatedCost", string>> = {};
     const lists: [option: string, op: string, key: string][] = [
       ["--add-source", "add-source", "source"], ["--remove-source", "remove-source", "source"],
       ["--add-job", "add-job", "job"], ["--remove-job", "remove-job", "job"],
@@ -126,7 +126,7 @@ export const edit = defineCommand({
     const listEdits: unknown[] = [];
     const ids: string[] = [];
     const names: Record<string, keyof typeof fields> = {
-      "--status": "status", "--reason": "reason", "--release": "release", "--activity": "activity", "--title": "title",
+      "--status": "status", "--reason": "reason", "--release": "release", "--activity": "activity", "--step": "step", "--title": "title",
       "--summary": "summary", "--notes": "notes", "--customer-title": "customerTitle", "--customer-summary": "customerSummary", "--from": "from",
       "--priority": "priority", "--tokens": "tokens", "--estimated-cost": "estimatedCost",
     };
@@ -147,7 +147,7 @@ export const edit = defineCommand({
     if (fields.reason && !fields.status) throw new ArgumentError("--reason goes with --status blocked or --status cut");
     const operations: unknown[] = [];
     if (fields.status) operations.push({ op: "status", id, status: fields.status, ...(fields.reason ? { reason: fields.reason } : {}) });
-    for (const key of ["release", "activity", "title", "summary", "notes"] as const) {
+    for (const key of ["release", "activity", "step", "title", "summary", "notes"] as const) {
       if (fields[key]) operations.push({ op: key, id, [key]: fields[key] });
     }
     if (fields.priority) {
@@ -198,7 +198,7 @@ export const add = defineCommand({
     const dependsOn: string[] = [];
     const positional: string[] = [];
     const common = parseEditArgs(rest, (name, value) => {
-      if (["--id", "--title", "--activity", "--release", "--status", "--reason", "--summary", "--notes"].includes(name)) fields[name.slice(2)] = value();
+      if (["--id", "--title", "--activity", "--step", "--release", "--status", "--reason", "--summary", "--notes"].includes(name)) fields[name.slice(2)] = value();
       else if (name === "--source") sources.push(value());
       else if (name === "--job") jobs.push(value());
       else if (name === "--persona") personas.push(value());

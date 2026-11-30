@@ -984,9 +984,11 @@ stories:
     title: Expand activities into steps
     activity: explore
     release: v0-8-2
-    status: planned
+    status: merged
     estimate: 8
     priority: could
+    tokens: 48041357
+    estimatedCostUsd: 15.95
     jobs:
       - triage-backlog
     summary: |-

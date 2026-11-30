@@ -66,6 +66,12 @@ export interface StoryMapLabel {
   summary?: string;
 }
 
+/** An activity as internal viewers see it, with its steps. Customers never see steps. */
+export interface InternalActivityLabel extends StoryMapLabel {
+  /** The activity's steps, left to right. Absent when it has none. */
+  steps?: StoryMapLabel[];
+}
+
 /** A release as internal viewers see it, with its notes, expected impact and progress. */
 export interface InternalReleaseLabel extends StoryMapLabel {
   /** Plain text. Blank lines separate paragraphs. */
@@ -166,6 +172,8 @@ export interface StoryDependency {
 }
 
 export interface InternalStoryCard extends StoryCard {
+  /** ID of the story's step in its activity. Absent when it has none. */
+  step?: string;
   /** Why the story is blocked or cut. */
   statusReason?: string;
   /** Effort estimate in story points. */
@@ -249,6 +257,8 @@ export interface StoryMapFilterState {
   release?: string;
   /** True when the board shows every shipped story in one Released lane. Internal views only. */
   released?: true;
+  /** IDs of the activities expanded into their steps, in map order. Only activities with steps, and internal views only. */
+  expand?: string[];
   /** Number of stories in the view before filtering. */
   total: number;
   /** Blocked and cut stories that match the other filters but are hidden by the default status filter. */
@@ -258,7 +268,6 @@ export interface StoryMapFilterState {
 interface StoryMapBaseView {
   title: string;
   summary?: string;
-  activities: StoryMapLabel[];
   filter?: StoryMapFilterState;
   /** Present on internal views when the host supplied history. */
   history?: { generatedAt: string; complete: boolean };
@@ -282,6 +291,7 @@ export interface StoryMapRecentUpdates {
 export type StoryMapView =
   | (StoryMapBaseView & {
     audience: "internal";
+    activities: InternalActivityLabel[];
     releases: InternalReleaseLabel[];
     stories: InternalStoryCard[];
     /** The map's personas, in map order. Absent when the map has none. */
@@ -308,6 +318,7 @@ export type StoryMapView =
   })
   | (StoryMapBaseView & {
     audience: "all-users";
+    activities: StoryMapLabel[];
     releases: StoryMapLabel[];
     stories: StoryCard[];
     /**
@@ -557,7 +568,10 @@ export function getStoryMapForViewer<Viewer extends StoryMapViewer>(
       audience: "internal",
       title: map.title,
       summary: map.summary,
-      activities: map.activities.map(projectLabel),
+      activities: map.activities.map(activity => ({
+        ...projectLabel(activity),
+        ...(activity.steps?.length ? { steps: activity.steps.map(projectLabel) } : {}),
+      })),
       ...(personas.length ? { personas } : {}),
       releases: map.releases.map(release => ({
         ...projectLabel(release),
@@ -583,6 +597,7 @@ export function getStoryMapForViewer<Viewer extends StoryMapViewer>(
         return {
           ...projectLabel(story),
           activity: story.activity,
+          ...(story.step !== undefined ? { step: story.step } : {}),
           release: story.release,
           status: story.status,
           statusReason: story.statusReason,
@@ -682,7 +697,7 @@ export function getStoryMapForViewer<Viewer extends StoryMapViewer>(
 export interface StoryMapPageOptions<Viewer extends StoryMapViewer = StoryMapViewer> extends StoryMapAccessOptions<Viewer> {
   /**
    * The request's query parameters, such as `url.searchParams`. The `q`,
-   * `status`, `changed`, `persona`, `job` and `activity` filters, the `view`, the Analytics tab's `period`, `completed` and `chart`, and a permalink's `story` or `release` are read from them, and anything else is ignored.
+   * `status`, `changed`, `persona`, `job` and `activity` filters, the `view`, the Analytics tab's `period`, `completed` and `chart`, `released` and `expand`, and a permalink's `story` or `release` are read from them, and anything else is ignored.
    */
   searchParams?: URLSearchParams;
 }
