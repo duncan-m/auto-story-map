@@ -178,7 +178,7 @@ What it shows:
 4. **Scope change apart from delivery.** Release 0.7.6 grew from 3 stories to 16 while its work was done, and each day's additions and removals are labelled on the scope line.
 5. **The table is the accessible data.** It says why scope or completion changed. On 23 November completion fell from 1 to 0 because ESM-503 moved to 0.7.4, which the table shows as a removal, not a reopening. On 24 November 4 stories were added already merged, so they count as added scope and as completed.
 6. **Points never treat a missing estimate as zero.** In the burn-down of 0.8.1, the release in progress, 21 points remain. ESM-193 and ESM-194 were merged with no estimate, so they are named and stay visible in story counts.
-7. **Insufficient history.** Release 0.1.0 was shipped before the history starts, so the view shows today's totals and why there is no chart, instead of a flat line.
+7. **Insufficient history.** Release 0.1.0 was shipped before the history starts, so the view says why there is no chart, instead of drawing a flat line.
 8. **An 8 or 12 week window** for weeks, from ESM-133.
 9. **Not known is not zero.** The shipped tab shows weeks before the history as 0. Here they are hatched in the chart and grouped in one table row.
 10. **Velocity at the time.** Points are the estimate a story had when it was completed. ESM-146, ESM-147, ESM-154 and ESM-155 were estimated after they were merged, so their 15 points are in today's values but not in velocity.
@@ -187,8 +187,8 @@ What it shows:
 
 To keep each view readable, the same way as the 0.8.4 mockup that PR 221 adds:
 
-- **Each view opens with a description and a finding.** The description says, for someone new to the tab, what the view shows and how to read its chart. The finding gives what this release's numbers say in one line, such as “In 0.7.6: the release grew from 3 stories to 16 while its work was done”.
-- **At most four tiles.** Release progress shows Scope, Completed and Remaining, and the burn-down shows only Remaining and Completed. Points go on one muted line under the tiles, because they matter less on a first read than which stories arrived and were done. The release with no history needs no tiles: its message says what it has.
+- **Each view opens with a description and a finding.** The description says, for someone new to the tab, what the view shows and how to read its chart, in at most two short sentences, about 30 words. The finding gives what this release's numbers say in one short sentence, such as “In 0.7.6: it grew from 3 stories to 16, and all 16 were merged by 27 Nov”. The message for a release with no history is as short.
+- **At most four tiles.** Release progress shows Scope, Completed and Remaining, and the burn-down shows only Remaining and Completed. Points go on one muted line under the tiles, because they matter less on a first read than which stories arrived and were done. The release with no history needs no tiles.
 - **Long lists show 8 rows** and a **Show N more** control, the `<details>` element with the board's `esm-brief-details` style, which opens in place without JavaScript. The rows after the first 8 are a second table with the same column widths, which repeats the column headers for screen readers only. So the burn-up's 9 days show 8 and one more.
 - **The history and coverage note sits at the foot of each view,** under its table, and views and frames have more space between them.
 
