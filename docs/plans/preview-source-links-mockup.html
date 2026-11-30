@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview source links mockup</title>
+<!-- Mockup for docs/plans/preview-source-links.md (ESM-195). Both story panels are the real panel that story-map preview
+     renders from product/story-map.yaml, styled by the real styles.css: the left one with no base URL, as today, and
+     the right one with sourceBaseUrl set to the proposed http://127.0.0.1:4173/files/. The agent brief section is hidden
+     to keep the image short. The file page at the bottom, and the styles marked proposed, are proposed. -->
+<link rel="stylesheet" href="../../styles.css">
+<style>
+  body { margin: 0; padding: 32px 40px 48px; background: #f4f5fa; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .mock-label { margin: 0 0 10px; color: #5046d5; font: 700 .75rem/1 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+  .mock-note { margin: 0 0 18px; max-width: 90ch; color: #52617a; font-size: .875rem; line-height: 1.5; }
+  .mock-section + .mock-section { margin-top: 40px; }
+  .mock-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+  .mock-pair .esm-detail { position: static; display: block; width: auto; height: auto; max-height: none; margin: 0; overflow: visible; transform: none; transition: none; border: 1px solid var(--esm-line); border-radius: 15px; box-shadow: 0 8px 28px rgb(25 34 58 / .1); }
+  .mock-pair .esm-brief { display: none; }
+  .mock-callout { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; margin-left: 6px; border-radius: 50%; background: #e2366d; color: #fff; font: 700 .7rem/1 system-ui, sans-serif; letter-spacing: 0; text-transform: none; vertical-align: middle; }
+  .mock-legend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 24px; margin: 20px 0 0; padding: 0; list-style: none; color: #19223a; font-size: .8125rem; line-height: 1.45; }
+  .mock-legend li { display: flex; gap: 6px; }
+  .mock-legend .mock-callout { margin: 0; }
+  @media (max-width: 900px) { body { padding: 20px 16px; } .mock-pair, .mock-legend { grid-template-columns: 1fr; } }
+
+  /* Proposed for ESM-195: the page the preview serves for a text file under /files/ */
+  .mock-tab { overflow: hidden; border: 1px solid #dfe4ed; border-radius: 15px; background: #fff; box-shadow: 0 8px 28px rgb(25 34 58 / .1); }
+  .mock-address { padding: 8px 14px; border-bottom: 1px solid #dfe4ed; background: #eef0f6; color: #52617a; font: .8125rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .file-bar { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: baseline; justify-content: space-between; padding: .6rem 1rem; border-bottom: 1px solid #dfe4ed; font-size: .875rem; color: #52617a; }
+  .file-bar code { color: #19223a; font-weight: 700; }
+  .file-bar a { color: #4b43a8; font-weight: 600; text-decoration: none; }
+  .file-lines { margin: 0; padding: 10px 0; font: .8125rem/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; color: #19223a; }
+  .mock-line { display: grid; grid-template-columns: 4.5rem 1fr; }
+  .mock-line > span { padding-right: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .mock-num { padding-right: 1rem; color: #8a94a8; text-align: right; text-decoration: none; user-select: none; }
+  .mock-heading > span { font-weight: 700; }
+  .mock-target { background: #fff6d6; }
+</style>
+</head>
+<body>
+
+<section class="mock-section">
+<p class="mock-label">ESM-195 story panel in story-map preview</p>
+<p class="mock-note">Left: the preview today, started with no flags. Sources and the Engineering overview are plain text. Right: proposed. The same panel rendered with the base URL the preview would set, so each source is a link that opens in a new tab.</p>
+<div class="mock-pair">
+<div>
+<p class="mock-label">Today</p>
+<div class="esm-detail" id="today-story-120" role="dialog" aria-labelledby="today-story-120-title"><div class="esm-detail-head"><div><p class="esm-card-id">ESM-195</p><h3 id="today-story-120-title">Link story sources in the local preview</h3></div><div class="esm-detail-actions"><details class="esm-menu esm-panel-menu esm-change-menu" hidden=""><summary class="esm-copy-link esm-menu-button"><svg class="esm-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 2.5a1.4 1.4 0 0 1 2 2L5 12l-2.5.5L3 10z"></path></svg><span data-esm-copy-label="">Actions</span><span class="esm-visually-hidden"> for this story</span><svg class="esm-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 5 4 4 4-4"></path></svg></summary><div class="esm-menu-panel esm-change-panel"><form class="esm-change-form" aria-label="Change ESM-195" data-esm-change="ESM-195" data-esm-status="planned" data-esm-release="v0-8-1" data-esm-reason=""><label class="esm-change-field"><span>Status</span><select class="esm-select" name="status"><option value="planned" selected="">Planned</option><option value="in-progress">In progress</option><option value="merged">Merged</option><option value="shipped">Shipped</option><option value="blocked">Blocked</option><option value="cut">Cut</option></select></label><label class="esm-change-field esm-change-reason" data-esm-change-reason="" hidden=""><span>Reason</span><input class="esm-change-input" placeholder="Why it is blocked or cut" autoComplete="off" name="reason" value=""/></label><label class="esm-change-field"><span>Release</span><select class="esm-select" name="release"><option value="v0-1">0.1.0: First release</option><option value="v0-2">0.2.0: Engineering links</option><option value="v0-3">0.3.0: Board, search and history</option><option value="v0-4">0.4.0: Delivery tracking</option><option value="v0-4-1">0.4.1: Filters apply as you choose</option><option value="v0-5">0.5.0: Collapsible releases and version footer</option><option value="v0-6-1">0.6.1: Review and security fixes</option><option value="v0-7-0">0.7.0: Export, test links and status choices</option><option value="v0-7-1">0.7.1: JSON export for agents</option><option value="v0-7-2">0.7.2: CLI to read, edit and preview the map</option><option value="v0-7-3">0.7.3: Personas</option><option value="v0-7-4">0.7.4: Links to code and stories</option><option value="v0-7-5">0.7.5: Evidence and claims for agents</option><option value="v0-7-6">0.7.6: Triage, readiness and agent access</option><option value="v0-7-7">0.7.7: Delivery plans and test tags</option><option value="v0-7-8">0.7.8: Upgrade review</option><option value="v0-7-9">0.7.9: Rules in CI and claim checks</option><option value="v0-7-10">0.7.10: Agent briefs</option><option value="v0-7-11">0.7.11: Code review and architecture checks</option><option value="v0-8-1" selected="">0.8.1: Dependency planning and graph</option><option value="v0-8-2">0.8.2: Map versions, steps and audit</option><option value="v0-8-3">0.8.3: Delivery visibility</option><option value="v0-8-4">0.8.4: Delivery intelligence</option><option value="v0-9-0">0.9.0: Edit release slices visually</option><option value="v0-9-1">0.9.1: Review proposed maps in the browser</option><option value="icebox">Icebox: Hosted review ideas</option></select></label><div class="esm-change-actions"><button type="button" class="esm-change-copy" data-esm-change-copy="" disabled="" hidden=""><svg class="esm-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h6v2H5zM4 3h-.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H12M5.5 7.5h5M5.5 10h3.5"></path></svg><span>Copy command</span></button></div><p class="esm-change-note">This board does not save. Paste the command into a terminal or an agent&#x27;s chat.</p></form></div></details><details class="esm-menu esm-panel-menu"><summary class="esm-copy-link esm-menu-button"><svg class="esm-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10V2.5M5 5.2 8 2.3l3 2.9M3.5 8.5v4a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-4"></path></svg><span data-esm-copy-label="">Share</span><span class="esm-visually-hidden"> this story</span><svg class="esm-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 5 4 4 4-4"></path></svg></summary><ul class="esm-menu-panel"><li><a class="esm-menu-item" href="?view=internal&amp;story=ESM-195#esm-story-ESM-195" data-esm-copy-link=""><svg class="esm-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a2.8 2.8 0 0 0 4 0l2-2a2.8 2.8 0 0 0-4-4l-.7.7M9.2 6.8a2.8 2.8 0 0 0-4 0l-2 2a2.8 2.8 0 0 0 4 4l.7-.7"></path></svg><span class="esm-menu-item-text"><span>Copy link<span class="esm-visually-hidden"> to this story</span></span></span></a></li><li><button type="button" class="esm-menu-item" data-esm-copy-brief="today-story-120-brief" data-esm-copied="Copied brief: ESM-195" hidden=""><svg class="esm-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h6v2H5zM4 3h-.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H12M5.5 7.5h5M5.5 10h3.5"></path></svg><span class="esm-menu-item-text"><span>Copy brief</span><span class="esm-menu-item-hint">A prompt for a coding agent</span></span></button></li></ul></details><button type="button" class="esm-close" aria-label="Close" autofocus="" popoverTarget="today-story-120" popoverTargetAction="hide"><svg class="esm-icon" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"></path></svg></button></div></div><span class="esm-status" data-status="planned"><svg class="esm-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke-dasharray="2.4 2.2"></circle></svg>Planned</span><p class="esm-detail-summary"><span class="esm-detail-summary-line">For someone reading a map in `story-map preview`, often the first board a team sees.</span><span class="esm-detail-summary-line">Sources show as plain text there unless it starts with `--source-base-url`, so plans and mockups can&#x27;t be opened.</span><span class="esm-detail-summary-line">Done when each source opens in a new tab, at its heading, with no flag; the flag still overrides.</span><span class="esm-detail-summary-line">Leaves out host boards, which take a base URL already.</span></p><dl class="esm-detail-context"><dt>For</dt><dd class="esm-persona-row"><button type="button" class="esm-persona-chip" aria-haspopup="dialog" popoverTarget="today-persona-0"><span class="esm-avatar" data-persona="0" aria-hidden="true">SB</span>Solo Builder</button></dd><dt>Jobs</dt><dd><ul class="esm-story-jobs"><li><span class="esm-job-line"><b>When</b> I have chosen a release slice and am ready to build it with a coding agent,</span><span class="esm-job-line"><b>I want</b> to hand the agent enough customer and delivery context to do the work with minimal prompt repetition,</span><b>so that</b> I can start the agent with a compact slice brief, then review the implementation and its delivery evidence in the repository. <span class="esm-story-job-persona">· Solo Builder</span> <span class="esm-draft" title="Drafted by an agent and not yet confirmed">Draft</span></li></ul></dd><dt>Activity</dt><dd>Explore the board</dd><dt>Release</dt><dd>0.8.1: Dependency planning and graph</dd><dt>Estimate</dt><dd>3 points</dd></dl><section class="esm-detail-section" aria-labelledby="today-story-120-engineering"><h4 id="today-story-120-engineering">Engineering</h4><p class="esm-notes">Two ways to get a link: the origin remote&#x27;s web URL at the current branch, or the checkout&#x27;s own files served on loopback.
+Serving shows work that is not pushed yet, but adds a route that reads repository files, which changes a security boundary.
+A plan should choose, and a person agrees that decision before the story goes in-progress.</p><ul class="esm-sources" aria-label="Sources"><li><code>docs/plans/preview-source-links.md#1-link-story-sources-in-the-local-preview</code></li><li><code>docs/plans/preview-source-links.md#ui-mockup</code></li><li><code>docs/story-map.md#preview-the-map-locally</code></li><li><code>docs/ENGINEERING-OVERVIEW.md#engineering-links</code></li></ul></section><section class="esm-detail-section esm-brief" aria-labelledby="today-story-120-brief-heading"><h4 id="today-story-120-brief-heading">Agent brief</h4><p class="esm-brief-intro">A prompt to start a coding agent on this work, with the plan, scope and the repository&#x27;s rules. Copy it from <b>Share</b> at the top of this panel.</p><details class="esm-brief-details"><summary>Show the brief</summary><pre class="esm-brief-text" id="today-story-120-brief" tabindex="0">Build story ESM-195 from the Auto Story Map Demo story map in this repository. Read the files linked below before you change anything.
+
+&lt;brief map=&quot;product/story-map.yaml&quot; scope=&quot;story&quot; target=&quot;ESM-195&quot;&gt;
+
+&lt;rules&gt;
+- Follow AGENTS.md. It covers the story map, branch, commit, PR and test-naming rules.
+- Before your first code change, run `npx story-map edit ESM-195 --status in-progress --write` and commit the change with your work.
+- Branch: `feat/esm-195-link-story-sources`. Name ESM-195 in every commit, and start the PR title with &quot;ESM-195: &quot;.
+- Start each new test&#x27;s name with &quot;ESM-195: &quot;.
+- Build only the target story. Stories under &quot;Not yet&quot; are out of scope.
+- Do not set or change an estimate. Ask before you remove `draft` from anything.
+&lt;/rules&gt;
+
+&lt;target&gt;
+ESM-195  Link story sources in the local preview
+  status: planned · release: v0-8-1 (0.8.1: Dependency planning and graph) · activity: explore (Explore the board) · estimate: 3 pts
+  summary: For someone reading a map in `story-map preview`, often the first board a team sees. Sources show as plain text there unless it starts with `--source-base-url`, so plans and mockups can&#x27;t be opened. Done when each source opens in a new tab, at its heading, with no flag; the flag still overrides. Leaves out host boards, which take a base URL already.
+  plan: docs/plans/preview-source-links.md#1-link-story-sources-in-the-local-preview
+  sources: docs/plans/preview-source-links.md#ui-mockup, docs/story-map.md#preview-the-map-locally, docs/ENGINEERING-OVERVIEW.md#engineering-links
+  for: founder (Solo Builder) · jobs: plan-and-build
+  details: npx story-map story ESM-195
+&lt;/target&gt;
+
+&lt;context&gt;
+Already built in this activity. Reuse it, do not rebuild it:
+- ESM-192 (shipped)  Scroll the board with the page, not in a box of its own
+- ESM-175 (shipped)  Keep export file names fast on crafted titles
+- ESM-208 (shipped)  Combine shipped stories into one Released lane
+- ESM-181 (shipped)  Change a story from an Actions menu in its panel
+- ESM-119 (shipped)  Tag a describe block for all its tests
+
+Not yet. Do not build these:
+- ESM-140 (planned, same release)  Explore dependencies as a visual graph
+- ESM-141 (planned, same release)  Focus dependency views on a release or story
+- ESM-108 (planned, release v0-8-2)  Expand activities into steps
+- ESM-113 (planned, release v0-8-2)  Read the map as it was at a version
+- ESM-115 (planned, release v0-8-2)  Switch the board to an earlier version
+&lt;/context&gt;
+
+&lt;open_decisions&gt;
+- Job plan-and-build is draft. Treat it as intent, not agreed scope.
+&lt;/open_decisions&gt;
+
+&lt;done_when&gt;
+- Every point in the linked plan section is met, with tests named &quot;ESM-195: …&quot;.
+- `npx story-map validate product/story-map.yaml` and `npm test` pass.
+- The PR description includes the `npx story-map diff origin/main` summary.
+&lt;/done_when&gt;
+
+&lt;/brief&gt;
+</pre></details></section></div>
+</div>
+<div>
+<p class="mock-label">Proposed <span class="mock-callout">1</span><span class="mock-callout">2</span></p>
+<div class="esm-detail" id="proposed-story-120" role="dialog" aria-labelledby="proposed-story-120-title"><div class="esm-detail-head"><div><p class="esm-card-id">ESM-195</p><h3 id="proposed-story-120-title">Link story sources in the local preview</h3></div><div class="esm-detail-actions"><details class="esm-menu esm-panel-menu esm-change-menu" hidden=""><summary class="esm-copy-link esm-menu-button"><svg class="esm-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 2.5a1.4 1.4 0 0 1 2 2L5 12l-2.5.5L3 10z"></path></svg><span data-esm-copy-label="">Actions</span><span class="esm-visually-hidden"> for this story</span><svg class="esm-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 5 4 4 4-4"></path></svg></summary><div class="esm-menu-panel esm-change-panel"><form class="esm-change-form" aria-label="Change ESM-195" data-esm-change="ESM-195" data-esm-status="planned" data-esm-release="v0-8-1" data-esm-reason=""><label class="esm-change-field"><span>Status</span><select class="esm-select" name="status"><option value="planned" selected="">Planned</option><option value="in-progress">In progress</option><option value="merged">Merged</option><option value="shipped">Shipped</option><option value="blocked">Blocked</option><option value="cut">Cut</option></select></label><label class="esm-change-field esm-change-reason" data-esm-change-reason="" hidden=""><span>Reason</span><input class="esm-change-input" placeholder="Why it is blocked or cut" autoComplete="off" name="reason" value=""/></label><label class="esm-change-field"><span>Release</span><select class="esm-select" name="release"><option value="v0-1">0.1.0: First release</option><option value="v0-2">0.2.0: Engineering links</option><option value="v0-3">0.3.0: Board, search and history</option><option value="v0-4">0.4.0: Delivery tracking</option><option value="v0-4-1">0.4.1: Filters apply as you choose</option><option value="v0-5">0.5.0: Collapsible releases and version footer</option><option value="v0-6-1">0.6.1: Review and security fixes</option><option value="v0-7-0">0.7.0: Export, test links and status choices</option><option value="v0-7-1">0.7.1: JSON export for agents</option><option value="v0-7-2">0.7.2: CLI to read, edit and preview the map</option><option value="v0-7-3">0.7.3: Personas</option><option value="v0-7-4">0.7.4: Links to code and stories</option><option value="v0-7-5">0.7.5: Evidence and claims for agents</option><option value="v0-7-6">0.7.6: Triage, readiness and agent access</option><option value="v0-7-7">0.7.7: Delivery plans and test tags</option><option value="v0-7-8">0.7.8: Upgrade review</option><option value="v0-7-9">0.7.9: Rules in CI and claim checks</option><option value="v0-7-10">0.7.10: Agent briefs</option><option value="v0-7-11">0.7.11: Code review and architecture checks</option><option value="v0-8-1" selected="">0.8.1: Dependency planning and graph</option><option value="v0-8-2">0.8.2: Map versions, steps and audit</option><option value="v0-8-3">0.8.3: Delivery visibility</option><option value="v0-8-4">0.8.4: Delivery intelligence</option><option value="v0-9-0">0.9.0: Edit release slices visually</option><option value="v0-9-1">0.9.1: Review proposed maps in the browser</option><option value="icebox">Icebox: Hosted review ideas</option></select></label><div class="esm-change-actions"><button type="button" class="esm-change-copy" data-esm-change-copy="" disabled="" hidden=""><svg class="esm-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h6v2H5zM4 3h-.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H12M5.5 7.5h5M5.5 10h3.5"></path></svg><span>Copy command</span></button></div><p class="esm-change-note">This board does not save. Paste the command into a terminal or an agent&#x27;s chat.</p></form></div></details><details class="esm-menu esm-panel-menu"><summary class="esm-copy-link esm-menu-button"><svg class="esm-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10V2.5M5 5.2 8 2.3l3 2.9M3.5 8.5v4a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-4"></path></svg><span data-esm-copy-label="">Share</span><span class="esm-visually-hidden"> this story</span><svg class="esm-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 5 4 4 4-4"></path></svg></summary><ul class="esm-menu-panel"><li><a class="esm-menu-item" href="?view=internal&amp;story=ESM-195#esm-story-ESM-195" data-esm-copy-link=""><svg class="esm-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a2.8 2.8 0 0 0 4 0l2-2a2.8 2.8 0 0 0-4-4l-.7.7M9.2 6.8a2.8 2.8 0 0 0-4 0l-2 2a2.8 2.8 0 0 0 4 4l.7-.7"></path></svg><span class="esm-menu-item-text"><span>Copy link<span class="esm-visually-hidden"> to this story</span></span></span></a></li><li><button type="button" class="esm-menu-item" data-esm-copy-brief="proposed-story-120-brief" data-esm-copied="Copied brief: ESM-195" hidden=""><svg class="esm-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h6v2H5zM4 3h-.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H12M5.5 7.5h5M5.5 10h3.5"></path></svg><span class="esm-menu-item-text"><span>Copy brief</span><span class="esm-menu-item-hint">A prompt for a coding agent</span></span></button></li></ul></details><button type="button" class="esm-close" aria-label="Close" autofocus="" popoverTarget="proposed-story-120" popoverTargetAction="hide"><svg class="esm-icon" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"></path></svg></button></div></div><span class="esm-status" data-status="planned"><svg class="esm-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke-dasharray="2.4 2.2"></circle></svg>Planned</span><p class="esm-detail-summary"><span class="esm-detail-summary-line">For someone reading a map in `story-map preview`, often the first board a team sees.</span><span class="esm-detail-summary-line">Sources show as plain text there unless it starts with `--source-base-url`, so plans and mockups can&#x27;t be opened.</span><span class="esm-detail-summary-line">Done when each source opens in a new tab, at its heading, with no flag; the flag still overrides.</span><span class="esm-detail-summary-line">Leaves out host boards, which take a base URL already.</span></p><dl class="esm-detail-context"><dt>For</dt><dd class="esm-persona-row"><button type="button" class="esm-persona-chip" aria-haspopup="dialog" popoverTarget="proposed-persona-0"><span class="esm-avatar" data-persona="0" aria-hidden="true">SB</span>Solo Builder</button></dd><dt>Jobs</dt><dd><ul class="esm-story-jobs"><li><span class="esm-job-line"><b>When</b> I have chosen a release slice and am ready to build it with a coding agent,</span><span class="esm-job-line"><b>I want</b> to hand the agent enough customer and delivery context to do the work with minimal prompt repetition,</span><b>so that</b> I can start the agent with a compact slice brief, then review the implementation and its delivery evidence in the repository. <span class="esm-story-job-persona">· Solo Builder</span> <span class="esm-draft" title="Drafted by an agent and not yet confirmed">Draft</span></li></ul></dd><dt>Activity</dt><dd>Explore the board</dd><dt>Release</dt><dd>0.8.1: Dependency planning and graph</dd><dt>Estimate</dt><dd>3 points</dd></dl><section class="esm-detail-section" aria-labelledby="proposed-story-120-engineering"><h4 id="proposed-story-120-engineering">Engineering</h4><a class="esm-overview-link" href="http://127.0.0.1:4173/files/docs/plans/preview-source-links.md#1-link-story-sources-in-the-local-preview" aria-label="Engineering overview for Link story sources in the local preview (opens in a new tab)" target="_blank" rel="noopener noreferrer">Engineering overview<svg class="esm-icon esm-external" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 7 9M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"></path></svg><span class="esm-visually-hidden"> (opens in a new tab)</span></a><p class="esm-notes">Two ways to get a link: the origin remote&#x27;s web URL at the current branch, or the checkout&#x27;s own files served on loopback.
+Serving shows work that is not pushed yet, but adds a route that reads repository files, which changes a security boundary.
+A plan should choose, and a person agrees that decision before the story goes in-progress.</p><ul class="esm-sources" aria-label="Sources"><li><a href="http://127.0.0.1:4173/files/docs/plans/preview-source-links.md#ui-mockup" target="_blank" rel="noopener noreferrer"><code>docs/plans/preview-source-links.md#ui-mockup</code><svg class="esm-icon esm-external" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 7 9M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"></path></svg><span class="esm-visually-hidden"> (opens in a new tab)</span></a></li><li><a href="http://127.0.0.1:4173/files/docs/story-map.md#preview-the-map-locally" target="_blank" rel="noopener noreferrer"><code>docs/story-map.md#preview-the-map-locally</code><svg class="esm-icon esm-external" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 7 9M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"></path></svg><span class="esm-visually-hidden"> (opens in a new tab)</span></a></li><li><a href="http://127.0.0.1:4173/files/docs/ENGINEERING-OVERVIEW.md#engineering-links" target="_blank" rel="noopener noreferrer"><code>docs/ENGINEERING-OVERVIEW.md#engineering-links</code><svg class="esm-icon esm-external" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 7 9M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"></path></svg><span class="esm-visually-hidden"> (opens in a new tab)</span></a></li></ul></section><section class="esm-detail-section esm-brief" aria-labelledby="proposed-story-120-brief-heading"><h4 id="proposed-story-120-brief-heading">Agent brief</h4><p class="esm-brief-intro">A prompt to start a coding agent on this work, with the plan, scope and the repository&#x27;s rules. Copy it from <b>Share</b> at the top of this panel.</p><details class="esm-brief-details"><summary>Show the brief</summary><pre class="esm-brief-text" id="proposed-story-120-brief" tabindex="0">Build story ESM-195 from the Auto Story Map Demo story map in this repository. Read the files linked below before you change anything.
+
+&lt;brief map=&quot;product/story-map.yaml&quot; scope=&quot;story&quot; target=&quot;ESM-195&quot;&gt;
+
+&lt;rules&gt;
+- Follow AGENTS.md. It covers the story map, branch, commit, PR and test-naming rules.
+- Before your first code change, run `npx story-map edit ESM-195 --status in-progress --write` and commit the change with your work.
+- Branch: `feat/esm-195-link-story-sources`. Name ESM-195 in every commit, and start the PR title with &quot;ESM-195: &quot;.
+- Start each new test&#x27;s name with &quot;ESM-195: &quot;.
+- Build only the target story. Stories under &quot;Not yet&quot; are out of scope.
+- Do not set or change an estimate. Ask before you remove `draft` from anything.
+&lt;/rules&gt;
+
+&lt;target&gt;
+ESM-195  Link story sources in the local preview
+  status: planned · release: v0-8-1 (0.8.1: Dependency planning and graph) · activity: explore (Explore the board) · estimate: 3 pts
+  summary: For someone reading a map in `story-map preview`, often the first board a team sees. Sources show as plain text there unless it starts with `--source-base-url`, so plans and mockups can&#x27;t be opened. Done when each source opens in a new tab, at its heading, with no flag; the flag still overrides. Leaves out host boards, which take a base URL already.
+  plan: docs/plans/preview-source-links.md#1-link-story-sources-in-the-local-preview
+  sources: docs/plans/preview-source-links.md#ui-mockup, docs/story-map.md#preview-the-map-locally, docs/ENGINEERING-OVERVIEW.md#engineering-links
+  for: founder (Solo Builder) · jobs: plan-and-build
+  details: npx story-map story ESM-195
+&lt;/target&gt;
+
+&lt;context&gt;
+Already built in this activity. Reuse it, do not rebuild it:
+- ESM-192 (shipped)  Scroll the board with the page, not in a box of its own
+- ESM-175 (shipped)  Keep export file names fast on crafted titles
+- ESM-208 (shipped)  Combine shipped stories into one Released lane
+- ESM-181 (shipped)  Change a story from an Actions menu in its panel
+- ESM-119 (shipped)  Tag a describe block for all its tests
+
+Not yet. Do not build these:
+- ESM-140 (planned, same release)  Explore dependencies as a visual graph
+- ESM-141 (planned, same release)  Focus dependency views on a release or story
+- ESM-108 (planned, release v0-8-2)  Expand activities into steps
+- ESM-113 (planned, release v0-8-2)  Read the map as it was at a version
+- ESM-115 (planned, release v0-8-2)  Switch the board to an earlier version
+&lt;/context&gt;
+
+&lt;open_decisions&gt;
+- Job plan-and-build is draft. Treat it as intent, not agreed scope.
+&lt;/open_decisions&gt;
+
+&lt;done_when&gt;
+- Every point in the linked plan section is met, with tests named &quot;ESM-195: …&quot;.
+- `npx story-map validate product/story-map.yaml` and `npm test` pass.
+- The PR description includes the `npx story-map diff origin/main` summary.
+&lt;/done_when&gt;
+
+&lt;/brief&gt;
+</pre></details></section></div>
+</div>
+</div>
+</section>
+
+<section class="mock-section">
+<p class="mock-label">The source opened in a new tab <span class="mock-callout">3</span></p>
+<p class="mock-note">The first source, <code>docs/plans/preview-source-links.md#ui-mockup</code>, served by the preview from this checkout and scrolled to its heading. Markdown shows as numbered text, as decision B proposes, with an id on each heading and line.</p>
+<div class="mock-tab">
+<div class="mock-address">http://127.0.0.1:4173/files/docs/plans/preview-source-links.md#ui-mockup</div>
+<div class="file-bar"><span><code>docs/plans/preview-source-links.md</code>, served from this checkout, including changes not yet committed.</span><a href="#">Open the board</a></div>
+<div class="file-lines">
+<div class="mock-line"><a class="mock-num" id="L78" href="#L78">78</a><span> </span></div>
+<div class="mock-line"><a class="mock-num" id="L79" href="#L79">79</a><span>Check by hand in Chrome, Firefox and Safari: a plan opens at its heading, a mockup opens styled, and a mockup's script cannot read the preview's token.</span></div>
+<div class="mock-line"><a class="mock-num" id="L80" href="#L80">80</a><span> </span></div>
+<div class="mock-line mock-heading mock-target" id="ui-mockup"><a class="mock-num" id="L81" href="#L81">81</a><span>## UI mockup</span></div>
+<div class="mock-line"><a class="mock-num" id="L82" href="#L82">82</a><span> </span></div>
+<div class="mock-line"><a class="mock-num" id="L83" href="#L83">83</a><span>![Mockup of the ESM-195 story panel in the preview today, with sources as plain text, and as proposed, with each source a link with the new-tab icon, above the plan it opens, shown at its UI mockup heading](preview-source-links-mockup.png)</span></div>
+<div class="mock-line"><a class="mock-num" id="L84" href="#L84">84</a><span> </span></div>
+<div class="mock-line"><a class="mock-num" id="L85" href="#L85">85</a><span>The mockup is [preview-source-links-mockup.html](preview-source-links-mockup.html), built on the real `styles.css` with the ESM-195 panel that `story-map preview` renders for this repository's map. The left panel is the preview today. The right panel is the same map rendered with the proposed base URL, so its links are the board's real markup. The file page below them, and its styles at the top of the file, are proposed. To refresh the image, open it in a browser at 1360 px wide and take a full-page screenshot. ESM-195 links to this section from its `sources`.</span></div>
+<div class="mock-line"><a class="mock-num" id="L86" href="#L86">86</a><span> </span></div>
+<div class="mock-line"><a class="mock-num" id="L87" href="#L87">87</a><span>What it shows:</span></div>
+<div class="mock-line"><a class="mock-num" id="L88" href="#L88">88</a><span> </span></div>
+<div class="mock-line"><a class="mock-num" id="L89" href="#L89">89</a><span>1. **Sources are links.** Each one has the new-tab icon, as other engineering links do since ESM-201.</span></div>
+<div class="mock-line"><a class="mock-num" id="L90" href="#L90">90</a><span>2. **The Engineering overview opens its plan.** The button opens `docs/plans/preview-source-links.md#1-link-story-sources-in-the-local-preview`, served by the preview.</span></div>
+<div class="mock-line"><a class="mock-num" id="L91" href="#L91">91</a><span>3. **The file opens at its heading.** The file page names the file and says it is served from this checkout, with uncommitted changes, so a reader knows it may differ from the remote.</span></div>
+<div class="mock-line"><a class="mock-num" id="L92" href="#L92">92</a><span> </span></div>
+<div class="mock-line mock-heading"><a class="mock-num" id="L93" href="#L93">93</a><span>## Architecture decisions</span></div>
+</div>
+</div>
+</section>
+
+<ul class="mock-legend">
+<li><span class="mock-callout">1</span><span><strong>Sources are links.</strong> Each one has the new-tab icon and screen-reader text, as other engineering links do since ESM-201.</span></li>
+<li><span class="mock-callout">2</span><span><strong>The Engineering overview opens its plan</strong>, at the story's own item.</span></li>
+<li><span class="mock-callout">3</span><span><strong>The file opens at its heading.</strong> The bar says it comes from this checkout, so it may differ from the remote.</span></li>
+</ul>
+
+</body>
+</html>
