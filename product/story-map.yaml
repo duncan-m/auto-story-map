@@ -2658,21 +2658,24 @@ stories:
     title: Link story sources in the local preview
     activity: explore
     release: v0-8-1
-    status: planned
+    status: merged
     estimate: 3
+    tokens: 21698928
+    estimatedCostUsd: 8.42
     jobs:
       - plan-and-build
     personas:
       - founder
     summary: |-
       For someone reading a map in `story-map preview`, often the first board a team sees.
-      Sources show as plain text there unless it starts with `--source-base-url`, so plans and mockups can't be opened.
+      Sources showed as plain text there unless it started with `--source-base-url`, so plans and mockups could not be opened.
       Done when each source opens in a new tab, at its heading, with no flag; the flag still overrides.
-      Leaves out host boards, which take a base URL already.
+      Leaves out host boards, which take a base URL already, and rendering Markdown fully.
     notes: |-
-      Two ways to get a link: the origin remote's web URL at the current branch, or the checkout's own files served on loopback.
-      Serving shows work that is not pushed yet, but adds a route that reads repository files, which changes a security boundary.
-      A plan should choose, and a person agrees that decision before the story goes in-progress.
+      The preview serves the checkout's own files under `/files/` on loopback, so work not yet pushed or committed opens too.
+      The owner agreed this approach, its limits and decisions A to E on 30 November 2026: only files Git lists and does not ignore,
+      no dot folders or files, a list of types, at most 2 MB, and sandboxed HTML and SVG.
+      Markdown shows as escaped, numbered text with heading anchors. Without Git, sources stay plain text.
     sources:
       - docs/plans/preview-source-links.md#1-link-story-sources-in-the-local-preview
       - docs/plans/preview-source-links.md#ui-mockup
