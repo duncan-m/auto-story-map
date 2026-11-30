@@ -633,7 +633,9 @@ releases:
     summary: Lead time, release baselines and cumulative flow to find bottlenecks.
     notes: |
       Builds on 0.8.3's history events and daily series. No mandatory estimates or new database.
+      A person sets a release's baseline date in a pull request, and the scope at that date is rebuilt from the history, so Git stays the record.
       Plan: docs/plans/delivery-metrics.md
+      Mockup: docs/plans/delivery-metrics.md#delivery-intelligence-mockup-084
     impact:
       - metric: Effort to assess release predictability and bottlenecks
         expected: Review lead time, scope change since baseline and observed flow in one place
@@ -2347,9 +2349,14 @@ stories:
     jobs:
       - get-oriented
       - agree-first-release-plan
-    summary: Show observed lead time from entering the map to merged or shipped, and merged-to-shipped delay, distinguishing unknown dates from zero durations.
+    summary: |-
+      Internal viewers see how long stories take from entering the map to merged, and from merged to shipped, in the Analytics tab's Lead time view.
+      Without it, nobody can tell whether work waits to start, to be built or to be released.
+      Done when: the view shows the median, 85th percentile, a distribution and each story, and a story with no observable wait shows as not measured, not zero.
+      Not included: cycle time, since the map rarely sees work start, or forecasts.
     sources:
       - docs/plans/delivery-metrics.md#6-measure-lead-time
+      - docs/plans/delivery-metrics.md#delivery-intelligence-mockup-084
   - id: ESM-136
     title: Baseline releases and expose scope changes
     activity: track
@@ -2363,9 +2370,36 @@ stories:
     jobs:
       - triage-backlog
       - agree-first-release-plan
-    summary: Add an optional approved release baseline date and display additions, cuts, moves and estimate changes since baseline.
+    summary: |-
+      A person sets the day a release's scope was agreed, in a pull request, and internal viewers then see every change to that scope since.
+      Each change is a story added, moved in or out, cut or re-estimated, with its points, so a release that grew is not mistaken for one running late.
+      Done when: the release panel, the Analytics Scope view and the CLI show the same baseline and changes, and only a person ever sets one.
+      Not included: forecasts, several baselines per release, or customer views.
+    notes: |-
+      Plan: docs/plans/delivery-metrics.md#7-baseline-releases-and-expose-scope-changes
+      Mockup: docs/plans/delivery-metrics.md#delivery-intelligence-mockup-084
+
+      The baseline. The map stores only a baselineDate on the release. A person sets it in a reviewed pull request, by hand or with the proposed story-map release-baseline command.
+      The baseline scope is rebuilt from the history file as it stood at the end of that UTC day, so Git stays the record and no copy of the scope can drift.
+      Moving the baseline replaces the date, and earlier dates stay in the Git log.
+
+      Counting. Each change after the baseline day is one event, with the commit and pull request behind it.
+      A story that moves in and later out again shows both moves and nets to zero. A move shows on both releases.
+      A cut story leaves the scope, and reinstating it adds it back. A re-estimate counts the difference in points at the time.
+      A first estimate on a story already in scope counts as Estimated later, totalled apart from growth.
+      A story added already merged counts as Added, with its estimate if it has one, and has no lead time to measure.
+      The baseline plus every change equals today's scope, in stories and in points.
+
+      Missing history. With no history file, a baseline day before the history starts, or a shallow clone that misses that day, the baseline scope shows as unknown, with no counts.
+      A baseline after today has nothing to compare yet. A story with no estimate counts in stories, never as zero points.
+
+      Open decisions, all proposals for a person to agree: a date in the map rather than a Git tag or a saved list of stories; a UTC day rather than a commit;
+      Estimated later points shown apart from growth; a baseline dated today taking changes until midnight UTC, with a warning from the command;
+      no prompt to set a baseline; view tabs in Analytics; and whether the agreed 5 points still holds for this scope.
+      The change to the map format needs a person's agreement before the story goes in-progress.
     sources:
       - docs/plans/delivery-metrics.md#7-baseline-releases-and-expose-scope-changes
+      - docs/plans/delivery-metrics.md#delivery-intelligence-mockup-084
   - id: ESM-138
     title: Display cumulative flow and bottlenecks
     activity: track
@@ -2379,9 +2413,14 @@ stories:
     jobs:
       - get-oriented
       - agree-first-release-plan
-    summary: Show cumulative status inventory, WIP and blocked ageing to identify delivery bottlenecks.
+    summary: |-
+      Internal viewers see how many stories sit in each status day by day, and which have waited longest as blocked, in progress or merged but not shipped.
+      Piles of merged work waiting for a release, and blocked stories, go unnoticed until someone asks.
+      Done when: the Flow view's bands add up to the stories in the map each day, unknown history is labelled, and each waiting story links to its panel.
+      Not included: ranking people or agents by output.
     sources:
       - docs/plans/delivery-metrics.md#8-display-cumulative-flow-and-bottlenecks
+      - docs/plans/delivery-metrics.md#delivery-intelligence-mockup-084
 
   # Proposed visual dependency map (planning only)
   - id: ESM-139
