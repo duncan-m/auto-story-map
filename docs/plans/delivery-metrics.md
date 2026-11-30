@@ -185,6 +185,13 @@ What it shows:
 11. **The history command's summary.** ESM-130 adds a line to what `story-map history` prints: how many estimate, release and cut changes it found, and the earliest version it could read.
 12. **The heading under the filters.** The shipped tab puts **Delivered** and its window beside the filters, as the Story map toolbar does. Here the filters lead the toolbar, and the heading sits just above the history note and totals it describes. This changes ESM-174's layout, so ESM-133 carries it for the **Delivered** view, and ESM-132 builds **Release progress** the same way. The heading keeps the shipped `esm-toolbar-label` element and style, and the filter form keeps its **Analytics options** label, so screen reader users still know which view the filters belong to before they reach the heading.
 
+To keep each view readable, the same way as the 0.8.4 mockup that PR 221 adds:
+
+- **Each view opens with a description and a finding.** The description says, for someone new to the tab, what the view shows and how to read its chart. The finding gives what this release's numbers say in one line, such as “In 0.7.6: the release grew from 3 stories to 16 while its work was done”.
+- **At most four tiles.** Release progress shows Scope, Completed and Remaining, and the burn-down shows only Remaining and Completed. Points go on one muted line under the tiles, because they matter less on a first read than which stories arrived and were done. The release with no history needs no tiles: its message says what it has.
+- **Long lists show 8 rows** and a **Show N more** control, the `<details>` element with the board's `esm-brief-details` style, which opens in place without JavaScript. The rows after the first 8 are a second table with the same column widths, which repeats the column headers for screen readers only. So the burn-up's 9 days show 8 and one more.
+- **The history and coverage note sits at the foot of each view,** under its table, and views and frames have more space between them.
+
 ## Implementation guidance
 
 1. Extend existing history parsing, not a second Git reader. Keep history logic separate from rendering.
