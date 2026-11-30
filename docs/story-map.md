@@ -560,6 +560,49 @@ When price catalogue lookup is agreed for the builder workflow, put the story un
 
 If the agreed release changes, edit `release` on this story. If implementation starts, set its status to `in-progress`. When the work is merged but not yet deployed, set it to `merged`. Once deployed and available to builders, set it to `shipped`.
 
+## Split an activity into steps
+
+A busy activity can hold a long, unordered pile of stories. Give it `steps`, in journey order, and give each story the `step` it belongs to:
+
+```yaml
+activities:
+  - id: prepare
+    title: Prepare estimate
+    steps:
+      - { id: choose-project, title: Choose project }
+      - { id: add-materials, title: Add materials }
+      - { id: review-total, title: Review total }
+
+stories:
+  - id: BUILDER-102
+    title: Look up prices in the material catalogue
+    activity: prepare
+    step: add-materials
+    release: builder-mvp
+```
+
+Both are optional, and a map without steps looks and validates as before.
+A step has an `id`, unique within its activity, a `title` of up to 60 characters and an optional `summary`, and an activity has up to 12 steps.
+`validate` reports a story whose step its activity does not have, naming the activity the step belongs to, and two steps with the same ID in one activity.
+Set a story's step with `story-map edit <ID> --step <step ID>`, remove it with `--step none`, or give it to a new story with `story-map add --step`.
+Moving a story to another activity with `--activity` drops its step, unless that activity has a step with the same ID or `--step` sets a new one.
+
+Steps are internal only: customers never see them, and the customer view keeps one column per activity.
+Steps for customers would need their own approved titles, and are not built yet.
+
+On an internal board with [search and filters](#integrate-with-a-product), activities are collapsed by default, one column each.
+A tile with steps says how many it has and has an **Expand** link.
+Expanded, the tile spans a row of step headings, one column per step, and each release lane places its cards under their step.
+A **No step** column keeps the stories without a step in view.
+**Collapse** on the tile removes only that activity, and **Expand all** and **Collapse all** in the toolbar appear when any activity has steps.
+Every control is a link that sets `?expand=`, with one activity ID, several separated by commas, or `all`.
+The host reads it with the other filters, so it works without JavaScript, survives filtering and can be shared, and **Clear filters** collapses the board again.
+On phones, the steps are sub-headings inside each activity instead, so there is nothing to expand.
+A story's panel names its step under Activity, linked to the board with that activity expanded, or says **No step**.
+
+A change of step is a move: `story-map diff` lists it under **Stories** as `Step: Add materials → Review total`, and lists steps added to, changed on or removed from an activity under **Activities and releases**.
+Like a move to another activity, it is not a status change, so it does not appear in the status history or the board's **Changed in** filter.
+
 ## Merged and shipped
 
 Two statuses separate finishing the work from releasing it:
@@ -1128,8 +1171,8 @@ Every problem names the rule it breaks, so an agent or script can match it witho
 | `unknown-field` | error | A field the map format does not have. | [Check the map as you edit](#check-the-map-as-you-edit) |
 | `missing-field` | error | A required field is left out. | [Check the map as you edit](#check-the-map-as-you-edit) |
 | `invalid-value` | error | A value of the wrong type, length or format, or not one of the allowed values. | [Check the map as you edit](#check-the-map-as-you-edit) |
-| `duplicate-id` | error | Two personas, jobs, activities, releases or stories share an ID. | [Validate a change](#validate-a-change) |
-| `unknown-reference` | error | A reference to an activity, release, persona, job or story that is not in the map. | [Validate a change](#validate-a-change) |
+| `duplicate-id` | error | Two personas, jobs, activities, releases or stories share an ID, or two steps in one activity do. | [Validate a change](#validate-a-change) |
+| `unknown-reference` | error | A reference to an activity, release, persona, job or story that is not in the map, or to a step its activity does not have. | [Validate a change](#validate-a-change) |
 | `duplicate-reference` | error | The same job, persona or dependency is listed twice on a story. | [Validate a change](#validate-a-change) |
 | `dependency-cycle` | error | A story depends on itself, directly or through other stories. | [Record dependencies](#record-dependencies) |
 | `empty-persona-context` | error | A persona's context has none of its fields. | [Describe a persona's context](#describe-a-personas-context) |

@@ -144,6 +144,7 @@ Once a person agrees a consequential decision in a plan or a PR, as [Record arch
 - IDs match `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`. Story IDs such as `BUILDER-102` are stable: renaming or moving a story keeps its ID, and history, diffs and delivery plans all key on it.
 - A story's `status` defaults to `planned`. `statusReason` (up to 500 characters) records why a story is blocked or cut.
 - A release can have `notes` (plain text, up to 800 characters, blank lines between paragraphs) and up to 10 `impact` items, each with a required `metric` and `expected`, and optional `solves`, `actual` and `draft`. Activities do not take these fields. Impact items have no ID, so the diff matches them by `metric`.
+- An activity can have up to 12 `steps` (`activityStepsMaxItems`), each with an `id`, a `title` of up to 60 characters and an optional `summary`, in journey order. A story's optional `step` names one of its activity's steps. Both are internal only (ESM-108).
 - Optional `settings` hold map-wide options. The only one is `stalledAfterWeeks` (whole weeks, 0 to 104, default 4 from `defaultStalledAfterWeeks`, 0 turns the flag off).
 - `sources` is a list of up to 20 strings. A string is either a URL, a repository-relative path (optionally with a `#heading`), or free text such as “Agreed in planning”.
 - Every object is `.strict()`, so an unknown field is an error rather than being silently dropped. This catches typos such as `staus`. Past versions of the map are the exception: see [Reading past versions](#reading-past-versions).
@@ -153,6 +154,7 @@ Cross-reference rules, checked in `crossReferenceIssues`:
 
 - IDs are unique within each list.
 - Each story's `activity` and `release` exist.
+- Step IDs are unique within their activity, and a story's `step` is one of its activity's steps. The message for a step of another activity names that activity.
 - An `all-users` map needs map-level `customer` copy.
 - A story with `customer` copy needs customer copy on its activity and its release, so a customer never sees an internal label.
 
@@ -213,7 +215,7 @@ The customer view is built from scratch, not by deleting fields from the interna
 - Only stories with `customer` copy and an active status are included, using the customer title and summary. Blocked and cut stories are dropped before activities and releases are chosen, so a release that only contains them disappears too.
 - Only activities and releases that contain a published story and have customer copy are included.
 - Real IDs are replaced with sequential ones (`story-1`, `activity-1`, `release-1`), so internal IDs and the number of hidden stories do not leak.
-- Notes, sources, `statusReason`, `updatedBy`, `estimate`, history, and release notes, impact, story counts and estimate totals are never copied.
+- Notes, sources, `statusReason`, `updatedBy`, `estimate`, activity steps and a story's `step`, history, and release notes, impact, story counts and estimate totals are never copied.
 - The status goes through `customerStatus`, which shows `merged` as `in-progress` because customers cannot use the work yet. Other active statuses are shown as they are, so reviewers must still check that a customer-facing story's status is right for customers.
 
 Both views have the same `StoryMapView` shape apart from `audience`, so the board and JSON endpoint treat them alike.
@@ -244,6 +246,8 @@ Always filter after projecting. The search runs over the projected view, so a cu
 
 `stalled` adds stories with `stalled: true` to the other choices. On views without `stalledAfterWeeks` (customer views, no history, or the flag turned off) it is dropped, and if nothing else was chosen the default applies, so the URL never empties the board.
 
+`expand` is not a filter but a layout: activity IDs to split into their steps, separated by commas or repeated, or `all`. `filterStoryMapView` keeps only internal activities that have steps, in map order, as `filter.expand`, and never changes which stories are kept. Every board link built from the filters carries it, and the filter form has it as a hidden input.
+
 The “changed in” filter only applies to internal views that have history. It keeps stories whose `lastChangedAt` falls in the window, measured from `now`. Moving a story between activities or releases is not a change for this purpose; only additions and status changes are.
 
 ## The React board
@@ -253,6 +257,7 @@ The “changed in” filter only applies to internal views that have history. It
 ### Layout
 
 - The grid is a set of `div`s with ARIA `table`, `row`, `columnheader`, `rowheader` and `cell` roles. `--esm-columns` on the grid sets the number of activity columns for CSS grid.
+- With `filter.expand`, an expanded activity's tile spans one column per step plus **No step** (`aria-colspan` and `grid-column: span`), a `.esm-activity-steps` row of step headings follows the activity row, and each lane's cells for it hold the stories of one step. `--esm-columns` counts those columns. The step row is not sticky. A collapsed activity with steps orders its cards by step, under `.esm-cell-step` headings that only phones show, and the tile's **Expand** link, `.esm-activity-expand`, is plain text when the view has no `filter`.
 - Stories are grouped by `release:activity` key. Stories whose activity or release is missing from the view are skipped (`placed`), which also guards against a host passing a hand-built view.
 - While filtering, releases with no matching stories are hidden. Without filters, every release shows, even when empty, so engineers can see the full plan. The default Active status filter does not count as filtering for this, and neither does choosing every status.
 - Release lanes cycle through three colour schemes using `data-lane` (index modulo 3).
