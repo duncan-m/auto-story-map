@@ -393,13 +393,3 @@ export async function listStoryMapVersions(options: ListStoryMapVersionsOptions 
   }
   return { versions, complete: !shallow, more };
 }
-
-/** Throws `StoryMapVersionError` when `ref` is not a version that can be compared. Used by `diff` for its second ref. */
-export async function readStoryMapAtOrFail(ref: string, map: string, options: Pick<StoryMapVersionOptions, "cwd"> = {}): Promise<HistoricalStoryMap> {
-  const loaded = await readStoryMapAt(ref, map, options).catch(error => {
-    if (error instanceof StoryMapHistoryError) throw error;
-    throw new StoryMapVersionError(`The map at ${ref} is not valid, so it cannot be compared:\n${error instanceof Error ? error.message : String(error)}`);
-  });
-  if (!loaded) throw new StoryMapVersionError(`The map did not exist at ${ref}, so there is nothing to compare it with.`);
-  return loaded;
-}

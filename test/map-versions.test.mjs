@@ -287,3 +287,17 @@ test("ESM-114: listStoryMapVersions and summarizeStoryMapDiff count what changed
   assert.equal(summarizeStoryMapDiff(diffStoryMaps(before, after)), "1 story removed, 1 cut, release Second release added");
   assert.equal(summarizeStoryMapDiff(diffStoryMaps(before, before)), "other changes");
 });
+
+test("ESM-114: versions reads the map at --map and credits whoever merged a bot's work", async t => {
+  const { root, run } = await versionsRepo(t);
+  await writeFile(join(root, "product/story-map.yaml"), mapText({ demo1: "merged", demo2: "r2", secondRelease: true }));
+  const commit = spawnSync("git", ["commit", "-q", "-am", "DEMO-1: Merge back"], {
+    cwd: root,
+    env: { ...process.env, GIT_AUTHOR_NAME: "story-agent", GIT_AUTHOR_EMAIL: "b@example.test", GIT_COMMITTER_NAME: "Duncan Malcolm", GIT_COMMITTER_EMAIL: "a@example.test", GIT_AUTHOR_DATE: "2026-11-02T10:00:00Z", GIT_COMMITTER_DATE: "2026-11-02T10:00:00Z" },
+  });
+  assert.equal(commit.status, 0, commit.stderr);
+  const latest = (...args) => JSON.parse(run("versions", "--format", "json", "--limit", "1", "--map=product/story-map.yaml", ...args).stdout).versions[0];
+  assert.equal(latest().by, "story-agent");
+  assert.equal(latest("--bot-names", "story-agent").by, "Duncan Malcolm");
+  assert.equal(latest().summary, "1 merged");
+});
