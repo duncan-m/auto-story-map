@@ -145,7 +145,7 @@ A move is shown on both releases, as moved out of one and moved into the other, 
 **Where people see it.**
 
 - **Release panel.** One line under the progress: the baseline date, the scope then, and the net change since, such as “Baseline 2 Dec 2026: 3 stories, 18 points. Since: 1 added, 1 cut, +3 points re-estimated.” It links to the release in Analytics. With no baseline, the panel says how to set one.
-- **Analytics.** When a release is chosen, the ESM-132 burn-up marks the baseline date and the baseline scope, so growth after it is visible against the line. A **Scope since baseline** table lists each change with its kind, story, points and pull request, newest first, and its totals by kind.
+- **Analytics.** A **Scope** view, one of the Analytics tab's views. When a release is chosen, the ESM-132 burn-up marks the baseline date and the baseline scope, so growth after it is visible against the line. A **Scope since baseline** table lists each change with its kind, story, points and pull request, newest first, and its totals by kind.
 - **CLI and JSON.** `story-map releases <release ID> --history <file>` adds the baseline and the changes to its text and `--format json` output, from the same calculation the board uses. There is no separate report command.
 
 **Who sees it.** Internal viewers only, like the rest of Analytics. The customer projection drops `baselineDate`, and customers never receive the baseline, the changes or their points. Changes link to commits and pull requests, not to people, and the counts are never shown per person.
@@ -187,19 +187,20 @@ What it shows:
 
 ### Delivery intelligence mockup (0.8.4)
 
-![Mockup of the Analytics tab for release 0.7.6 with its scope since a baseline on 23 November and its lead time, the tab for all releases with cumulative flow and stories waiting now, and the 0.7.6 release panel with its baseline line](delivery-intelligence-mockup.png)
+![Mockup of the Analytics tab's view tabs, with the Scope view for release 0.7.6 since a baseline on 23 November, the Lead time view for the same release, the Flow view for all releases with cumulative flow and stories waiting now, and the 0.7.6 release panel with its baseline line](delivery-intelligence-mockup.png)
 
-The mockup is [delivery-intelligence-mockup.html](delivery-intelligence-mockup.html), for ESM-135, ESM-136 and ESM-138. It is built on the real `styles.css` and the shipped Analytics tab, tab row, toolbar and release panel markup. The numbers are this repository's map and its `story-map history` file on 30 November 2026, with the release moves and estimate changes read from each revision of the map, as ESM-130 will record them. The map has no baselines yet, so 0.7.6 has one of 23 November 2026 for the mockup. The release selector, the new sections and the release panel's baseline line are proposed, and the burn-up is a simplified stand-in for ESM-132's. To refresh the image, take a full-page screenshot at 1360 px wide.
+The mockup is [delivery-intelligence-mockup.html](delivery-intelligence-mockup.html), for ESM-135, ESM-136 and ESM-138. It is built on the real `styles.css` and the shipped Analytics tab, tab row, toolbar and release panel markup. The numbers are this repository's map and its `story-map history` file on 30 November 2026, with the release moves and estimate changes read from each revision of the map, as ESM-130 will record them. The map has no baselines yet, so 0.7.6 has one of 23 November 2026 for the mockup. The view tabs, the release selector, the new views and the release panel's baseline line are proposed, and the burn-up is a simplified stand-in for ESM-132's. To refresh the image, take a full-page screenshot at 1360 px wide.
 
 What it shows:
 
-1. **Scope since baseline (ESM-136).** The baseline's stories and points, each kind of change since it and today's scope. 0.7.6 grew from 5 stories and 21 points to 16 stories and 58 points, all of it from stories added, moved in or estimated after the baseline, and none of it from slow delivery.
-2. **The baseline on the burn-up.** A marker on the baseline date and a line at the baseline scope, with the growth after it shaded.
-3. **Each change, with its pull request.** A move names the release it came from, and links go to pull requests, never to people.
-4. **Lead time (ESM-135).** The median and 85th percentile from entering the map to merged, merged to shipped as its own value, a distribution and each story. Stories added to the map already merged are listed as not measured, not as zero.
-5. **Cumulative flow (ESM-138).** Every story in the map by status at the end of each day, for all releases, with the table as the accessible data. Here the merged band shows work waiting to ship until 28 November.
-6. **Waiting now (ESM-138).** Blocked, in-progress and merged-but-not-shipped stories, with how long each has waited, linking to their panels.
-7. **The release panel (ESM-136).** One line with the baseline and the net change since, linking to Analytics.
+1. **A tab for each Analytics view.** **Delivered** (ESM-174) and **Release progress** (ESM-132) from 0.8.3, then **Scope**, **Lead time** and **Flow** from 0.8.4. Each tab is a link with its query parameter, such as `?view=analytics&show=scope`, so it works without JavaScript, and the release and milestone choices carry over. 0.8.3's mockup switches between its two views with a **Show** select, so the two plans need to settle on one.
+2. **Scope since baseline (ESM-136).** The baseline's stories and points, each kind of change since it and today's scope. 0.7.6 grew from 5 stories and 21 points to 16 stories and 58 points, all of it from stories added, moved in or estimated after the baseline, and none of it from slow delivery.
+3. **The baseline on the burn-up.** A marker on the baseline date and a line at the baseline scope, with the growth after it shaded.
+4. **Each change, with its pull request.** A move names the release it came from, and links go to pull requests, never to people.
+5. **Lead time (ESM-135).** Its own view, with the median and 85th percentile from entering the map to merged, merged to shipped as its own value, a distribution and each story. Stories added to the map already merged are listed as not measured, not as zero.
+6. **Cumulative flow (ESM-138).** In the Flow view. Every story in the map by status at the end of each day, for all releases, with the table as the accessible data. Here the merged band shows work waiting to ship until 28 November.
+7. **Waiting now (ESM-138).** Blocked, in-progress and merged-but-not-shipped stories, with how long each has waited, linking to their panels.
+8. **The release panel (ESM-136).** One line with the baseline and the net change since, linking to the Scope view.
 
 ## Implementation guidance
 
@@ -234,6 +235,7 @@ Consequential decision, a **proposal** for a person to agree before ESM-130 and 
 - Whether a baseline is a day or a commit (ESM-136). Proposed: a UTC day, counting changes up to the end of it. A commit SHA would be exact, but squashing and rebasing a branch replace it.
 - How a first estimate after the baseline counts (ESM-136). Proposed: as **Estimated later**, shown apart from growth, because the work was already in scope; the baseline's points say how many stories had no estimate then.
 - What a baseline dated today means (ESM-136). It is the scope at the end of that UTC day, so changes later the same day still join it. Proposed: keep the end-of-day rule, and have `release-baseline` say so when the date is today, suggesting `--date` with yesterday when the scope was agreed earlier.
+- How the Analytics tab switches between its views (ESM-135, ESM-136, ESM-138). Proposed: a row of view tabs (Delivered, Release progress, Scope, Lead time, Flow), each a link with a `show` query parameter, in place of 0.8.3's **Show** select, which gets hard to scan at five views.
 - Whether the board or `story-map actions` should prompt for a baseline once a release has a story in progress (ESM-136). Proposed: no. The field is optional, and a prompt would nag every host that does not use baselines.
 - Whether the ESM-136 estimate still holds (ESM-136). The spec now names a release panel line, an Analytics table and a CLI command as well as the field. The team agreed 5 points before the spec was written, so it should confirm or re-agree the estimate before the story starts; the map keeps 5 until it does.
 
