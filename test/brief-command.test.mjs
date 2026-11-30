@@ -192,3 +192,21 @@ test("ESM-126: the MCP server's get_brief tool returns what story-map brief --fo
   assert.equal(none.isError, true);
   assert.match(none.body.error, /exactly one of ids, release or activity/);
 });
+
+test("ESM-143: story-map brief exits 4 with one line when there is nothing to build", async t => {
+  const root = await mkdtemp(join(tmpdir(), "story-map-brief-empty-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, "product"));
+  await writeFile(join(root, "product/story-map.yaml"), map.replace(/status: (planned|in-progress)/g, "status: shipped"));
+
+  const text = run(root, "brief", "--no-evidence", "--release", "now");
+  assert.equal(text.status, 4, text.stderr);
+  assert.equal(text.stdout, "Release now (1.0: Now) has no planned or in-progress stories, so there is nothing to build. Run `npx story-map stories --release now --status all` to see its stories.\n");
+
+  const json = run(root, "brief", "--no-evidence", "--format", "json", "--activity", "build");
+  assert.equal(json.status, 4, json.stderr);
+  const body = JSON.parse(json.stdout);
+  assert.equal(body.branch, null);
+  assert.deepEqual(body.targets, []);
+  assert.deepEqual(body.sections.rules, []);
+});

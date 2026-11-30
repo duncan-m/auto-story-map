@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { activeStoryStatuses, customerStoryStatuses, isActiveStatus, isDeliveredStatus, storyStatusLabels, storyStatuses, type StoryStatus, type StoryStatusFilter } from "./status.js";
 import { releaseEstimatesText } from "./export.js";
 import { jobStepGaps, withoutFinalPunctuation } from "./personas.js";
+import { deliveryOrderCaveat, deliveryOutsideText, deliveryRiskText, deliveryStepLabel } from "./delivery-order.js";
 import { storyReadinessLabels, storyReadinessText } from "./readiness.js";
 import { storyMapAnchorId, storyMapPermalink } from "./permalink.js";
 import { filterStoryMapActions, countStoryMapActions, storyMapActionItemTypes, type StoryMapAction, type StoryMapActionFilter, type StoryMapActionGroup } from "./actions.js";
@@ -587,6 +588,68 @@ function DependenciesSection({ story, panelId, storyPanelIds, releaseTitles }: {
       )}
       {!!story.dependsOn?.length && list(story.dependsOn, "on", "Depends on")}
       {!!story.dependents?.length && list(story.dependents, "waiting", "Waiting for this story")}
+    </section>
+  );
+}
+
+/**
+ * The release's suggested delivery order and its dependency risks, from ESM-142. Each story on the board
+ * opens its panel, and one a filter hides is listed as text. Prerequisites from other releases name their release.
+ */
+function DeliveryOrderSection({ release, panelId, storyPanelIds, releaseTitles }: {
+  release: InternalReleaseLabel;
+  panelId: string;
+  storyPanelIds: ReadonlyMap<string, string>;
+  releaseTitles: ReadonlyMap<string, string>;
+}) {
+  const order = release.deliveryOrder;
+  // A release whose stories record no dependencies has no order to show, as a story with none shows no readiness.
+  if (!order || order.noLinks) return null;
+  const headingId = `${panelId}-order`;
+  const releaseName = (id: string) => releaseTitles.get(id) ?? id;
+  const outside = deliveryOutsideText(order, releaseShortName(release.title));
+  return (
+    <section className="esm-detail-section" aria-labelledby={headingId}>
+      <h4 id={headingId}>Suggested order</h4>
+      {(
+          <ol className="esm-delivery-steps">
+            {order.steps.map((step, index) => (
+              <li key={index}>
+                <span className="esm-delivery-step-n" aria-hidden="true">{index + 1}</span>
+                <div>
+                  <p className="esm-delivery-step-label">{`Step ${index + 1}: ${deliveryStepLabel(index, step.stories.length)}`}</p>
+                  <ul className="esm-release-stories">
+                    {step.stories.map(story => {
+                      const target = storyPanelIds.get(story.id);
+                      const name = <><span className="esm-card-id">{story.id}</span><span>{story.title}</span></>;
+                      return (
+                        <li key={story.id}>
+                          {target
+                            ? <button type="button" className="esm-release-story" aria-haspopup="dialog" {...popoverTarget(target)}>{name}</button>
+                            : <span className="esm-release-story esm-release-story-text">{name}</span>}
+                          <span className="esm-delivery-meta">
+                            <Status status={story.status} />
+                            <span className="esm-dependency-release">{story.inRelease ? "This release" : releaseName(story.release)}</span>
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+      <h5 className="esm-dependencies-heading esm-delivery-risks-heading">Release risks</h5>
+      {order.risks.length || outside
+        ? (
+          <ul className="esm-delivery-risks">
+            {order.risks.map(risk => <li key={`${risk.id}-${risk.prerequisite}`} data-risk={risk.risk}>{deliveryRiskText(risk, releaseName)}</li>)}
+            {outside && <li data-risk="outside">{outside}</li>}
+          </ul>
+        )
+        : <p className="esm-delivery-ok">No prerequisites are cut, blocked or in a later release.</p>}
+      <p className="esm-delivery-note">{deliveryOrderCaveat}</p>
     </section>
   );
 }
@@ -1400,8 +1463,11 @@ function paragraphs(text: string) {
   return text.split(/\n[ \t]*\n/).map(paragraph => paragraph.trim()).filter(Boolean);
 }
 
-function ReleaseDetail({ release, panelId, permalink, stories, storyPanelIds, filtered, webAgents, repository, actions }: {
+function ReleaseDetail({ release, panelId, permalink, stories, storyPanelIds, storyPanelIdsById, releaseTitles, filtered, webAgents, repository, actions }: {
   release: InternalReleaseLabel;
+  /** Each story's panel ID, by story ID, for the suggested order. */
+  storyPanelIdsById: ReadonlyMap<string, string>;
+  releaseTitles: ReadonlyMap<string, string>;
   actions?: PanelActionsInfo;
   webAgents?: readonly StoryMapWebAgent[];
   repository?: string;
@@ -1487,6 +1553,7 @@ function ReleaseDetail({ release, panelId, permalink, stories, storyPanelIds, fi
         ))}
         {filtered && hidden > 0 && <p className="esm-release-hidden">{`${hidden} more hidden by the current filters.`}</p>}
       </section>
+      <DeliveryOrderSection release={release} panelId={panelId} storyPanelIds={storyPanelIdsById} releaseTitles={releaseTitles} />
       {release.brief && (
         <AgentBrief brief={release.brief} panelId={panelId} />
       )}
@@ -3348,6 +3415,8 @@ export function StoryMapBoard({
           permalink={permalink({ release: release.id })}
           stories={placed.filter(story => story.release === release.id)}
           storyPanelIds={panelIds}
+          storyPanelIdsById={panelIdsByStory}
+          releaseTitles={releaseTitles}
           filtered={!!map.filter}
           webAgents={webAgents}
           repository={repository}
