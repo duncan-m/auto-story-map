@@ -1704,7 +1704,7 @@ The tab counts every story, whatever the search and other filters say, and keeps
 
 ### Measure lead time
 
-The tab's views are links in a row above its menus: **Delivered**, the totals above, and **Lead time**, `show=lead`. Each keeps the other's choices, so switching views and back changes nothing. **Lead time** shows how long stories took from entering the map to the chosen milestone, and, for shipped stories, how long they waited from merged to shipped. It has two menus:
+The tab's views are links at the start of its toolbar, on the same row as its menus, which wraps on narrow screens: **Delivered**, the totals above, and **Lead time**, `show=lead`. Each keeps the other's choices, so switching views and back changes nothing. **Lead time** shows how long stories took from entering the map to the chosen milestone, and, for shipped stories, how long they waited from merged to shipped. It has two menus:
 
 - **Release**, `release=<ID>`: only the stories in that release today, or every release.
 - **Completed when**, `completed=merged` or `shipped`, as on **Delivered**.
