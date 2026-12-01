@@ -1141,9 +1141,11 @@ stories:
     title: Switch the board to an earlier version
     activity: explore
     release: v0-8-2
-    status: planned
+    status: merged
     estimate: 8
     priority: could
+    tokens: 35210815
+    estimatedCostUsd: 12.78
     dependsOn:
       - ESM-113
       - ESM-114
@@ -2342,9 +2344,11 @@ stories:
     title: Calculate historical scope and completion
     activity: track
     release: v0-8-3
-    status: planned
+    status: merged
     estimate: 8
     priority: should
+    tokens: 6013957
+    estimatedCostUsd: 3.36
     dependsOn:
       - ESM-130
     jobs:
@@ -2545,9 +2549,11 @@ stories:
     title: Explore dependencies as a visual graph
     activity: explore
     release: v0-8-1
-    status: planned
+    status: merged
     estimate: 8
     priority: could
+    tokens: 14834889
+    estimatedCostUsd: 5.95
     dependsOn:
       - ESM-142
     jobs:
@@ -2720,8 +2726,10 @@ stories:
     title: Stop repeating the test suite in one CI cell
     activity: review
     release: v0-8-1
-    status: planned
+    status: merged
     estimate: 1
+    tokens: 3299001
+    estimatedCostUsd: 1.4
     jobs:
       - plan-and-build
     summary: |-
@@ -2736,8 +2744,10 @@ stories:
     title: Fail a pull request only for the vulnerable dependencies it adds
     activity: review
     release: v0-8-1
-    status: planned
+    status: merged
     estimate: 2
+    tokens: 3299001
+    estimatedCostUsd: 1.4
     jobs:
       - plan-and-build
     summary: |-

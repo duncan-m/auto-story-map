@@ -1,8 +1,12 @@
 import { isStoryMapActionItemType, isStoryMapActionKind, type StoryMapActionFilter } from "./actions.js";
 import { activeStoryStatuses, customerStoryStatuses, isActiveStatus, storyStatuses, type StoryStatusFilter } from "./status.js";
 import { jobStatement } from "./personas.js";
+import { dependencyGraphDepths, dependencyGraphShows, type DependencyGraphDepth, type DependencyGraphShow } from "./dependency-graph.js";
 import { analyticsMeasures, analyticsMilestones, analyticsPeriods, analyticsViews, type AnalyticsMeasure, type AnalyticsMilestone, type AnalyticsPeriod, type AnalyticsView } from "./analytics.js";
 import type { InternalActivityLabel, InternalStoryCard, StoryMapLabel, StoryMapView } from "./view.js";
+
+/** The values `show` can take: each page's own views. */
+export type StoryMapShow = DependencyGraphShow | AnalyticsView;
 
 /** Windows offered by the board’s “Changed in” filter, in days. */
 export const changedWithinOptions = [1, 7, 14, 30] as const;
@@ -31,14 +35,20 @@ export interface StoryMapFilters {
    * tab, which counts every story whatever the other filters say. Internal views only; otherwise it is ignored.
    */
   view?: StoryMapPage;
+  /** How far upstream the Dependencies tab's graph goes: `chain` (the default) or `direct`. */
+  depth?: DependencyGraphDepth;
+  /**
+   * The open page's view: on the Dependencies tab, a `graph` (the default) or a `list`; on the
+   * Analytics tab, `periods` (Delivered, the default) or `lead` (Lead time). Each page ignores the
+   * other's values. On the Analytics tab, `release` narrows the Lead time view to one release.
+   */
+  show?: StoryMapShow;
   /** The Analytics tab's period: `day` (the default), `week` or `month`, in UTC. */
   period?: AnalyticsPeriod;
   /** When the Analytics tab counts a story as completed: `merged` (the default) or `shipped`. */
   completed?: AnalyticsMilestone;
   /** The measure the Analytics tab charts: `stories` (the default), `points`, `tokens` or `spend`. */
   chart?: AnalyticsMeasure;
-  /** The Analytics tab's view: `periods` (Delivered, the default) or `lead` (Lead time). On the Analytics tab, `release` narrows the Lead time view to one release. */
-  show?: AnalyticsView;
   /**
    * What the Actions tab narrows its list to: a kind, a release, one story, release or persona,
    * and whether only actions a person must take. Internal views only; unknown values are ignored.
@@ -65,7 +75,7 @@ export interface StoryMapFilters {
 }
 
 /** The pages of an internal board: the story map, the Personas tab, the Actions tab or the Analytics tab. */
-export type StoryMapPage = "map" | "personas" | "actions" | "analytics";
+export type StoryMapPage = "map" | "personas" | "actions" | "analytics" | "dependencies";
 
 export interface FilterOptions {
   /** Time to measure “changed in” windows from. Defaults to now. */
@@ -85,7 +95,7 @@ function readIds(values: readonly string[]) {
 }
 
 /** The pages `view` can open. The map is the default, so it has no value. */
-const pages = ["personas", "actions", "analytics"] as const;
+const pages = ["personas", "actions", "analytics", "dependencies"] as const;
 
 const statusChoices: readonly StoryStatusFilter[] = [...storyStatuses, "stalled"];
 
@@ -103,7 +113,8 @@ function readStatuses(value: unknown): StoryStatusFilter[] {
  * status or `stalled`, and `status=all` chooses every status. `persona`, `job`
  * and `activity` repeat, once for each ID. `view=personas` opens the Personas
  * tab, `view=actions` the Actions tab, which reads `action-kind`, `action-item-type`, `action-release`,
- * `action-item` and `needs-person=1`, and `view=analytics` the Analytics tab. `released=1` puts shipped stories in one Released lane.
+ * `action-item` and `needs-person=1`, `view=analytics` the Analytics tab, and `view=dependencies` the
+ * Dependencies tab, which reads `release`, `depth` (`chain` or `direct`) and `show` (`graph` or `list`). `released=1` puts shipped stories in one Released lane.
  * `expand` lists activity IDs to expand into their steps, separated by commas or repeated, or is `all`. Unknown values are ignored.
  */
 export function readStoryMapFilters(params: URLSearchParams): StoryMapFilters {
@@ -119,7 +130,10 @@ export function readStoryMapFilters(params: URLSearchParams): StoryMapFilters {
   const period = analyticsPeriods.find(value => value === params.get("period"));
   const completed = analyticsMilestones.find(value => value === params.get("completed"));
   const chart = analyticsMeasures.find(value => value === params.get("chart"));
-  const show = analyticsViews.find(value => value === params.get("show"));
+  const depth = dependencyGraphDepths.find(value => value === params.get("depth"));
+  // Each page has its own `show` values, so only the open page's are read, and another page's never leak in.
+  const showValues: readonly string[] = view === "analytics" ? analyticsViews : view === "dependencies" ? dependencyGraphShows : [];
+  const show = showValues.find(value => value === params.get("show")) as StoryMapShow | undefined;
   const actionKind = params.get("action-kind") ?? undefined;
   const actionItemType = params.get("action-item-type") ?? undefined;
   const [actionRelease] = readIds(params.getAll("action-release"));
@@ -146,6 +160,7 @@ export function readStoryMapFilters(params: URLSearchParams): StoryMapFilters {
     ...(period ? { period } : {}),
     ...(completed ? { completed } : {}),
     ...(chart ? { chart } : {}),
+    ...(depth ? { depth } : {}),
     ...(show ? { show } : {}),
     ...(Object.keys(actions).length ? { actions } : {}),
     ...(story ? { story } : {}),
@@ -204,6 +219,10 @@ export function filterStoryMapView<View extends StoryMapView>(
   // Nor do customers get the Analytics tab or its options: points, tokens and spend never reach them.
   const analyticsPage = filters.view === "analytics" && internal;
   const actionsPage = filters.view === "actions" && internal;
+  // Nor the Dependencies tab: customers get no dependency data.
+  const dependenciesPage = filters.view === "dependencies" && internal;
+  // Both count every story whatever the other filters say.
+  const everyStory = analyticsPage || dependenciesPage;
   // Action filters only count for values the view has, so customers and unknown IDs change nothing.
   const actionFilter: StoryMapActionFilter = {};
   if (internal && filters.actions) {
@@ -231,8 +250,8 @@ export function filterStoryMapView<View extends StoryMapView>(
     : [];
 
   const hidden = { blocked: 0, cut: 0 };
-  // The Analytics tab counts every story, so it keeps them all. The filters stay in the state, for the tabs' links back to the map.
-  const stories = analyticsPage ? view.stories as InternalStoryCard[] : (view.stories as InternalStoryCard[]).filter(story => {
+  // The Analytics and Dependencies tabs count every story, so they keep them all. The filters stay in the state, for the tabs' links back to the map.
+  const stories = everyStory ? view.stories as InternalStoryCard[] : (view.stories as InternalStoryCard[]).filter(story => {
     if (story.id === linkedStory) return true;
     if (status && !chosen.has(story.status) && !(chosen.has("stalled") && story.stalled)) return false;
     if (since !== undefined && !(story.lastChangedAt && Date.parse(story.lastChangedAt) >= since)) return false;
@@ -280,7 +299,14 @@ export function filterStoryMapView<View extends StoryMapView>(
           ...(linkedRelease ? { release: linkedRelease } : {}),
         },
       } : {}),
-      ...(linkedStory && !analyticsPage ? { story: linkedStory } : {}),
+      ...(dependenciesPage ? {
+        view: "dependencies" as const,
+        dependencies: {
+          depth: dependencyGraphDepths.find(value => value === filters.depth) ?? "chain",
+          show: dependencyGraphShows.find(value => value === filters.show) ?? "graph",
+        },
+      } : {}),
+      ...(linkedStory && !everyStory ? { story: linkedStory } : {}),
       ...(linkedRelease && !analyticsPage ? { release: linkedRelease } : {}),
       ...(internal && filters.released === true ? { released: true as const } : {}),
       ...(expand.length ? { expand } : {}),

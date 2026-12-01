@@ -770,6 +770,18 @@ Each internal release panel with planned or in-progress stories has a **Suggeste
 
 `story-map releases <ID> --format json` and the JSON export carry it as each release's `deliveryOrder`: `steps`, each with its `stories` and their ID, title, status, release and `inRelease`; `risks`, each with the waiting story, the prerequisite, its status and release, and the risk; `outside`, the prerequisites from other releases; and `waitsForOtherReleases` and `noLinks` when they apply.
 
+### Explore dependencies as a graph
+
+The internal board's **Dependencies** tab, `?view=dependencies`, shows one release's stories and every prerequisite they depend on as a graph read left to right, with an arrow from each prerequisite to the story waiting for it. It opens on the first release with planned or in-progress stories. Choose another with the **Release** menu, or link to one with `release=<ID>`.
+
+- **Nodes** show the story's ID, title, status and readiness, such as “Waiting · 2”. The release's own stories have a solid border. Prerequisites from other releases are dashed and name their release, and the toolbar counts them. Merged and shipped stories are faded, and their arrows are dashed. The release's cut stories are left out, unless another story depends on them.
+- **Columns** follow the longest chain of prerequisites before each story, so the first column is what nothing else blocks. The suggested order and release risks sit beside the graph.
+- **Full chain**, the default, follows every link upstream. **Direct**, `depth=direct`, shows only the release's stories and their direct prerequisites.
+- **List**, `show=list`, shows the same stories and links as a table, in the same order.
+- Selecting a story opens its panel. The graph and list are drawn on the server, so they read without JavaScript, and each story is a button in the Tab order. With `board.js`, buttons zoom out, zoom in and fit the graph in view, and dragging its background pans it. With the graph focused, `+`, `-` and `0` do the same.
+
+The tab is read-only: record links with `story-map edit --add-dependency`. An unknown release ID opens the default release. Customers never get the tab or its data.
+
 Dependencies, readiness and the delivery order are internal only. Customers never see them, on the board or in the JSON.
 
 ## Record the tokens used on a story
@@ -1430,6 +1442,21 @@ npx --no-install story-map preview --at v0.7.0
 
 Restoring an old version is a normal change: check out the old file, review the `diff` and merge it in a pull request.
 
+#### Switch the board to an earlier version
+
+The internal board can show the map as it was at a **named version**: one a tag points at, such as `v0.7.0`, or the first version in which every story in a release lane, other than cut ones, is shipped, even without a tag. Build the history file with the named versions' maps in it:
+
+```bash
+npx --no-install story-map history --snapshots named --out build/story-map-history.json
+```
+
+- **Snapshots.** `--snapshots named` adds `snapshots` to the history file: each named version's commit, tags, date, the releases that shipped there, the stories that changed since the named version before, and its map, read leniently. It keeps the newest 30 and warns when it skips older ones, which the CLI still reads with `--at`. `--snapshots none` is the default, so existing builds and file sizes do not change.
+- **Version picker.** A board whose history has snapshots gets a **Version** menu in the toolbar: **Current**, then the named versions, newest first. Each is a link that sets `?version=`, such as `?version=v0.7.0`, or the short commit of an untagged version, and keeps the filters, so it works without JavaScript and a link to a version can be shared. `getStoryMapPage` reads `version` and shows that snapshot through the same projection and filters. An unknown version shows the current map.
+- **At a version**, the board has a banner that names the version, with **What changed since**, which opens a panel with the `story-map diff` summary between that version and the current map, and **Back to the current map**. Each story in the panel opens its panel on the current map. History after the version is left out, so dates and **Changed** read as they did then, and the Actions tab does not link to lines in today's file.
+- **One story's versions.** A story's panel has **See this story in earlier versions** beside **Last updated**. It opens the Version menu on the named versions that changed the story, with what changed in each, through `?versionsOf=`.
+- **Internal only.** Customers never see the picker or the snapshots, and the customer view ignores `?version` and `?versionsOf`. Snapshots can hold names in `updatedBy`, so keep the history file outside the static asset directory, as for [status history](#show-status-history).
+- **The preview** reads snapshots from `--history` the same way, and its Export menu exports the version shown. With `--at`, the banner picks the version, so the board has no Version picker.
+
 ### Look up the evidence for a story
 
 `story-map evidence` reports what has already happened on each story, without changing anything, so you can check the map against the repository before you trust it. Name the stories, or leave the IDs out to check every active story:
@@ -1741,6 +1768,28 @@ if (view?.audience === "internal" && view.history) {
   const { buckets, totals, undated } = storyMapAnalytics(view, { period: "week", milestone: "merged" });
 }
 ```
+
+### Scope and completion at the time
+
+`releaseScopeSeries` gives a release's scope, completed and remaining work at the end of each UTC day, in stories and in points, from the map and the history file (ESM-131). Burn charts built from today's map hide scope that was added or cut, so this uses each story's release, status and estimate as they stood that day:
+
+```ts
+const history = parseStoryMapHistory(await readFile("story-map-history.json", "utf8"));
+const { days, undated, valuesAtTheTime } = releaseScopeSeries(document.stories, history, { release: "builder-mvp", milestone: "merged" });
+for (const { date, unknown, snapshot, changes } of days) {
+  // snapshot.scope, snapshot.completed and snapshot.remaining each have stories, points and estimated.
+}
+```
+
+- **Each day is the release at its end.** A day runs from midnight UTC, inclusive, to the next midnight, exclusive. Its snapshot counts every change before the end, and `changes` lists those during it.
+- **Remaining is scope minus completed**, in stories, points and estimates alike. Scope leaves out `cut` stories. The milestone works as it does in the tab: `merged` counts merged and shipped stories, and `shipped` counts shipped only.
+- **Scope changes are not delivery.** Each change has a kind: `added`, `moved-in`, `moved-out`, `cut`, `reinstated`, `estimated`, `re-estimated`, `unestimated`, `completed` or `reopened`, with what it did to scope and to completed work. Only `completed` and `reopened` move a story in or out of completed work in scope. A story added or moved in already merged counts as added scope and as completed on that day, marked `alreadyComplete`.
+- **Values at the time.** A story that moved to another release later still counts in the old one for the days it was there. A reopened story leaves completed work, so the series is net completed. An estimate given after a story was completed adds its points to scope and to completed work from that day only, so remaining work does not change and earlier days are not rewritten.
+- **Missing estimates are not zero.** Points add up only the stories with an estimate, and `estimated` says how many of the stories that is.
+- **Unknown days are marked.** A day that ends before the history starts is `unknown: "before-history"`, and one that starts after the file was made is `"after-history"`. Neither has a snapshot. The stories in the history's first version are listed as `added` with `start: true` on its first day, because when they were added is not known. In a shallow clone, the oldest version's stories are there from its first day.
+- **What the history cannot say.** Stories in the map that the history does not record, such as ones added since the file was made, are in `undated` and in no snapshot. A story deleted from the map is left out, because the history does not say when it went, and one added back later counts from when it was first added, through the time it was gone, with the status it came back with. A shallow history cannot tell its oldest version's stories from ones added since the file was made, so it counts both from its first day. A history file from before 0.8.3 has no `scopeEvents`, so `valuesAtTheTime` is false and every story's release and estimate are its values today. `skippedVersions` counts the versions history could not read.
+
+The series starts on the day the release first had a story, or with `from`, and ends with the day that holds `now`, or with `to`, for at most 3,660 days. `storyTimelines`, `storyStateAt` and `releaseScopeAt` are the steps it is built from, for a host's own reports: every state each story had, its state at a time, and one release's scope at a time. Like the Analytics tab, they are for internal viewers only.
 
 ## Flag stalled stories
 

@@ -39,13 +39,16 @@ export type {
 export { changedWithinOptions, filterStoryMapView, readStoryMapFilters } from "./filter.js";
 export { analyticsCompleteStatuses, analyticsMeasures, analyticsMilestones, analyticsPeriods, analyticsWindow, storyCompletedAt, storyMapAnalytics } from "./analytics.js";
 export type { AnalyticsBucket, AnalyticsMeasure, AnalyticsMilestone, AnalyticsPeriod, AnalyticsTotals, StoryMapAnalytics, StoryMapAnalyticsOptions } from "./analytics.js";
+export { releaseScopeAt, releaseScopeSeries, releaseScopeSeriesMaxDays, scopeChangeKinds, storyStateAt, storyTimelines } from "./scope-history.js";
+export type { ReleaseScopeChange, ReleaseScopeDay, ReleaseScopeSeries, ReleaseScopeSeriesOptions, ReleaseScopeSnapshot, ScopeChangeKind, ScopeHistoryInput, ScopeHistoryStory, ScopeTotals, ScopeTotalsWithStories, StoryScopeState, StoryTimeline, StoryTimelineEntry, StoryTimelines } from "./scope-history.js";
 export type { ChangedWithinDays, FilterOptions, StoryMapFilters, StoryMapPage } from "./filter.js";
 export { storyMapAnchorId, storyMapPermalink } from "./permalink.js";
 export { briefBranchMaxLength, briefBuiltNearbyMaxItems, releaseBriefMaxBytes, storyBriefMaxBytes, storyMapBrief, storyMapBriefBranch, storyMapBriefDetails } from "./brief.js";
 export type { StoryMapBriefDocument, StoryMapBriefOptions, StoryMapBriefRequest, StoryMapBriefResult, StoryMapBriefSections, StoryMapBriefTarget } from "./brief.js";
 export type { StoryMapPermalinkTarget } from "./permalink.js";
-export { parseStoryMapHistory, storyMapHistorySchema } from "./history.js";
-export type { SkippedStoryMapVersion, StoryChange, StoryCutEvent, StoryEstimateEvent, StoryHistoryEvent, StoryLastEdit, StoryMapHistory, StoryMapHistoryStart, StoryMoreChanges, StoryReinstatedEvent, StoryReleaseEvent, StoryScopeEvent, StoryScopeEventBase } from "./history.js";
+export { historySnapshotChoices, historySnapshotsMaxItems, parseStoryMapHistory, storyMapHistorySchema } from "./history.js";
+export type { SkippedStoryMapVersion, StoryChange, StoryCutEvent, StoryEstimateEvent, StoryHistoryEvent, StoryLastEdit, StoryMapHistory, StoryMapHistorySnapshots, StoryMapHistoryStart, StoryMapSnapshot, StoryMapSnapshotRelease, StoryMoreChanges, StoryReinstatedEvent, StoryReleaseEvent, StoryScopeEvent, StoryScopeEventBase } from "./history.js";
+export type { StoryMapNamedVersion, StoryMapStoryVersion, StoryMapVersions } from "./view-versions.js";
 export {
   parseStoryMapTests,
   storyMapTestsSchema,

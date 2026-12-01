@@ -42,10 +42,13 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: node dist/cli.js diff "origin/$BASE_REF" >> "$GITHUB_STEP_SUMMARY"
+      # npm ci installs the lockfile's React in every cell, so the React 18 and 19 cells run the same tests.
+      # Node 20 / React 18 skips them, as Node 20 / React 19 runs them (ESM-198). Node 26 / React 18 keeps them,
+      # because coverage skips the time limits, so it is the only cell that checks them on Node 26.
       - name: Run the tests
-        if: matrix.node != '26' || matrix.react != '19'
+        if: (matrix.node != '26' || matrix.react != '19') && (matrix.node != '20' || matrix.react != '18')
         run: npm test
-      # One cell measures coverage and checks the floors in .c8rc.json (ESM-177). The others run the tests without it.
+      # One cell measures coverage and checks the floors in .c8rc.json (ESM-177).
       - name: Run the tests with coverage
         if: matrix.node == '26' && matrix.react == '19'
         run: npm run coverage

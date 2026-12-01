@@ -332,6 +332,37 @@ test("ESM-135: six-hour bars are labelled in hours, even where they end on a who
   assert.match(html, /<span>Under 6 hours<\/span><span>6 to 12 hours<\/span><span>12 to 18 hours<\/span><span>18 to 24 hours<\/span><span>24 hours or more<\/span>/);
 });
 
+test("ESM-135: the Analytics and Dependencies tabs each read only their own show values", () => {
+  // Each page keeps its own values.
+  assert.equal(readStoryMapFilters(new URLSearchParams("view=analytics&show=lead")).show, "lead");
+  assert.equal(readStoryMapFilters(new URLSearchParams("view=dependencies&show=list")).show, "list");
+  // A value meant for the other page is ignored, so each opens on its default.
+  assert.equal(readStoryMapFilters(new URLSearchParams("view=analytics&show=list")).show, undefined);
+  assert.equal(readStoryMapFilters(new URLSearchParams("view=dependencies&show=lead")).show, undefined);
+  assert.equal(readStoryMapFilters(new URLSearchParams("show=lead")).show, undefined);
+  const internal = getStoryMapForViewer(mapOf([["S-1", "merged"]]), engineer);
+  assert.equal(filterStoryMapView(internal, { view: "analytics", show: "list" }).filter.analytics.show, "periods");
+  assert.equal(filterStoryMapView(internal, { view: "dependencies", show: "lead" }).filter.dependencies.show, "graph");
+
+  // Switching tabs never carries the open page's show across.
+  const history = historyOf([], [["S-1", undefined, "planned", "2026-11-20T00:00:00.000Z"], ["S-1", "planned", "merged", "2026-11-22T00:00:00.000Z"]]);
+  const render = params => renderToStaticMarkup(createElement(StoryMapBoard, {
+    map: getStoryMapPage(mapOf([["S-1", "merged"]]), engineer, { history, searchParams: new URLSearchParams(params), now }),
+    now,
+    timeZone: "UTC",
+  }));
+  const lead = render("view=analytics&show=lead");
+  assert.match(lead, /<h3>Lead time<\/h3>/);
+  const tabs = [...lead.matchAll(/<a class="esm-tab" href="([^"]*)"/g)].map(match => match[1]);
+  assert.ok(tabs.length >= 4, tabs.join(" "));
+  for (const href of tabs) assert.doesNotMatch(href, /show=/, href);
+  const list = render("view=dependencies&show=list");
+  for (const [, href] of list.matchAll(/<a class="esm-tab" href="([^"]*)"/g)) assert.doesNotMatch(href, /show=/, href);
+  // The other page's value opens each on its default view.
+  assert.match(render("view=analytics&show=list"), /aria-current="page">Delivered<\/a>/);
+  assert.doesNotMatch(render("view=dependencies&show=lead"), /Lead time/);
+});
+
 test("ESM-135: customers never get the Lead time view or its parameters", () => {
   const map = mapOf([["S-1", "merged"]]);
   const history = historyOf([], [["S-1", undefined, "planned", "2026-11-20T00:00:00.000Z"], ["S-1", "planned", "merged", "2026-11-22T00:00:00.000Z"]]);

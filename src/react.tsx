@@ -1,10 +1,11 @@
-import { Fragment, useId, version } from "react";
+import { Fragment, useId } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { activeStoryStatuses, customerStoryStatuses, isActiveStatus, isDeliveredStatus, storyStatusLabels, storyStatuses, type StoryStatus, type StoryStatusFilter } from "./status.js";
 import { releaseEstimatesText } from "./export.js";
 import { jobStepGaps, withoutFinalPunctuation } from "./personas.js";
 import { deliveryOrderCaveat, deliveryOutsideText, deliveryRiskText, deliveryStepLabel } from "./delivery-order.js";
 import { storyReadinessLabels, storyReadinessText } from "./readiness.js";
+import { defaultDependencyRelease, dependencyGraph, dependencyGraphSizes, type DependencyGraph, type DependencyGraphDepth, type DependencyGraphNode, type DependencyGraphShow } from "./dependency-graph.js";
 import { storyMapAnchorId, storyMapPermalink } from "./permalink.js";
 import { filterStoryMapActions, countStoryMapActions, storyMapActionItemTypes, type StoryMapAction, type StoryMapActionFilter, type StoryMapActionGroup } from "./actions.js";
 import type { ReleaseImpact, StoryMapJob } from "./schema.js";
@@ -13,6 +14,8 @@ import { analyticsWindow, storyMapAnalytics, type AnalyticsMeasure, type Analyti
 import { storyMapLeadTimes, type LeadTimeBucket, type LeadTimeGap, type ShipDelayGap, type StoryLeadTime, type StoryMapLeadTimes } from "./lead-time.js";
 import { storyMapAuthor, storyMapCommit, storyMapLicense, storyMapRepositoryUrl, storyMapVersion } from "./version.js";
 import { present } from "./present.js";
+import { CloseButton, popoverTarget } from "./react-parts.js";
+import { VersionBanner, VersionChangesPanel, VersionMenu, versionMenuAnchor, type VersionHrefs } from "./react-versions.js";
 import type { InternalReleaseLabel, InternalStoryCard, PersonaJobLabel, PersonaLabel, ReleaseEstimates, StoryChangeEntry, StoryDependency, StoryHistoryEntry, StoryMapLabel, StoryMapRecentUpdates, StoryMapView, StoryTestLink } from "./view.js";
 
 /** Windows offered by the “Changed in” filter, in days. Matches `changedWithinOptions`. */
@@ -393,16 +396,6 @@ function HistoryList({ entries, settings, labelledBy, links }: { entries: StoryH
       })}
     </ol>
   );
-}
-
-// React 19 knows the popover attributes by their camelCase names. React 18 passes
-// them through only when they are spelled in lowercase.
-const reactMajor = Number(version.split(".")[0]);
-function popoverTarget(id: string, action?: "hide"): Record<string, string> {
-  const [target, targetAction] = reactMajor >= 19
-    ? ["popoverTarget", "popoverTargetAction"]
-    : ["popovertarget", "popovertargetaction"];
-  return action ? { [target]: id, [targetAction]: action } : { [target]: id };
 }
 
 interface SourceLink {
@@ -895,8 +888,10 @@ interface PanelActionsInfo {
   tabHref?: string;
 }
 
-function StoryDetail({ story, panelId, permalink, activityTitle, step, releaseTitle, internal, sourceBaseUrl, links, settings, stalledAfterWeeks, testsIndexed, changesIndexed, lookup, personaPanelIds, storyPanelIds, releaseTitles, webAgents, repository, editing, actions }: {
+function StoryDetail({ story, panelId, permalink, activityTitle, step, releaseTitle, internal, sourceBaseUrl, links, settings, stalledAfterWeeks, testsIndexed, changesIndexed, lookup, personaPanelIds, storyPanelIds, releaseTitles, webAgents, repository, editing, actions, versionsHref }: {
   story: InternalStoryCard;
+  /** The board with the Version menu open on the named versions that changed this story. */
+  versionsHref?: string;
   /** Where the **Actions** menu saves, when the board can save. */
   editing?: StoryMapPersonaEditing;
   actions?: PanelActionsInfo;
@@ -1062,16 +1057,25 @@ function StoryDetail({ story, panelId, permalink, activityTitle, step, releaseTi
       {internal && story.brief && (
         <AgentBrief brief={story.brief} panelId={panelId} />
       )}
-      {internal && (story.lastEdit
-        ? (
-          <p className="esm-updater">
-            Last updated <LastEditTime edit={story.lastEdit} settings={settings} links={links} />
-            {story.lastEdit.by && ` by ${story.lastEdit.by}`}
-          </p>
-        )
-        : story.updatedBy && <p className="esm-updater">Last updated by {story.updatedBy}</p>)}
+      {internal && <LastUpdated story={story} settings={settings} links={links} versionsHref={versionsHref} />}
     </div>
   );
+}
+
+/** “Last updated 2 days ago by Sam”, with a link to the versions that changed the story when the board has snapshots. */
+function LastUpdated({ story, settings, links, versionsHref }: { story: InternalStoryCard; settings: DateSettings; links: RepositoryLinker; versionsHref?: string }) {
+  const versionsLink = versionsHref && <a className="esm-version-story-link" href={versionsHref}>See this story in earlier versions</a>;
+  if (story.lastEdit) {
+    return (
+      <p className="esm-updater">
+        Last updated <LastEditTime edit={story.lastEdit} settings={settings} links={links} />
+        {story.lastEdit.by && ` by ${story.lastEdit.by}`}
+        {versionsLink && <>{" · "}{versionsLink}</>}
+      </p>
+    );
+  }
+  if (story.updatedBy) return <p className="esm-updater">Last updated by {story.updatedBy}{versionsLink && <>{" · "}{versionsLink}</>}</p>;
+  return versionsLink ? <p className="esm-updater">{versionsLink}</p> : null;
 }
 
 /** The last edit's time, linked to its pull request, or its commit when there is none, when the board has a repository URL. */
@@ -1413,17 +1417,6 @@ function AgentBrief({ brief, panelId }: { brief: string; panelId: string }) {
 /** “0.7.5” from “0.7.5: Evidence and claims for agents”, or the whole title when it has no version. */
 function releaseShortName(title: string) {
   return /^\s*(v?\d+(?:\.\d+)*)\s*:/i.exec(title)?.[1] ?? title;
-}
-
-function CloseButton({ panelId }: { panelId: string }) {
-  return (
-    // biome-ignore lint/a11y/noAutofocus: opening a panel moves focus into it, as a dialog does, so Escape and Tab work from there.
-    <button type="button" className="esm-close" aria-label="Close" autoFocus {...popoverTarget(panelId, "hide")}>
-      <svg className="esm-icon" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-        <path d="m4 4 8 8M12 4l-8 8" />
-      </svg>
-    </button>
-  );
 }
 
 function DraftLabel() {
@@ -2016,11 +2009,11 @@ function personaPageHref(filter: NonNullable<StoryMapView["filter"]>, personaId:
 }
 
 /**
- * The Story map, Personas and Analytics tabs, as links, so they work without JavaScript.
+ * The Story map, Personas, Dependencies, Actions and Analytics tabs, as links, so they work without JavaScript.
  * Each keeps the viewer's filters, so going back to the map keeps them.
  */
 function BoardTabs({ current, filter, preservedParams, stories, personas, actions }: {
-  current: "map" | "personas" | "actions" | "analytics";
+  current: "map" | "personas" | "dependencies" | "actions" | "analytics";
   filter: NonNullable<StoryMapView["filter"]>;
   preservedParams?: Readonly<Record<string, string>>;
   stories: number;
@@ -2028,12 +2021,12 @@ function BoardTabs({ current, filter, preservedParams, stories, personas, action
   actions: number;
 }) {
   const params = boardParams(filter, preservedParams);
-  const pageHref = (page: "personas" | "analytics") => {
+  const pageHref = (page: "personas" | "dependencies" | "analytics") => {
     const copy = new URLSearchParams(params);
     copy.set("view", page);
     return `?${copy}`;
   };
-  const tab = (page: "map" | "personas" | "actions" | "analytics", href: string, label: string, count?: number, counted?: string) => (
+  const tab = (page: "map" | "personas" | "dependencies" | "actions" | "analytics", href: string, label: string, count?: number, counted?: string) => (
     <a className="esm-tab" href={href} aria-current={current === page ? "page" : undefined}>
       {label}
       {count !== undefined && <span className="esm-tab-count"><span aria-hidden="true">{count}</span><span className="esm-visually-hidden">{`, ${counted}`}</span></span>}
@@ -2043,6 +2036,7 @@ function BoardTabs({ current, filter, preservedParams, stories, personas, action
     <nav className="esm-tabs" aria-label="Board views">
       {tab("map", `?${params}`, "Story map", stories, storyCount(stories))}
       {tab("personas", pageHref("personas"), "Personas", personas, plural(personas, "persona"))}
+      {tab("dependencies", pageHref("dependencies"), "Dependencies")}
       {tab("actions", actionsHref(filter, preservedParams), "Actions", actions, plural(actions, "action"))}
       {tab("analytics", pageHref("analytics"), "Analytics")}
       <span className="esm-tabs-end">Internal only. Customers see the story map.</span>
@@ -2386,6 +2380,234 @@ function LeadTimeTable({ result, scope, milestoneWord, lead, captionId, storyHre
         </details>
       )}
     </div>
+  );
+}
+
+/** The Dependencies tab's release, graph and choices, worked out once for the page and the story panels it opens. */
+interface DependenciesScope {
+  release?: InternalReleaseLabel;
+  graph?: DependencyGraph;
+  depth: DependencyGraphDepth;
+  show: DependencyGraphShow;
+}
+
+/** The release the Dependencies tab shows, by the `release` parameter or the default, and its graph. */
+function dependenciesScope(map: Extract<StoryMapView, { audience: "internal" }>, filter: NonNullable<StoryMapView["filter"]>): DependenciesScope {
+  const stories = map.stories as InternalStoryCard[];
+  const { depth, show } = filter.dependencies ?? { depth: "chain", show: "graph" };
+  const releaseId = filter.release ?? defaultDependencyRelease(map.releases, stories);
+  const release = map.releases.find(item => item.id === releaseId);
+  return { release, graph: release && dependencyGraph(stories, release.id, { depth }), depth, show };
+}
+
+/** The Dependencies tab with these choices, keeping the board's other parameters. Defaults are left out of the link. */
+function dependenciesHref(filter: NonNullable<StoryMapView["filter"]>, preservedParams: Readonly<Record<string, string>> | undefined, scope: DependenciesScope, choice: { depth?: DependencyGraphDepth; show?: DependencyGraphShow }) {
+  const params = boardParams(filter, preservedParams);
+  params.set("view", "dependencies");
+  if (scope.release) params.set("release", scope.release.id);
+  const depth = choice.depth ?? scope.depth;
+  const show = choice.show ?? scope.show;
+  if (depth !== "chain") params.set("depth", depth);
+  if (show !== "graph") params.set("show", show);
+  return `?${params}`;
+}
+
+const dependencyDepthChoices: readonly [DependencyGraphDepth, string][] = [["direct", "Direct"], ["chain", "Full chain"]];
+const dependencyShowChoices: readonly [DependencyGraphShow, string][] = [["graph", "Graph"], ["list", "List"]];
+
+/** How a node or list row names its readiness: “Waiting · 2” when it waits for two stories. */
+function dependencyReadinessText(node: DependencyGraphNode) {
+  if (!node.readiness) return undefined;
+  return `${storyReadinessLabels[node.readiness]}${node.waitingFor ? ` · ${node.waitingFor}` : ""}`;
+}
+
+/** What a screen reader hears for a node: its ID, title, status, readiness, release and prerequisites. */
+function dependencyNodeLabel(node: DependencyGraphNode, releaseName: (id: string) => string) {
+  const state = [storyStatusLabels[node.status], node.readiness && storyReadinessLabels[node.readiness]].filter(Boolean).join(", ");
+  const where = node.inRelease ? "In this release." : `From ${releaseName(node.release)}.`;
+  const after = node.prerequisites.length ? ` Depends on ${listNames(node.prerequisites)}.` : "";
+  return `${node.id}, ${node.title}. ${state}. ${where}${after}`;
+}
+
+/**
+ * The graph: arrows in a server-rendered SVG, and a button over it for each story that opens its
+ * panel, in column then row order so Tab follows the graph. board.js adds zoom and drag to pan.
+ */
+function DependencyGraphCanvas({ graph, releaseName, storyPanelIds, label }: {
+  graph: DependencyGraph;
+  releaseName: (id: string) => string;
+  storyPanelIds: ReadonlyMap<string, string>;
+  label: string;
+}) {
+  const { nodeWidth, nodeHeight } = dependencyGraphSizes;
+  return (
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: the graph scrolls both ways, so keyboard users need to focus it to scroll it.
+    <div className="esm-dep-canvas" role="region" tabIndex={0} aria-label={label} data-esm-dep-canvas="">
+      <div className="esm-dep-graph" style={{ width: graph.width, height: graph.height }}>
+        <svg className="esm-dep-edges" width={graph.width} height={graph.height} viewBox={`0 0 ${graph.width} ${graph.height}`} aria-hidden="true">
+          {graph.edges.map(edge => (
+            <g key={`${edge.from} ${edge.to}`} className="esm-dep-edge" data-met={edge.met ? "" : undefined}>
+              <path d={edge.path} />
+              <path className="esm-dep-arrow" d={edge.arrow} />
+            </g>
+          ))}
+        </svg>
+        {graph.nodes.map(node => {
+          const target = storyPanelIds.get(node.id);
+          const props = {
+            className: "esm-dep-node",
+            "data-in-release": node.inRelease ? "" : undefined,
+            "data-status": node.status,
+            style: { left: node.x, top: node.y, width: nodeWidth, height: nodeHeight },
+          };
+          const content = (
+            <>
+              <span className="esm-dep-node-head">
+                <span className="esm-card-id">{node.id}</span>
+                {!node.inRelease && <span className="esm-dep-release">{releaseName(node.release)}</span>}
+              </span>
+              <span className="esm-dep-node-title">{node.title}</span>
+              <span className="esm-dep-node-meta">
+                <Status status={node.status} />
+                {node.readiness && <span className="esm-readiness" data-readiness={node.readiness}>{dependencyReadinessText(node)}</span>}
+              </span>
+            </>
+          );
+          return target
+            ? <button key={node.id} type="button" {...props} aria-haspopup="dialog" aria-label={dependencyNodeLabel(node, releaseName)} {...popoverTarget(target)}>{content}</button>
+            : <div key={node.id} {...props} role="img" aria-label={dependencyNodeLabel(node, releaseName)}>{content}</div>;
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** The list view: the graph's stories and links as a table, in the same order. */
+function DependencyList({ graph, releaseName, storyPanelIds, caption }: {
+  graph: DependencyGraph;
+  releaseName: (id: string) => string;
+  storyPanelIds: ReadonlyMap<string, string>;
+  caption: string;
+}) {
+  // IDs can hold hyphens but not spaces, so a space keeps each pair distinct.
+  const met = new Set(graph.edges.filter(edge => edge.met).map(edge => `${edge.from} ${edge.to}`));
+  return (
+    <div className="esm-dep-list-wrap">
+      <table className="esm-dep-list">
+        <caption className="esm-visually-hidden">{caption}</caption>
+        <thead><tr><th scope="col">Story</th><th scope="col">Title</th><th scope="col">Status</th><th scope="col">Readiness</th><th scope="col">Release</th><th scope="col">Depends on</th></tr></thead>
+        <tbody>
+          {graph.nodes.map(node => {
+            const target = storyPanelIds.get(node.id);
+            return (
+              <tr key={node.id} data-in-release={node.inRelease ? "" : undefined}>
+                <th scope="row">
+                  {target
+                    ? <button type="button" className="esm-dep-list-story" aria-haspopup="dialog" {...popoverTarget(target)}><span className="esm-card-id">{node.id}</span></button>
+                    : <span className="esm-card-id">{node.id}</span>}
+                </th>
+                <td>{node.title}</td>
+                <td><Status status={node.status} /></td>
+                <td>{dependencyReadinessText(node) ?? "—"}</td>
+                <td>{node.inRelease ? "This release" : releaseName(node.release)}</td>
+                <td>
+                  {node.prerequisites.length
+                    ? node.prerequisites.map((id, index) => (
+                      <Fragment key={id}>
+                        {index > 0 && ", "}
+                        <span className="esm-dep-link" data-met={met.has(`${id} ${node.id}`) ? "" : undefined}>
+                          {id}<span className="esm-visually-hidden">{met.has(`${id} ${node.id}`) ? " (done)" : " (not done)"}</span>
+                        </span>
+                      </Fragment>
+                    ))
+                    : "—"}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/**
+ * The Dependencies tab: a release's stories and the prerequisites they depend on, as a graph or a
+ * list, beside the release's suggested order and risks. Read-only: links are recorded in the map.
+ * Internal only, and worked out from the links each time.
+ */
+function DependenciesPage({ map, scope, filter, preservedParams, storyPanelIds, baseId }: {
+  map: Extract<StoryMapView, { audience: "internal" }>;
+  scope: DependenciesScope;
+  filter: NonNullable<StoryMapView["filter"]>;
+  preservedParams?: Readonly<Record<string, string>>;
+  storyPanelIds: ReadonlyMap<string, string>;
+  baseId: string;
+}) {
+  const { release, graph } = scope;
+  if (!release) return <p className="esm-empty">This map has no releases yet, so there are no dependencies to show.</p>;
+  const releaseTitles = new Map(map.releases.map(item => [item.id, releaseShortName(item.title)]));
+  const releaseName = (id: string) => releaseTitles.get(id) ?? id;
+  const name = releaseShortName(release.title);
+  const params = boardParams(filter, preservedParams);
+  params.set("view", "dependencies");
+  if (scope.depth !== "chain") params.set("depth", scope.depth);
+  if (scope.show !== "graph") params.set("show", scope.show);
+  const segments = <T extends string>(label: string, choices: readonly [T, string][], current: T, href: (value: T) => string) => (
+    <ul className="esm-segments" aria-label={label}>
+      {choices.map(([value, text]) => <li key={value}><a className="esm-segment" href={href(value)} aria-current={value === current ? "true" : undefined}>{text}</a></li>)}
+    </ul>
+  );
+  const scopeNote = graph
+    ? `${plural(graph.inRelease, "story", "stories")} in ${name} · ${plural(graph.outside, "prerequisite")} from other releases`
+    : `No stories in ${name}`;
+  const noLinks = !!graph && !graph.edges.length;
+  const label = `Dependencies of ${name}`;
+  return (
+    <>
+      <div className="esm-toolbar esm-dep-toolbar">
+        <form className="esm-filters" method="get" aria-label="Dependencies options">
+          {[...params].map(([key, value], index) => <input key={`${key}-${index}`} type="hidden" name={key} value={value} />)}
+          <select className="esm-select" name="release" aria-label="Release" defaultValue={release.id}>
+            {map.releases.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+          </select>
+          <button type="submit" className="esm-button esm-apply">Show</button>
+        </form>
+        {segments("Depth", dependencyDepthChoices, scope.depth, depth => dependenciesHref(filter, preservedParams, scope, { depth }))}
+        {segments("Show as", dependencyShowChoices, scope.show, show => dependenciesHref(filter, preservedParams, scope, { show }))}
+        <p className="esm-toolbar-label esm-dep-scope">{scopeNote}</p>
+      </div>
+      <div className="esm-dep-body">
+        <div className="esm-dep-main">
+          {!graph && <p className="esm-empty">{`${name} has no stories yet, so there are no dependencies to show. Choose another release.`}</p>}
+          {noLinks && (
+            <p className="esm-dep-note" role="note">
+              {`No story in or behind ${name} records a dependency yet, so the graph has no arrows. Missing links are unknown, not independence. Record one with `}
+              <code>story-map edit &lt;ID&gt; --add-dependency &lt;ID&gt;</code>.
+            </p>
+          )}
+          {graph && (scope.show === "list"
+            ? <DependencyList graph={graph} releaseName={releaseName} storyPanelIds={storyPanelIds} caption={label} />
+            : <>
+              <DependencyGraphCanvas graph={graph} releaseName={releaseName} storyPanelIds={storyPanelIds} label={label} />
+              <ul className="esm-dep-key" aria-label="Key">
+                <li><i data-key="in-release" aria-hidden="true" />{`In ${name}`}</li>
+                <li><i data-key="other" aria-hidden="true" />Other release</li>
+                <li><i data-key="unmet" aria-hidden="true" />Not done yet</li>
+                <li><i data-key="met" aria-hidden="true" />Merged or shipped</li>
+              </ul>
+            </>)}
+        </div>
+        <aside className="esm-dep-side" aria-label="Delivery order">
+          <DeliveryOrderSection release={release} panelId={`${baseId}-dependencies`} storyPanelIds={storyPanelIds} releaseTitles={releaseTitles} />
+          {(!release.deliveryOrder || release.deliveryOrder.noLinks) && (
+            <p className="esm-delivery-note">
+              {release.deliveryOrder ? `No order to suggest: no story in ${name} records a dependency.` : `No order to suggest: ${name} has no planned or in-progress stories.`}
+            </p>
+          )}
+        </aside>
+      </div>
+    </>
   );
 }
 
@@ -3176,6 +3398,8 @@ function filterParams(filter: NonNullable<StoryMapView["filter"]>, preservedPara
   for (const status of filter.status ?? []) params.append("status", status);
   if (filter.changedWithinDays) params.set("changed", `${filter.changedWithinDays}d`);
   if (filter.released) params.set("released", "1");
+  // The version shown is kept by every link, so the filters and tabs stay at that version.
+  if (filter.version) params.set("version", filter.version);
   // Expanded activities are a layout, not a filter, so every link keeps them.
   if (filter.expand?.length) params.set("expand", filter.expand.join(","));
   return params;
@@ -3189,6 +3413,35 @@ function expandHref(filter: NonNullable<StoryMapView["filter"]>, preservedParams
   else if (expand.length) params.set("expand", expand.join(","));
   if (story) params.set("story", story);
   return `?${params}`;
+}
+
+/** The long date the version banner shows, such as “27 November 2026”, in the board's locale and time zone. */
+function longDates(settings: DateSettings) {
+  return new Intl.DateTimeFormat(settings.locale, { dateStyle: "long", timeZone: settings.date.resolvedOptions().timeZone });
+}
+
+/** The Version menu's links, keeping the board's filters, tabs and host parameters. */
+function boardVersionHrefs(filter: NonNullable<StoryMapView["filter"]>, preservedParams?: Readonly<Record<string, string>>): VersionHrefs & { versionsOf: (story: string) => string } {
+  const base = boardParams(filter, preservedParams);
+  const href = (change: (params: URLSearchParams) => void, hash = "") => {
+    const params = new URLSearchParams(base);
+    change(params);
+    return `?${params}${hash}`;
+  };
+  return {
+    version: (id, story) => href(params => {
+      params.delete("version");
+      if (id) params.set("version", id);
+      if (story) params.set("story", story);
+    }),
+    showAll: href(() => {}),
+    story: id => href(params => {
+      params.delete("version");
+      params.set("story", id);
+    }, `#${storyMapAnchorId({ story: id })}`),
+    // No story parameter, so the story's panel does not open over the menu.
+    versionsOf: story => href(params => params.set("versionsOf", story), `#${versionMenuAnchor}`),
+  };
 }
 
 /** One column of the grid: an activity, or one step of an expanded activity, or its No step column. */
@@ -3404,8 +3657,10 @@ function hiddenSummary({ blocked, cut }: { blocked: number; cut: number }) {
   return [blocked && `${blocked} blocked`, cut && `${cut} cut`].filter(Boolean).join(" and ");
 }
 
-function FilterToolbar({ filter, shown, preservedParams, showChanged, internal, stalledAfterWeeks, exportHref, personas, customerPersonas, activities, hasSteps }: {
+function FilterToolbar({ filter, shown, preservedParams, showChanged, internal, stalledAfterWeeks, exportHref, personas, customerPersonas, activities, hasSteps, versionMenu }: {
   filter: NonNullable<StoryMapView["filter"]>;
+  /** The Version menu, on internal boards whose history has snapshots. */
+  versionMenu?: ReactNode;
   /** True when an activity has steps, so the toolbar offers Expand all and Collapse all. */
   hasSteps?: boolean;
   /** The view's activities, to name the chosen ones. */
@@ -3455,6 +3710,8 @@ function FilterToolbar({ filter, shown, preservedParams, showChanged, internal, 
           {(filter.activity ?? []).map(activity => <input key={activity} type="hidden" name="activity" value={activity} />)}
           {/* Nor do expanded activities: their tiles' links set them, and the form keeps them. */}
           {filter.expand?.length ? <input type="hidden" name="expand" value={filter.expand.join(",")} /> : null}
+          {/* Nor does the version: the Version menu's links set it. */}
+          {filter.version ? <input type="hidden" name="version" value={filter.version} /> : null}
           <StatusMenu status={filter.status} internal={internal} stalled={!!stalledAfterWeeks} hintId={hintId} />
           {personas.length > 0 && <PersonaMenu personas={personas} chosen={filter.persona ?? []} hintId={hintId} />}
           {customerPersonas.length > 1 && <PersonaMenu personas={customerPersonas} chosen={filter.persona ?? []} hintId={hintId} />}
@@ -3472,6 +3729,7 @@ function FilterToolbar({ filter, shown, preservedParams, showChanged, internal, 
           )}
           {internal && <ReleasedSwitch on={!!filter.released} hintId={hintId} />}
           <button type="submit" className="esm-button esm-apply">Apply</button>
+          {versionMenu}
           {hasSteps && (
             <span className="esm-expand-links">
               <a className="esm-button" href={expandHref(filter, preservedParams, "all")}>Expand all</a>
@@ -3531,10 +3789,20 @@ export function StoryMapBoard({
   const testsIndexed = map.audience === "internal" && map.testsIndexed === true;
   const changesIndexed = map.audience === "internal" && map.changesIndexed === true;
   const filtering = isFiltering(map.filter);
-  const settings = dateFormatters(locale, timeZone, now ?? new Date());
+  const versions = map.audience === "internal" ? map.versions : undefined;
+  const shownVersion = versions?.shown;
+  // At an earlier version, times read as they did then, as the view's history does.
+  const settings = dateFormatters(locale, timeZone, now ?? (shownVersion ? new Date(shownVersion.at) : new Date()));
   const links = repositoryLinker(repositoryUrl, repositoryLinks);
   const repository = githubRepository(repositoryUrl);
-  const permalink = (target: { story: string } | { release: string }) => storyMapPermalink(target, { base: permalinkBase, preservedParams });
+  // A permalink at an earlier version opens that version for whoever follows it.
+  const linkParams = shownVersion ? { ...preservedParams, version: shownVersion.id } : preservedParams;
+  const permalink = (target: { story: string } | { release: string }) => storyMapPermalink(target, { base: permalinkBase, preservedParams: linkParams });
+  const versionHrefs = versions && map.filter ? boardVersionHrefs(map.filter, preservedParams) : undefined;
+  const versionsPanelId = `${baseId}-version-changes`;
+  // An earlier version is not the file edits save to, so its board has no edit controls.
+  const personaEditingShown = shownVersion ? false : personaEditing;
+  const storyEditingShown = shownVersion ? false : storyEditing;
 
   const activityTitles = new Map(map.activities.map(activity => [activity.id, activity.title]));
   const releaseTitles = new Map(map.releases.map(release => [release.id, release.title]));
@@ -3618,6 +3886,7 @@ export function StoryMapBoard({
   const personasTab = tabs !== undefined && tabs.view === "personas";
   const analyticsTab = tabs !== undefined && tabs.view === "analytics";
   const actionsTab = tabs !== undefined && tabs.view === "actions";
+  const dependencies = tabs?.view === "dependencies" && map.audience === "internal" ? dependenciesScope(map, tabs) : undefined;
   // Hand-built views from before the Actions tab may have no actions.
   const actionGroups = map.audience === "internal" ? map.actions ?? [] : [];
   const mapPath = map.audience === "internal" ? map.mapPath : undefined;
@@ -3639,7 +3908,9 @@ export function StoryMapBoard({
     return release && <LaneProgress release={release} href={tabs && laneProgressHref(tabs, preservedParams, release)} />;
   };
   // The story map's own parts are hidden on the other tabs.
-  const otherTab = personasTab || actionsTab || analyticsTab;
+  const otherTab = personasTab || actionsTab || analyticsTab || !!dependencies;
+  // The Dependencies tab's nodes open the story panels, and those panels link on to persona and release panels.
+  const panels = !otherTab || !!dependencies;
   // The panel a permalink opens, which board.js shows on load. Customers have no release panels, so their release links only scroll.
   const linkedStoryId = map.filter?.story;
   const linkedReleaseId = map.filter?.release;
@@ -3695,7 +3966,7 @@ export function StoryMapBoard({
       <div className="esm-frame">
         {tabs && (
           <BoardTabs
-            current={personasTab ? "personas" : actionsTab ? "actions" : analyticsTab ? "analytics" : "map"}
+            current={personasTab ? "personas" : dependencies ? "dependencies" : actionsTab ? "actions" : analyticsTab ? "analytics" : "map"}
             filter={tabs}
             preservedParams={preservedParams}
             stories={tabs.total}
@@ -3703,7 +3974,13 @@ export function StoryMapBoard({
             actions={countStoryMapActions(actionGroups)}
           />
         )}
-        {personasTab && <PersonasPage personas={personaList} filter={tabs} preservedParams={preservedParams} baseId={baseId} editing={personaEditing} />}
+        {shownVersion && versionHrefs && (
+          <VersionBanner shown={shownVersion} panelId={versionsPanelId} currentHref={versionHrefs.version()} longDate={longDates(settings)} />
+        )}
+        {personasTab && <PersonasPage personas={personaList} filter={tabs} preservedParams={preservedParams} baseId={baseId} editing={personaEditingShown} />}
+        {dependencies && tabs && map.audience === "internal" && (
+          <DependenciesPage map={map} scope={dependencies} filter={tabs} preservedParams={preservedParams} storyPanelIds={panelIdsByStory} baseId={baseId} />
+        )}
         {analyticsTab && map.audience === "internal" && <AnalyticsPage map={map} filter={tabs} preservedParams={preservedParams} settings={settings} baseId={baseId} storyHref={id => permalink({ story: id })} />}
         {actionsTab && map.audience === "internal" && (
           <ActionsPage
@@ -3730,6 +4007,7 @@ export function StoryMapBoard({
             customerPersonas={[...lookup.customer.values()]}
             activities={map.activities}
             hasSteps={activitySteps.size > 0}
+            versionMenu={versions && versionHrefs ? <VersionMenu versions={versions} hrefs={versionHrefs} date={settings.date} /> : undefined}
           />
         )}
         {!otherTab && hideInactive && (
@@ -3812,7 +4090,7 @@ export function StoryMapBoard({
         ) : !filtering && <p className="esm-empty">There are no stories to show yet.</p>}
       </div>
       {showVersion && <VersionFooter internal={internal} />}
-      {!otherTab && placed.map(story => (
+      {panels && placed.map(story => (
         <StoryDetail
           key={story.id}
           story={story}
@@ -3837,11 +4115,13 @@ export function StoryMapBoard({
           releaseTitles={releaseTitles}
           webAgents={webAgents}
           repository={repository}
-          editing={internal ? storyEditing || undefined : undefined}
+          editing={internal ? storyEditingShown || undefined : undefined}
           actions={internal ? { groups: actionGroups, links: actionLinks, tabHref: itemActionsHref(story.id) } : undefined}
+          versionsHref={versionHrefs?.versionsOf(story.id)}
         />
       ))}
-      {!otherTab && personaList.map(persona => (
+      {shownVersion && versionHrefs && <VersionChangesPanel shown={shownVersion} panelId={versionsPanelId} hrefs={versionHrefs} date={settings.date} />}
+      {panels && personaList.map(persona => (
         <PersonaDetail
           key={persona.id}
           persona={persona}
@@ -3851,7 +4131,7 @@ export function StoryMapBoard({
           openHref={tabs && personaPageHref(tabs, persona.id, preservedParams)}
         />
       ))}
-      {!otherTab && internalReleases && showGrid && releases.map((release, index) => (
+      {panels && internalReleases && showGrid && releases.map((release, index) => (
         <ReleaseDetail
           key={release.id}
           release={present(internalReleases.get(release.id), `release ${release.id}`)}

@@ -3,6 +3,7 @@ import { storyMapBrief, type StoryMapBriefOptions } from "./brief.js";
 import { filterStoryMapView, readStoryMapFilters } from "./filter.js";
 import { jobStepCounter, personaColourCount, personaInitials, storyPersonaResolver } from "./personas.js";
 import type { AnalyticsMeasure, AnalyticsMilestone, AnalyticsPeriod, AnalyticsView } from "./analytics.js";
+import type { DependencyGraphDepth, DependencyGraphShow } from "./dependency-graph.js";
 import type { StoryChange, StoryHistoryEvent, StoryLastEdit, StoryMapHistory } from "./history.js";
 import { releaseDeliveryOrder, type ReleaseDeliveryOrder } from "./delivery-order.js";
 import { storyMapReadiness, type StoryReadiness } from "./readiness.js";
@@ -10,6 +11,7 @@ import { defaultStalledAfterWeeks, loadStoryMap, type EstimatePoints, type Story
 import type { StoryMapTests, StoryTestEntry } from "./tests-index.js";
 import { customerStatus, isActiveStatus, storyStatuses, type StoryStatus, type StoryStatusFilter } from "./status.js";
 import { present } from "./present.js";
+import { storyMapAtVersion, storyMapVersions, type StoryMapVersions } from "./view-versions.js";
 
 export interface StoryMapViewer {
   roles?: readonly string[];
@@ -244,9 +246,15 @@ export interface StoryMapFilterState {
   activity?: string[];
   /**
    * `personas` when the board shows the Personas tab, with the first of `persona` as its page, or the
-   * first persona when none is chosen. `analytics` when it shows the Analytics tab. Internal views only.
+   * first persona when none is chosen. `analytics` when it shows the Analytics tab, and `dependencies`
+   * the Dependencies tab. Internal views only.
    */
-  view?: "personas" | "actions" | "analytics";
+  view?: "personas" | "actions" | "analytics" | "dependencies";
+  /**
+   * The Dependencies tab's choices, with defaults filled in: how far upstream the graph goes, and
+   * whether it shows as a graph or a list. Present with `view: "dependencies"`. Its release is `release`.
+   */
+  dependencies?: { depth: DependencyGraphDepth; show: DependencyGraphShow };
   /** What the Actions tab narrows its list to, keeping only values the view has. Internal views only. */
   actions?: StoryMapActionFilter;
   /** The Analytics tab's choices, with defaults filled in. Present with `view: "analytics"`. */
@@ -267,6 +275,8 @@ export interface StoryMapFilterState {
   released?: true;
   /** IDs of the activities expanded into their steps, in map order. Only activities with steps, and internal views only. */
   expand?: string[];
+  /** The named version the board shows, from `?version=`, when the history has its snapshot. Internal views only. */
+  version?: string;
   /** Number of stories in the view before filtering. */
   total: number;
   /** Blocked and cut stories that match the other filters but are hidden by the default status filter. */
@@ -323,6 +333,11 @@ export type StoryMapView =
     actionsCheckedAt: string;
     /** The map's path in the repository, from `mapFile`, for linking each action's line. */
     mapPath?: string;
+    /**
+     * The named versions for the board's Version picker, when the history has `snapshots` and the
+     * view came from `getStoryMapPage`. Internal views only: the customer view ignores `?version`.
+     */
+    versions?: StoryMapVersions;
   })
   | (StoryMapBaseView & {
     audience: "all-users";
@@ -706,6 +721,8 @@ export interface StoryMapPageOptions<Viewer extends StoryMapViewer = StoryMapVie
   /**
    * The request's query parameters, such as `url.searchParams`. The `q`,
    * `status`, `changed`, `persona`, `job` and `activity` filters, the `view`, the Analytics tab's `period`, `completed` and `chart`, `released` and `expand`, and a permalink's `story` or `release` are read from them, and anything else is ignored.
+   * For internal viewers, `version` shows a named version from the history's `snapshots`, and
+   * `versionsOf` lists the named versions that changed a story. The customer view ignores both.
    */
   searchParams?: URLSearchParams;
 }
@@ -726,8 +743,23 @@ export function getStoryMapPage<Viewer extends StoryMapViewer>(
   options: StoryMapPageOptions<Viewer> = {},
 ): StoryMapView | null {
   const { searchParams, ...access } = options;
-  const view = getStoryMapForViewer(map, viewer, access);
-  return view && filterStoryMapView(view, readStoryMapFilters(searchParams ?? new URLSearchParams()), { now: access.now });
+  const params = searchParams ?? new URLSearchParams();
+  // Only internal viewers can choose a version, so the customer view never reads `?version`.
+  const internal = !!viewer && (access.canViewInternal ?? hasDefaultInternalRole)(viewer) === true;
+  const at = internal ? storyMapAtVersion(access.history, params.get("version")) : undefined;
+  // At a version, the map, history and time are as they were then. The map file's lines are today's, and a
+  // brief would hand an agent stories as they were then, so both are left out.
+  const shownAccess = at ? { ...access, history: at.history, now: at.now, mapFile: undefined, brief: undefined } : access;
+  const view = getStoryMapForViewer(at?.map ?? map, viewer, shownAccess);
+  const filtered = view && filterStoryMapView(view, readStoryMapFilters(params), { now: shownAccess.now });
+  if (filtered?.audience !== "internal") return filtered;
+  const versions = storyMapVersions(access.history, map, { ...(at ? { shown: at } : {}), storyId: params.get("versionsOf") });
+  if (!versions) return filtered;
+  return {
+    ...filtered,
+    ...(filtered.filter && versions.shown ? { filter: { ...filtered.filter, version: versions.shown.id } } : {}),
+    versions,
+  };
 }
 
 /**
