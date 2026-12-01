@@ -142,7 +142,7 @@ The release starts with a spike, ESM-174, which puts a simple delivery report in
 | Re-estimated | The agreed estimate of a story in scope changes. | 0 | the difference |
 | Estimated later | A story that was in scope without an estimate gets its first one. | 0 | + its first estimate, totalled apart from growth |
 
-A move is shown on both releases, as moved out of one and moved into the other, each with a link to the other release. A story that moves in and later out again shows both moves and nets to zero. A story added to the map already merged counts as **Added**, with its estimate if it has one; it adds scope and completes it at once, and ESM-135 lists it as having no lead time to measure. A story deleted from the map, which the guide asks people not to do, counts as removed and is labelled so. Status changes on the way to delivery (`planned`, `in-progress`, `blocked`, `merged`, `shipped`), and edits to a title, summary, priority, dependencies or personas, are not scope changes. A story keeps its ID through renames, so a rename is not a removal and an addition. The baseline scope plus the changes of every kind, including **Estimated later**, equals today's active scope, in stories and in points, and the tests check it.
+A move is shown on both releases, as moved out of one and moved into the other, each with a link to the other release. A story that moves in and later out again shows both moves and nets to zero. A story added to the map already merged counts as **Added**, with its estimate if it has one; it adds scope and completes it at once, and ESM-135 lists it as having no lead time to measure. A story deleted from the map, which the guide asks people not to do, counts as removed and is labelled so. *Left out of ESM-136 by the owner's agreement:* the history file records no event when a story leaves the map, so a deleted story appears in neither the baseline nor today's scope. ESM-200 adds that event. Status changes on the way to delivery (`planned`, `in-progress`, `blocked`, `merged`, `shipped`), and edits to a title, summary, priority, dependencies or personas, are not scope changes. A story keeps its ID through renames, so a rename is not a removal and an addition. The baseline scope plus the changes of every kind, including **Estimated later**, equals today's active scope, in stories and in points, and the tests check it.
 
 **Where people see it.**
 
@@ -171,6 +171,8 @@ A move is shown on both releases, as moved out of one and moved into the other, 
 **Scope:** a **Flow** view in the Analytics tab (`show=flow`), with a cumulative-flow chart by observed status over time, current WIP/blocked ageing, status transition interpretation and filters by release. Prefer actionable story links over individual productivity ranking.
 
 **Acceptance:** every story belongs to only one status at each snapshot; statuses sum to observed inventory; unknown prehistory is labelled; historical reclassifications are handled consistently. A story counts under its ID at the time, so a story given a new ID leaves the flow under the old one and joins it under the new one, labelled, and is never counted twice on one day.
+
+*Left out of ESM-138 by the owner's agreement:* the history file records no event when a story leaves the map, so a story given a new ID drops out of the flow under its old ID, without a label, and counts under the new one from when it was added. It is still never counted twice on one day. ESM-200 adds that event.
 
 **Depends on:** ESM-130 and ESM-131.
 
@@ -294,7 +296,7 @@ Consequential decision, agreed for ESM-130 and ESM-136: extend two saved formats
 
 ## Decisions to settle before implementation
 
-The owner accepted every proposed answer below on 30 November 2026, in chat: “Accept the proposed answers for 0.8.3 and 0.8.4”, and agreed the ESM-136 estimate on 1 December 2026.
+The owner accepted every proposed answer below on 30 November 2026, in chat: “Accept the proposed answers for 0.8.3 and 0.8.4”, and on 1 December 2026 agreed the ESM-136 estimate and accepted leaving two behaviours out of ESM-136 and ESM-138.
 
 - Whether a 'completed' story that subsequently reopens should reduce cumulative burn-up or whether separate net-completed versus ever-completed series should be offered. Agreed by Duncan Malcolm, the repository owner, on 30 November 2026: net-completed, with status history explaining reversals.
 - When a story is moved between releases, whether its earlier delivered work appears historically in its old release. Agreed by Duncan Malcolm, the repository owner, on 30 November 2026: yes for historical snapshots, with a separate current-scope view.
@@ -307,6 +309,7 @@ The owner accepted every proposed answer below on 30 November 2026, in chat: “
 - What a baseline dated today means (ESM-136). It is the scope at the end of that UTC day, so changes later the same day still join it. Agreed by Duncan Malcolm, the repository owner, on 30 November 2026: keep the end-of-day rule, and have `release-baseline` say so when the date is today, suggesting `--date` with yesterday when the scope was agreed earlier.
 - How the Analytics tab switches between its views (ESM-132, ESM-135, ESM-136, ESM-138). Settled in both mockups: a row of view tabs (Delivered, Release progress, Scope, Lead time, Flow), each a link with a `show` query parameter, in place of a **Show** select, which gets hard to scan at five views.
 - Whether the board or `story-map actions` should prompt for a baseline once a release has a story in progress (ESM-136). Agreed by Duncan Malcolm, the repository owner, on 30 November 2026: no. The field is optional, and a prompt would nag every host that does not use baselines.
+- Whether ESM-136 and ESM-138 ship without the two behaviours that need a removal event in the history: a story deleted from the map counting as removed (ESM-136), and a story given a new ID leaving the flow under the old ID and joining under the new one, labelled (ESM-138). Agreed by Duncan Malcolm, the repository owner, in chat on 1 December 2026: “Yes, accept them”. Both are left out for now, and ESM-200, in the Icebox, records when a story leaves the map so they can follow. That story changes the history file's format, so a person agrees that decision before it starts.
 - Whether the ESM-136 estimate still holds (ESM-136). The spec names a release panel line, an Analytics table and a CLI command as well as the field, and the team agreed 5 points before the spec was written. Agreed by Duncan Malcolm, the repository owner, in chat on 1 December 2026: “ESM-136 at 5 points is agreed”.
 
 ## Not now

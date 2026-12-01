@@ -3482,3 +3482,28 @@ stories:
       Not included: editing the pull request from the board.
     sources:
       - docs/plans/visual-slice-editing.md#15-open-a-live-proposal-from-its-pull-request
+  - id: ESM-200
+    title: Record when a story leaves the map in the history
+    activity: track
+    release: icebox
+    status: planned
+    dependsOn:
+      - ESM-136
+      - ESM-138
+    jobs:
+      - get-oriented
+      - agree-first-release-plan
+    summary: |-
+      The history does not record when a story leaves the map, so delivery views cannot show it.
+      With that event, the Scope view counts a deleted story as removed, and the Flow view shows a renumbered story leaving and rejoining.
+      Done when: story-map history records it, both views label it, and older history files still read.
+      Not included: undoing a removal.
+    notes: |-
+      Plan: docs/plans/delivery-metrics.md#7-baseline-releases-and-expose-scope-changes and docs/plans/delivery-metrics.md#8-display-cumulative-flow-and-bottlenecks, which record why these two behaviours were left out of ESM-136 and ESM-138.
+      The owner accepted leaving them out in chat on 1 December 2026: "Yes, accept them".
+
+      This adds an event to the history file, a saved format, so a person must agree that decision before the story goes in-progress.
+      No estimate yet: the team agrees one before the story starts.
+    sources:
+      - docs/plans/delivery-metrics.md#7-baseline-releases-and-expose-scope-changes
+      - docs/plans/delivery-metrics.md#8-display-cumulative-flow-and-bottlenecks
