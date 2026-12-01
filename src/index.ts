@@ -35,6 +35,8 @@ export type {
   StoryTestLink,
   StoryMapView,
   StoryMapViewer,
+  StoryMapViewHistory,
+  StoryMapViewScopeEvent,
 } from "./view.js";
 export { changedWithinOptions, filterStoryMapView, readStoryMapFilters } from "./filter.js";
 export { analyticsCompleteStatuses, analyticsMeasures, analyticsMilestones, analyticsPeriods, analyticsWindow, storyCompletedAt, storyMapAnalytics } from "./analytics.js";

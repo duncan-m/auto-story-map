@@ -707,6 +707,8 @@ a.esm-lane-progress:focus-visible { outline: 2px solid var(--esm-accent); outlin
 .esm-release-story .esm-card-id { flex: 0 0 auto; }
 .esm-dependencies-heading { margin: 12px 0 6px; color: var(--esm-muted); font-size: .75rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .esm-dependencies-heading:first-of-type { margin-top: 0; }
+.esm-dependencies-graph { margin: 10px 0 0; font-size: .8125rem; }
+.esm-dependencies-graph a { color: var(--esm-accent-ink); font-weight: 600; }
 .esm-dependencies { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .esm-dependencies li { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--esm-card-line); border-radius: 10px; background: var(--esm-paper); }
 .esm-dependencies li:has(button:hover) { border-color: var(--esm-card-hover); }
@@ -737,6 +739,9 @@ button.esm-dependency-link:hover .esm-dependency-title { text-decoration: underl
 .esm-dep-scope { margin-left: auto; }
 .esm-dep-body { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; border-top: 1px solid var(--esm-line); }
 .esm-dep-main { display: grid; align-content: start; gap: 10px; min-width: 0; padding: 14px 17px; border-right: 1px solid var(--esm-line); }
+.esm-dep-note a { color: inherit; font-weight: 600; }
+/* A percentage width, so the longest story title cannot widen the toolbar past a phone screen. */
+.esm-dep-story-select { width: min(22rem, 100%); }
 .esm-dep-note { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--esm-stalled-bg); color: var(--esm-stalled); font-size: .875rem; line-height: 1.45; }
 .esm-dep-canvas { position: relative; max-height: min(70vh, 720px); overflow: auto; border: 1px solid var(--esm-line); border-radius: 12px; background: var(--esm-canvas); }
 .esm-dep-canvas:focus-visible { outline: 2px solid var(--esm-accent); outline-offset: 2px; }
@@ -750,6 +755,7 @@ button.esm-dependency-link:hover .esm-dependency-title { text-decoration: underl
 .esm-dep-node { position: absolute; box-sizing: border-box; display: grid; align-content: start; gap: 6px; margin: 0; padding: 10px 12px; border: 1px dashed var(--esm-card-line); border-radius: 12px; background: var(--esm-paper); box-shadow: 0 1px 2px var(--esm-shadow); color: var(--esm-ink); font: inherit; text-align: left; }
 button.esm-dep-node { cursor: pointer; }
 .esm-dep-node[data-in-release] { border: 1.5px solid var(--esm-accent); }
+.esm-dep-node[data-focus] { border: 2.5px solid var(--esm-accent); box-shadow: 0 0 0 3px var(--esm-hover); }
 .esm-dep-node:is([data-status="merged"], [data-status="shipped"]) { border-color: var(--esm-line); background: var(--esm-canvas); box-shadow: none; }
 .esm-dep-node:is([data-status="merged"], [data-status="shipped"]) .esm-dep-node-title { color: var(--esm-muted); font-weight: 500; }
 .esm-dep-node:hover { border-color: var(--esm-card-hover); }
@@ -767,6 +773,7 @@ button.esm-dep-node { cursor: pointer; }
 .esm-dep-key { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; color: var(--esm-muted); font-size: .75rem; list-style: none; }
 .esm-dep-key i { display: inline-block; width: 18px; height: 11px; margin-right: 5px; border-radius: 3px; vertical-align: -1px; }
 .esm-dep-key i[data-key="in-release"] { border: 1.5px solid var(--esm-accent); }
+.esm-dep-key i[data-key="focus"] { border: 2.5px solid var(--esm-accent); }
 .esm-dep-key i[data-key="other"] { border: 1px dashed var(--esm-faint); }
 .esm-dep-key i[data-key="unmet"] { height: 0; border-top: 2px solid var(--esm-card-hover); border-radius: 0; }
 .esm-dep-key i[data-key="met"] { height: 0; border-top: 2px dashed var(--esm-faint); border-radius: 0; }
@@ -776,6 +783,7 @@ button.esm-dep-node { cursor: pointer; }
 .esm-dep-list th, .esm-dep-list td { padding: 8px 12px; border-bottom: 1px solid var(--esm-line); text-align: left; vertical-align: middle; }
 .esm-dep-list thead th { background: var(--esm-canvas); color: var(--esm-muted); font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; }
 .esm-dep-list tbody th { font-weight: 400; }
+.esm-dep-list tr[data-focus] :is(th, td) { background: var(--esm-hover); font-weight: 600; }
 .esm-dep-list-story { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
 .esm-dep-list-story:hover .esm-card-id { text-decoration: underline; }
 .esm-dep-link { color: var(--esm-ink); font-weight: 650; }
@@ -865,6 +873,8 @@ button.esm-persona-chip:hover { background: var(--esm-hover); }
 .esm-segment { display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 3px 10px; border-radius: 7px; color: var(--esm-muted); font-size: .8125rem; font-weight: 650; text-decoration: none; }
 .esm-segment:hover { background: var(--esm-hover); color: var(--esm-ink); }
 .esm-segment[aria-current] { background: var(--esm-ink); color: var(--esm-paper); }
+.esm-segment[aria-disabled] { opacity: .5; }
+.esm-segment[aria-disabled]:hover { background: none; color: var(--esm-muted); }
 .esm-segment[aria-current] .esm-kind-chip-count { background: rgb(255 255 255 / .2); color: inherit; }
 .esm-item-type { display: inline-flex; align-items: center; gap: 6px; color: var(--esm-ink); font-size: .8125rem; font-weight: 650; white-space: nowrap; }
 .esm-item-type::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--esm-faint); }
@@ -1016,10 +1026,45 @@ button.esm-persona-chip:hover { background: var(--esm-hover); }
 .esm-analytics-none { color: var(--esm-faint); font-style: italic; }
 .esm-analytics-more { margin: 12px 0 0; }
 .esm-analytics-more > summary { padding: 6px 0; font-size: .875rem; }
+/* Release progress (ESM-132) and velocity (ESM-133). */
+/* Points sit on one muted line under the tiles, since they matter less on a first read. */
+.esm-analytics-points { max-width: 90ch; margin: -24px 0 36px; color: var(--esm-muted); font-size: .8125rem; line-height: 1.5; }
+.esm-analytics-totals.esm-burn-tiles-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.esm-analytics-totals.esm-burn-tiles-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 600px; }
+.esm-burn { margin: 0 0 6px; }
+.esm-burn svg { display: block; width: 100%; height: auto; overflow: visible; }
+.esm-burn-grid line { stroke: var(--esm-line); }
+.esm-burn-grid text, .esm-burn-axis text { fill: var(--esm-faint); font-size: 12px; }
+.esm-burn-grid text { text-anchor: end; }
+.esm-burn-axis text { text-anchor: middle; }
+.esm-burn-done-area { fill: color-mix(in srgb, var(--esm-accent) 18%, transparent); }
+.esm-burn-done { fill: none; stroke: var(--esm-accent); stroke-width: 2.5; }
+.esm-burn-scope { fill: none; stroke: var(--esm-ink); stroke-width: 2; }
+.esm-burn-left-area { fill: color-mix(in srgb, var(--esm-status-blocked) 10%, transparent); }
+.esm-burn-left { fill: none; stroke: var(--esm-status-blocked); stroke-width: 2.5; }
+.esm-burn-point { fill: var(--esm-paper); stroke: var(--esm-ink); stroke-width: 2; }
+.esm-burn-change rect { fill: var(--esm-paper); stroke: var(--esm-card-line); }
+.esm-burn-change text { fill: var(--esm-ink); font-size: 11.5px; font-weight: 650; text-anchor: middle; }
+.esm-burn-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 36px; padding: 0 4px; color: var(--esm-muted); font-size: .8125rem; }
+.esm-burn-key span { display: inline-flex; align-items: center; gap: 7px; }
+.esm-burn-key i { display: inline-block; width: 18px; height: 0; border-top: 2.5px solid; }
+.esm-burn-key-scope { color: var(--esm-ink); }
+.esm-burn-key-done { color: var(--esm-accent); }
+.esm-burn-key-left { color: var(--esm-status-blocked); }
+.esm-burn-key .esm-burn-key-change { width: 22px; height: 14px; border: 1px solid var(--esm-card-line); border-radius: 4px; background: var(--esm-paper); }
+.esm-analytics-table td.esm-added { color: var(--esm-status-shipped); }
+.esm-analytics-table td.esm-removed { color: var(--esm-status-cut); }
+.esm-analytics-table td .esm-analytics-cov { white-space: normal; }
+.esm-analytics-table .esm-unknown th, .esm-analytics-table .esm-unknown td { color: var(--esm-faint); font-style: italic; }
+.esm-analytics-table .esm-unknown td { text-align: left; }
+.esm-analytics-bar.esm-unknown span:first-child { color: var(--esm-faint); font-weight: 500; font-style: italic; }
+.esm-analytics-bar.esm-unknown span:last-child { height: 100%; box-sizing: border-box; border: 1px dashed var(--esm-card-line); border-bottom: 0; background: repeating-linear-gradient(135deg, var(--esm-canvas) 0 6px, var(--esm-hover) 6px 12px); }
+.esm-analytics-axis small { display: block; color: var(--esm-faint); font-size: .6875rem; }
+.esm-analytics-state { margin: 8px 0 0; padding: 18px 20px; border: 1px dashed var(--esm-card-line); border-radius: 12px; background: var(--esm-canvas); color: var(--esm-muted); font-size: .875rem; line-height: 1.5; }
+.esm-analytics-state h4 { margin: 0 0 6px; color: var(--esm-ink); font-size: .9375rem; }
+.esm-analytics-state p { margin: 0; }
 /* Two sections of one view, such as Flow's chart and its waiting stories, sit well apart. */
 .esm-analytics-part + .esm-analytics-part { margin-top: 64px; padding-top: 8px; border-top: 1px solid var(--esm-line); }
-/* Points sit on one muted line under the tiles, since they matter less on a first read. */
-.esm-analytics-points { max-width: 90ch; margin: -24px 0 32px; color: var(--esm-muted); font-size: .875rem; line-height: 1.55; }
 /* The Scope and Flow charts. The tables under them are the accessible data. */
 .esm-analytics-figure { margin: 0 0 32px; }
 .esm-scope-chart, .esm-flow-chart { display: block; width: 100%; height: auto; overflow: visible; }
@@ -1223,6 +1268,14 @@ button.esm-persona-chip:hover { background: var(--esm-hover); }
   .esm-analytics-chart, .esm-analytics-axis { gap: 4px; padding: 0; }
   .esm-analytics-bar { font-size: .6875rem; }
   .esm-analytics-axis { margin-bottom: 28px; font-size: .6875rem; }
+  .esm-analytics-totals.esm-burn-tiles-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .esm-analytics-points { margin: -16px 0 28px; }
+  .esm-burn-key { margin-bottom: 28px; }
+  /* The chart keeps a readable size and scrolls sideways; the table below holds the same numbers. */
+  .esm-burn { overflow-x: auto; }
+  .esm-burn svg { width: 600px; max-width: none; }
+  /* Twelve narrow bars leave no room for words: the hatching says not known, and the table says when the history starts. */
+  .esm-analytics-bar.esm-unknown span:first-child, .esm-analytics-axis small { display: none; }
   .esm-persona-page { display: block; }
   .esm-actions { padding: 14px 12px 20px; }
   .esm-actions-filters .esm-results { margin-left: 0; flex-basis: 100%; }

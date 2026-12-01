@@ -199,11 +199,11 @@ test("ESM-135: reads show=lead and a release on the Analytics tab only", () => {
   assert.equal(readStoryMapFilters(new URLSearchParams("show=release")).show, undefined);
   const internal = getStoryMapForViewer(mapOf([["S-1", "merged"]]), engineer);
   const page = filterStoryMapView(internal, { view: "analytics", show: "lead", release: "builder-mvp" });
-  assert.deepEqual(page.filter.analytics, { period: "day", completed: "merged", chart: "stories", show: "lead", release: "builder-mvp" });
+  assert.deepEqual(page.filter.analytics, { period: "day", completed: "merged", chart: "stories", show: "lead", burn: "up", units: "stories", weeks: 8, release: "builder-mvp" });
   // On the Analytics tab the release narrows the view, not a panel.
   assert.equal(page.filter.release, undefined);
   // An unknown release or view is ignored.
-  assert.deepEqual(filterStoryMapView(internal, { view: "analytics", show: "release", release: "nope" }).filter.analytics, { period: "day", completed: "merged", chart: "stories", show: "periods" });
+  assert.deepEqual(filterStoryMapView(internal, { view: "analytics", show: "charts", release: "nope" }).filter.analytics, { period: "day", completed: "merged", chart: "stories", show: "periods", burn: "up", units: "stories", weeks: 8 });
   // The map keeps a release permalink as before.
   assert.equal(filterStoryMapView(internal, { release: "builder-mvp" }).filter.release, "builder-mvp");
 });
@@ -227,7 +227,7 @@ test("ESM-135: the board's Lead time view shows the tiles, distribution and each
   }));
 
   const html = render("view=analytics&show=lead&release=builder-mvp&period=week");
-  assert.match(html, /<nav class="esm-analytics-views" aria-label="Analytics views"><a class="esm-analytics-view" href="\?view=analytics&amp;period=week&amp;completed=merged&amp;chart=stories&amp;release=builder-mvp">Delivered<\/a><a class="esm-analytics-view" href="\?view=analytics&amp;show=scope&amp;period=week&amp;completed=merged&amp;chart=stories&amp;release=builder-mvp">Scope<\/a><a class="esm-analytics-view" href="\?view=analytics&amp;show=lead&amp;period=week&amp;completed=merged&amp;chart=stories&amp;release=builder-mvp" aria-current="page">Lead time<\/a><a class="esm-analytics-view" href="\?view=analytics&amp;show=flow&amp;period=week&amp;completed=merged&amp;chart=stories&amp;release=builder-mvp">Flow<\/a><\/nav>/);
+  assert.match(html, /<nav class="esm-analytics-views" aria-label="Analytics views"><a class="esm-analytics-view" href="\?view=analytics&amp;period=week&amp;completed=merged&amp;chart=stories&amp;release=builder-mvp">Delivered<\/a><a class="esm-analytics-view" href="\?view=analytics&amp;show=release&amp;period=week&amp;completed=merged&amp;chart=stories&amp;release=builder-mvp">Release progress<\/a><a class="esm-analytics-view" href="\?view=analytics&amp;show=scope&amp;period=week&amp;completed=merged&amp;chart=stories&amp;release=builder-mvp">Scope<\/a><a class="esm-analytics-view" href="\?view=analytics&amp;show=lead&amp;period=week&amp;completed=merged&amp;chart=stories&amp;release=builder-mvp" aria-current="page">Lead time<\/a><a class="esm-analytics-view" href="\?view=analytics&amp;show=flow&amp;period=week&amp;completed=merged&amp;chart=stories&amp;release=builder-mvp">Flow<\/a><\/nav>/);
   // The view tabs and the menus share one row, with no heading repeating the menus' values.
   assert.match(html, /<div class="esm-toolbar esm-analytics-toolbar"><nav class="esm-analytics-views" aria-label="Analytics views">.*?<\/nav><form class="esm-filters" aria-label="Analytics options"/);
   assert.doesNotMatch(html, /esm-toolbar-label|merged view/);

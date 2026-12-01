@@ -1,6 +1,6 @@
-import { storyStateAt, storyTimelines, type ScopeHistoryInput, type StoryTimelines } from "./scope-history.js";
+import { scopeHistoryOfView, storyStateAt, storyTimelines, type StoryTimelines } from "./scope-history.js";
 import { storyStatuses, type StoryStatus } from "./status.js";
-import type { InternalStoryCard } from "./view.js";
+import type { InternalStoryCard, StoryMapViewHistory } from "./view.js";
 
 /**
  * Cumulative flow and waiting work (ESM-138): how many stories sat in each status at the end of
@@ -71,16 +71,6 @@ const dayMs = 24 * 60 * 60 * 1000;
 const dayOf = (time: number) => Math.floor(time / dayMs) * dayMs;
 const emptyCounts = () => Object.fromEntries(storyStatuses.map(status => [status, 0])) as Record<StoryStatus, number>;
 
-/** The view's history as the history file's parts that ESM-131's timelines read. */
-export function flowHistoryInput(
-  stories: readonly Pick<InternalStoryCard, "id" | "history">[],
-  history: Pick<ScopeHistoryInput, "generatedAt" | "complete" | "firstVersion" | "scopeEvents">,
-): ScopeHistoryInput {
-  // The view keeps each story's events newest first, so put them back in the order they happened.
-  const events = stories.flatMap(story => [...(story.history ?? [])].reverse().map(entry => ({ storyId: story.id, ...entry })));
-  return { ...history, events };
-}
-
 /** When the story last entered its status now, from its history, newest first. Undefined when the history does not say. */
 function waitingSince(story: Pick<InternalStoryCard, "status" | "history">, firstCommit: string | undefined): string | undefined {
   const latest = story.history?.[0];
@@ -149,12 +139,12 @@ function waitingStories(stories: readonly InternalStoryCard[], firstCommit: stri
  * are marked unknown rather than zero. The same map and history always give the same result.
  */
 export function storyMapFlow(
-  view: { stories: readonly InternalStoryCard[]; history: Pick<ScopeHistoryInput, "generatedAt" | "complete" | "firstVersion" | "scopeEvents"> },
+  view: { stories: readonly InternalStoryCard[]; history: StoryMapViewHistory },
   options: StoryMapFlowOptions = {},
 ): StoryMapFlow {
   const now = (options.now ?? new Date()).getTime();
   const size = Math.max(1, Math.min(flowMaxDays, Math.floor(options.days ?? flowDefaultDays)));
-  const input = flowHistoryInput(view.stories, view.history);
+  const input = scopeHistoryOfView(view);
   const timelines = storyTimelines(view.stories, input);
   const generatedAt = Date.parse(view.history.generatedAt);
 

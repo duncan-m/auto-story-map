@@ -2,9 +2,9 @@ import { getStoryMapActions, type StoryMapActionFilter, type StoryMapActionGroup
 import { storyMapBrief, type StoryMapBriefOptions } from "./brief.js";
 import { filterStoryMapView, readStoryMapFilters } from "./filter.js";
 import { jobStepCounter, personaColourCount, personaInitials, storyPersonaResolver } from "./personas.js";
-import type { AnalyticsMeasure, AnalyticsMilestone, AnalyticsPeriod, AnalyticsView } from "./analytics.js";
+import type { AnalyticsBurn, AnalyticsMeasure, AnalyticsMilestone, AnalyticsPeriod, AnalyticsUnits, AnalyticsView, AnalyticsWeeks } from "./analytics.js";
 import type { DependencyGraphDepth, DependencyGraphShow } from "./dependency-graph.js";
-import type { StoryChange, StoryHistoryEvent, StoryLastEdit, StoryMapHistory } from "./history.js";
+import type { StoryChange, StoryEstimateEvent, StoryHistoryEvent, StoryLastEdit, StoryMapHistory, StoryMapHistoryStart, StoryReleaseEvent } from "./history.js";
 import { releaseDeliveryOrder, type ReleaseDeliveryOrder } from "./delivery-order.js";
 import { releaseBaseline, type ReleaseBaseline } from "./release-baseline.js";
 import { storyMapReadiness, type StoryReadiness } from "./readiness.js";
@@ -258,10 +258,19 @@ export interface StoryMapFilterState {
    */
   view?: "personas" | "actions" | "analytics" | "dependencies";
   /**
-   * The Dependencies tab's choices, with defaults filled in: how far upstream the graph goes, and
-   * whether it shows as a graph or a list. Present with `view: "dependencies"`. Its release is `release`.
+   * The Dependencies tab's choices, with defaults filled in: how far the graph follows links, and
+   * whether it shows as a graph or a list. Present with `view: "dependencies"`. Its release is `release`,
+   * unless it focuses on `story`. `status` narrows the graph, which shows every status without it, and
+   * `nodes: "all"` shows a large graph in full. `stale` holds a linked story or release the view does not have.
    */
-  dependencies?: { depth: DependencyGraphDepth; show: DependencyGraphShow };
+  dependencies?: {
+    depth: DependencyGraphDepth;
+    show: DependencyGraphShow;
+    status?: StoryStatusFilter[];
+    nodes?: "all";
+    story?: string;
+    stale?: { story?: string; release?: string };
+  };
   /** What the Actions tab narrows its list to, keeping only values the view has. Internal views only. */
   actions?: StoryMapActionFilter;
   /** The Analytics tab's choices, with defaults filled in. Present with `view: "analytics"`. */
@@ -269,9 +278,15 @@ export interface StoryMapFilterState {
     period: AnalyticsPeriod;
     completed: AnalyticsMilestone;
     chart: AnalyticsMeasure;
-    /** The view: `periods` (Delivered) or `lead` (Lead time). */
+    /** The view: `periods` (Delivered), `release` (Release progress) or `lead` (Lead time). */
     show: AnalyticsView;
-    /** The release the Lead time view is narrowed to, when it is in the view. */
+    /** Release progress's chart: a burn-`up` (the default) or burn-`down`. */
+    burn: AnalyticsBurn;
+    /** Release progress's units: `stories` (the default) or `points`. */
+    units: AnalyticsUnits;
+    /** How many weeks Release progress and Delivered by week show: 8 (the default) or 12. */
+    weeks: AnalyticsWeeks;
+    /** The release Release progress shows and Lead time is narrowed to, when it is in the view. */
     release?: string;
   };
   /** The story a permalink opened, when it is in the view. It is kept whatever the other filters say. */
@@ -294,12 +309,47 @@ interface StoryMapBaseView {
   title: string;
   summary?: string;
   filter?: StoryMapFilterState;
+  /** Present on internal views when the host supplied history. */
+  history?: StoryMapViewHistory;
+}
+
+/**
+ * What an internal view keeps of the history file beyond each story's `history`: enough for the
+ * Analytics tab to rebuild values at the time, and no names.
+ */
+export interface StoryMapViewHistory {
+  generatedAt: string;
+  complete: boolean;
+  /** The first version of the map the history could read. Absent in files written before 0.8.3. */
+  firstVersion?: StoryMapHistoryStart;
+  /** Versions of the map the history could not read. Absent when it read them all. */
+  skippedCount?: number;
   /**
-   * Present on internal views when the host supplied history. `firstVersion` and `scopeEvents`
-   * are the history file's, for the Analytics tab's Flow view (ESM-138), and absent in files
-   * written before 0.8.3.
+   * The history's estimate changes and release moves, without who made them, in the file's order.
+   * Absent in files written before 0.8.3, so values are today's.
    */
-  history?: Pick<StoryMapHistory, "generatedAt" | "complete"> & Partial<Pick<StoryMapHistory, "firstVersion" | "scopeEvents">>;
+  scopeEvents?: StoryMapViewScopeEvent[];
+}
+
+/** An estimate change or release move, as an internal view keeps it. */
+export type StoryMapViewScopeEvent =
+  | Omit<StoryEstimateEvent, "by" | "mergedBy">
+  | Omit<StoryReleaseEvent, "by" | "mergedBy">;
+
+/** The history file's summary for an internal view: no names, and only the scope changes the Analytics tab reads. */
+function viewHistory(history: StoryMapHistory): StoryMapViewHistory {
+  const scopeEvents = history.scopeEvents?.flatMap((event): StoryMapViewScopeEvent[] => {
+    if (event.type !== "estimate" && event.type !== "release") return [];
+    const { by: _by, mergedBy: _mergedBy, ...kept } = event;
+    return [kept];
+  });
+  return {
+    generatedAt: history.generatedAt,
+    complete: history.complete,
+    ...(history.firstVersion ? { firstVersion: { ...history.firstVersion } } : {}),
+    ...(history.skippedCount ? { skippedCount: history.skippedCount } : {}),
+    ...(scopeEvents ? { scopeEvents } : {}),
+  };
 }
 
 /** How far back from the latest update `recentUpdates` looks for the releases that changed. */
@@ -656,14 +706,7 @@ export function getStoryMapForViewer<Viewer extends StoryMapViewer>(
           ...(storyMoreChanges !== undefined ? { moreChanges: storyMoreChanges } : {}),
         };
       }),
-      ...(history ? {
-        history: {
-          generatedAt: history.generatedAt,
-          complete: history.complete,
-          ...(history.firstVersion ? { firstVersion: { ...history.firstVersion } } : {}),
-          ...(history.scopeEvents ? { scopeEvents: history.scopeEvents.map(event => ({ ...event })) } : {}),
-        },
-      } : {}),
+      ...(history ? { history: viewHistory(history) } : {}),
       ...(stalledAfterWeeks > 0 ? { stalledAfterWeeks } : {}),
       ...(recentUpdates ? { recentUpdates } : {}),
       ...(options.tests ? { testsIndexed: true as const, testsGeneratedAt: options.tests.generatedAt } : {}),
@@ -739,7 +782,7 @@ export function getStoryMapForViewer<Viewer extends StoryMapViewer>(
 export interface StoryMapPageOptions<Viewer extends StoryMapViewer = StoryMapViewer> extends StoryMapAccessOptions<Viewer> {
   /**
    * The request's query parameters, such as `url.searchParams`. The `q`,
-   * `status`, `changed`, `persona`, `job` and `activity` filters, the `view`, the Analytics tab's `period`, `completed` and `chart`, `released` and `expand`, and a permalink's `story` or `release` are read from them, and anything else is ignored.
+   * `status`, `changed`, `persona`, `job` and `activity` filters, the `view`, the Analytics tab's `show`, `period`, `completed`, `chart`, `burn`, `units` and `window`, `released` and `expand`, and a permalink's `story` or `release` are read from them, and anything else is ignored.
    * For internal viewers, `version` shows a named version from the history's `snapshots`, and
    * `versionsOf` lists the named versions that changed a story. The customer view ignores both.
    */

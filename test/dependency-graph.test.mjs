@@ -185,7 +185,9 @@ test("ESM-140: says when nothing records a dependency, or the map has no release
 });
 
 test("ESM-140: an unknown release opens the default one, as no release does", () => {
-  assert.equal(board(linked(), "view=dependencies&release=no-such-release"), board(linked(), "view=dependencies"));
+  // ESM-141 adds a note that the link is stale, and nothing else.
+  const stale = board(linked(), "view=dependencies&release=no-such-release").replace(/<p class="esm-dep-note esm-dep-stale" role="note">[^<]*<\/p>/, "");
+  assert.equal(stale, board(linked(), "view=dependencies"));
 });
 
 test("ESM-140: customers get no Dependencies tab and no dependency data, in the page or its JSON", async () => {
