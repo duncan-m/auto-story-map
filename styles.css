@@ -243,6 +243,44 @@
 .esm-export-link:hover, .esm-menu-option:hover { background: var(--esm-hover); }
 .esm-export-guide { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--esm-line); }
 .esm-export-guide .esm-external { margin-left: -3px; color: var(--esm-faint); }
+
+/* The internal board's Version picker (ESM-115): a <details> menu of links, so it works without JavaScript. */
+.esm-version-button { padding-left: 9px; font-weight: 600; }
+.esm-version-button .esm-icon { color: var(--esm-muted); }
+.esm-version-menu[open] > .esm-version-button .esm-icon { transform: none; }
+.esm-version-panel { width: min(19rem, calc(100vw - 40px)); min-width: 0; }
+.esm-version-panel ul { margin: 0; padding: 0; list-style: none; }
+.esm-version-hint { margin: 2px 10px 6px; color: var(--esm-muted); font-size: .8125rem; }
+.esm-version-hint a { color: var(--esm-accent-ink); }
+.esm-version-option { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 6px; color: var(--esm-ink); font-size: .875rem; text-decoration: none; }
+.esm-version-option:hover, .esm-version-option:focus-visible { background: var(--esm-hover); }
+.esm-version-option[aria-current="true"] { background: var(--esm-hover); color: var(--esm-accent-ink); font-weight: 650; }
+.esm-version-option[aria-current="true"]::before { content: "✓"; margin-right: -4px; }
+.esm-version-name { flex: none; max-width: 60%; font-weight: 600; overflow-wrap: anywhere; }
+.esm-version-meta { flex: 1 1 auto; min-width: 0; color: var(--esm-muted); font-size: .8125rem; font-weight: 400; text-align: right; }
+.esm-version-meta code { font-size: .75rem; }
+/* The banner at an earlier version, as the preview shows with --at. */
+.esm-version-banner { display: flex; align-items: center; gap: 10px; margin: 16px 17px 0; padding: 10px 14px; border: 1px solid #e5c866; border-radius: 10px; background: #fff8dc; color: #4a3b00; font-size: .875rem; }
+.esm-version-banner p { margin: 0; }
+.esm-version-banner a, .esm-version-changes { color: var(--esm-accent-ink); font-weight: 600; }
+.esm-version-changes { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.esm-board[data-theme="dark"] .esm-version-banner { border-color: #6b5a1a; background: #2b2410; color: #f2e2a6; }
+/* The What changed since panel, laid out from story-map diff's sections. */
+.esm-diff-totals { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.esm-diff-totals li { padding: 4px 10px; border-radius: 999px; background: var(--esm-hover); color: var(--esm-ink); font-size: .8125rem; }
+.esm-diff-bullets { margin: 6px 0 0; padding-left: 18px; font-size: .875rem; line-height: 1.5; }
+.esm-diff-bullets li + li { margin-top: 4px; }
+.esm-diff-bullets .esm-card-id, .esm-diff-rows .esm-card-id { text-decoration: none; }
+.esm-diff-more { color: var(--esm-muted); list-style: none; }
+.esm-diff-group { margin-top: 10px; }
+.esm-diff-group > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.esm-diff-group h5 { margin: 0; font-size: .8125rem; }
+.esm-diff-count { color: var(--esm-muted); font-size: .8125rem; }
+.esm-diff-rows { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; font-size: .875rem; }
+.esm-diff-rows li { display: grid; gap: 2px; }
+.esm-diff-change { padding-left: 2px; color: var(--esm-muted); font-size: .8125rem; line-height: 1.45; }
+.esm-version-footnote { margin: 18px 0 0; color: var(--esm-muted); font-size: .8125rem; }
+.esm-version-story-link { font-weight: 600; }
 .esm-menu-option input { width: 16px; height: 16px; margin: 0; accent-color: var(--esm-accent); }
 .esm-filter-results { margin: 0; padding: 0 17px 12px; color: var(--esm-muted); font-size: .875rem; }
 .esm-filter-results a, .esm-detail a { color: var(--esm-accent-ink); }

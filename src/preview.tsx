@@ -6,13 +6,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { checkStoryMap, type StoryMapCheckIssue } from "./check.js";
 import { createStoryMapEditServer, storyMapEditPath } from "./edit-server.js";
 import { storyMapExportResponse } from "./export-response.js";
-import { parseStoryMapHistory } from "./history.js";
+import { parseStoryMapHistory, type StoryMapHistory } from "./history.js";
 import { createPreviewFiles, previewFilesPath, previewRepositoryRoot } from "./preview-files.js";
 import { StoryMapBoard } from "./react.js";
 import { loadStoryMap } from "./schema.js";
 import { parseStoryMapTests } from "./tests-index.js";
 import { getStoryMapForViewer, getStoryMapPage, storyMapResponseHeaders } from "./view.js";
 import { historyAsOf, versionDate, versionName, type StoryMapVersion } from "./versions.js";
+import { storyMapAtVersion } from "./view-versions.js";
 import type { StoryMapDocument } from "./schema.js";
 
 /** Options for `createStoryMapPreviewServer`. Files are read again on every request, so edits show on reload. */
@@ -147,6 +148,10 @@ function page(title: string, view: PreviewView, mapPath: string, body: ReactNode
   return `<!doctype html>${html}`;
 }
 
+function withoutSnapshots({ snapshots: _snapshots, snapshotsSkipped: _skipped, ...history }: StoryMapHistory): StoryMapHistory {
+  return history;
+}
+
 async function readOptional<T>(path: string | undefined, parse: (source: string) => T): Promise<T | undefined> {
   return path ? parse(await readFile(path, "utf8")) : undefined;
 }
@@ -255,7 +260,8 @@ export function createStoryMapPreviewServer(options: StoryMapPreviewOptions): Se
     const document = at ? at.map : loadStoryMap(source ?? "").map;
     const fullHistory = await readOptional(options.history, parseStoryMapHistory);
     // At a version, events after it are left out and times are measured from it, so the board reads as it did then.
-    const history = at && fullHistory ? historyAsOf(fullHistory, at.version) : fullHistory;
+    // With --at, the banner picks the version, so the board has no Version picker of its own, even on the current map.
+    const history = at && fullHistory ? historyAsOf(fullHistory, at.version) : options.at && fullHistory ? withoutSnapshots(fullHistory) : fullHistory;
     const tests = await readOptional(options.tests, parseStoryMapTests);
     const internal = view === "internal";
     const served = await repository;
@@ -267,8 +273,11 @@ export function createStoryMapPreviewServer(options: StoryMapPreviewOptions): Se
     // The customer view is a signed-in customer with no internal role.
     const viewer = { roles: [] as string[] };
 
+    // The Version picker's ?version= exports the version shown, as the board shows it.
+    const chosen = options.at ? undefined : storyMapAtVersion(history, url.searchParams.get("version"));
+    const versionQuery = chosen ? `&version=${encodeURIComponent(url.searchParams.get("version") ?? "")}` : "";
     if (isExport) {
-      const full = getStoryMapForViewer(document, viewer, access);
+      const full = getStoryMapForViewer(chosen?.map ?? document, viewer, chosen ? { ...access, history: chosen.history, now: chosen.now, mapFile: undefined } : access);
       if (full?.audience !== "internal") {
         response.writeHead(403, { ...headers, "Content-Type": "text/plain; charset=utf-8" }).end("Customers cannot export the map.");
         return;
@@ -295,7 +304,7 @@ export function createStoryMapPreviewServer(options: StoryMapPreviewOptions): Se
       <>
         {options.at ? <VersionBanner version={options.at.version} view={view} current={!at} /> : null}
         {map
-          ? <StoryMapBoard map={map} sourceBaseUrl={sourceBaseUrl} preservedParams={currentParam ? { view, version: currentParam } : { view }} exportHref={internal ? `/story-map/export?view=internal${currentParam ? "&version=current" : ""}` : undefined} personaEditing={internal ? (source !== undefined && editor?.editing(source)) || false : undefined} storyEditing={internal ? (source !== undefined && editor?.editing(source)) || false : undefined} />
+          ? <StoryMapBoard map={map} sourceBaseUrl={sourceBaseUrl} preservedParams={currentParam ? { view, version: currentParam } : { view }} exportHref={internal ? `/story-map/export?view=internal${currentParam ? "&version=current" : versionQuery}` : undefined} personaEditing={internal ? (source !== undefined && editor?.editing(source)) || false : undefined} storyEditing={internal ? (source !== undefined && editor?.editing(source)) || false : undefined} />
           : <p>{message}</p>}
       </>
     );

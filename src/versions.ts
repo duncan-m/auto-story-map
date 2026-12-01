@@ -1,7 +1,6 @@
 import { relative, resolve, sep } from "node:path";
 import { diffStoryMaps, type StoryMapDiff } from "./diff.js";
-import type { StoryMapHistory } from "./history.js";
-import { commitFormat, git, mergedBy, parseCommits, StoryMapHistoryError, type Commit } from "./history-git.js";
+import { commitFormat, git, mergedBy, parseCommits, StoryMapHistoryError, tagsByCommit, type Commit } from "./history-git.js";
 import { formatStoryMapIssue, loadHistoricalStoryMap, StoryMapValidationError, type HistoricalStoryMap, type StoryMapDocument } from "./schema.js";
 import { storyStatusLabels } from "./status.js";
 
@@ -60,18 +59,6 @@ export function describeStoryMapVersion(version: StoryMapVersion) {
   const name = versionName(version);
   const short = shortCommit(version.commit);
   return `Map as of ${name} (${name === short ? "" : `${short}, `}${versionDate(version.committedAt)})`;
-}
-
-/** Commits that point at each tag, with annotated tags followed to their commit. */
-async function tagsByCommit(cwd: string) {
-  const output = await git(cwd, ["for-each-ref", "--sort=-creatordate", "--format=%(objectname) %(*objectname) %(refname:short)", "refs/tags"]);
-  const tags = new Map<string, string[]>();
-  for (const line of output.split("\n").filter(Boolean)) {
-    const [object, peeled, name] = line.split(" ");
-    const commit = peeled || object;
-    tags.set(commit, [...(tags.get(commit) ?? []), name]);
-  }
-  return tags;
 }
 
 async function isShallow(cwd: string) {
@@ -193,31 +180,7 @@ export function droppedNote(loaded: HistoricalStoryMap, name: string) {
   return `The map at ${name} uses an older format, so this leaves out ${parts.join(" and ")} from it.`;
 }
 
-/**
- * The history as it stood at a version: events, last edits and changes after it are left out,
- * so dates and the Changed filter read as they did then.
- */
-export function historyAsOf(history: StoryMapHistory, version: Pick<StoryMapVersion, "committedAt">): StoryMapHistory {
-  const end = Date.parse(version.committedAt);
-  const before = <Item extends { at: string }>(items: readonly Item[] | undefined) => items?.filter(item => Date.parse(item.at) <= end);
-  // moreChanges counts changes the file does not list, which may be before or after the version, so it is left out.
-  const { moreChanges: _more, ...rest } = history;
-  const events = before(history.events) ?? [];
-  // A story edited again after the version keeps its last known edit before it: its latest status event then.
-  const lastEdits = history.lastEdits?.flatMap(edit => {
-    if (Date.parse(edit.at) <= end) return [edit];
-    const event = events.filter(item => item.storyId === edit.storyId).at(-1);
-    return event ? [{ storyId: event.storyId, at: event.at, ...(event.by ? { by: event.by } : {}), commit: event.commit, ...(event.pullRequest ? { pullRequest: event.pullRequest } : {}) }] : [];
-  });
-  return {
-    ...rest,
-    generatedAt: new Date(Math.min(Date.parse(history.generatedAt), end)).toISOString(),
-    events,
-    ...(lastEdits ? { lastEdits } : {}),
-    ...(history.changes ? { changes: before(history.changes) } : {}),
-    ...(history.scopeEvents ? { scopeEvents: before(history.scopeEvents) } : {}),
-  };
-}
+export { historyAsOf } from "./history.js";
 
 // ---------------------------------------------------------------------------
 // Listing versions (ESM-114).

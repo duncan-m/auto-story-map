@@ -270,3 +270,11 @@ test("ESM-140: board.js zooms, fits and pans the graph", async t => {
   canvas.listeners.pointerdown({ button: 0, clientX: 0, clientY: 0, target: node, pointerId: 2 });
   assert.equal("esmPanning" in canvas.dataset, false);
 });
+
+test("ESM-140: at an earlier version, the Dependencies tab's links and form keep the version", () => {
+  const view = getStoryMapPage(linked(), engineer, { searchParams: new URLSearchParams("view=dependencies&release=builder-mvp") });
+  const html = renderToStaticMarkup(createElement(StoryMapBoard, { map: { ...view, filter: { ...view.filter, version: "v1.0.0" } } }));
+  assert.match(html, /<input type="hidden" name="version" value="v1.0.0"\/>/);
+  assert.match(html, /href="\?version=v1\.0\.0&amp;view=dependencies&amp;release=builder-mvp&amp;depth=direct"/);
+  assert.match(html, /href="\?version=v1\.0\.0&amp;view=dependencies&amp;release=builder-mvp&amp;show=list"/);
+});

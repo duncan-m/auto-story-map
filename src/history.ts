@@ -140,6 +140,45 @@ export const historyChangeTextMaxLength = 200;
 /** Most skipped versions a history file lists. `skippedCount` counts them all. */
 export const historySkippedMaxItems = 100;
 
+/** Most named versions' maps a history file keeps in `snapshots`, the newest. */
+export const historySnapshotsMaxItems = 30;
+/** Most tags a snapshot lists, and the longest tag name, in Unicode code points. */
+export const historySnapshotTagsMaxItems = 20;
+export const historySnapshotTagMaxLength = 200;
+
+/** Which versions `story-map history --snapshots` keeps the map of: none, the default, or the named versions. */
+export const historySnapshotChoices = ["none", "named"] as const;
+export type StoryMapHistorySnapshots = (typeof historySnapshotChoices)[number];
+
+/** A release whose stories were all shipped, first at a snapshot's version. */
+export interface StoryMapSnapshotRelease {
+  id: string;
+  title: string;
+}
+
+/**
+ * A named version of the map and the map as it was then, from `story-map history --snapshots named`,
+ * for the board's Version picker. A version is named when a tag points at it, or when it is the first
+ * version in which every story in a release lane, other than cut ones, is shipped.
+ */
+export interface StoryMapSnapshot {
+  /** The version's commit. */
+  commit: string;
+  /** UTC time it reached the history's branch. */
+  at: string;
+  /** Tags that point at the commit, newest first. Absent when none do. */
+  tags?: string[];
+  /** Releases whose stories were all shipped first at this version. Absent when none were. */
+  shippedReleases?: StoryMapSnapshotRelease[];
+  /** Stories added, removed or changed since the named version before it, or since the map began when it is the first. */
+  storyIds: string[];
+  /**
+   * The map at that version, read leniently as `story-map diff` reads earlier versions. Its stories can
+   * carry names in `updatedBy`, so the history file stays internal.
+   */
+  map: Record<string, unknown>;
+}
+
 export interface StoryMapHistory {
   version: 1;
   generatedAt: string;
@@ -173,6 +212,13 @@ export interface StoryMapHistory {
    * files written before 0.8.3, so an empty list means none were found.
    */
   scopeEvents?: StoryScopeEvent[];
+  /**
+   * The named versions' maps, newest first, at most `historySnapshotsMaxItems`. Only with
+   * `story-map history --snapshots named`: absent by default, and in files written before 0.8.3.
+   */
+  snapshots?: StoryMapSnapshot[];
+  /** How many older named versions `snapshots` left out. Absent when none were. */
+  snapshotsSkipped?: number;
 }
 
 /** The longest `by` or `mergedBy` name a history file can hold, in Unicode code points. */
@@ -268,6 +314,16 @@ export const storyMapHistorySchema = z.object({
     z.object({ ...scopeEventBase, type: z.literal("cut"), from: z.enum(storyStatuses), reason: reason.optional() }),
     z.object({ ...scopeEventBase, type: z.literal("reinstated"), to: z.enum(storyStatuses) }),
   ])).max(100_000).optional(),
+  snapshots: z.array(z.object({
+    commit,
+    at,
+    tags: z.array(z.string().min(1).refine(withinCodePoints(historySnapshotTagMaxLength), `Use at most ${historySnapshotTagMaxLength} characters.`))
+      .min(1).max(historySnapshotTagsMaxItems).optional(),
+    shippedReleases: z.array(z.object({ id: releaseId, title: z.string().min(1).max(500) })).min(1).max(1000).optional(),
+    storyIds: z.array(storyId).max(1000),
+    map: z.record(z.string(), z.unknown()),
+  })).max(historySnapshotsMaxItems).optional(),
+  snapshotsSkipped: z.number().int().positive().optional(),
 });
 
 // The interfaces above document the format and the schema checks it. Fail the
@@ -284,4 +340,31 @@ export function parseStoryMapHistory(json: string | unknown): StoryMapHistory {
       `${issue.path.join(".") || "file"}: ${issue.message}`).slice(0, 5).join("; ")}`);
   }
   return result.data;
+}
+
+/**
+ * The history as it stood at a version: events, last edits and changes after it are left out,
+ * so dates and the Changed filter read as they did then. Snapshots are left out too, so a board at
+ * an earlier version offers no Version picker of its own.
+ */
+export function historyAsOf(history: StoryMapHistory, version: { committedAt: string }): StoryMapHistory {
+  const end = Date.parse(version.committedAt);
+  const before = <Item extends { at: string }>(items: readonly Item[] | undefined) => items?.filter(item => Date.parse(item.at) <= end);
+  // moreChanges counts changes the file does not list, which may be before or after the version, so it is left out.
+  const { moreChanges: _more, snapshots: _snapshots, snapshotsSkipped: _skipped, ...rest } = history;
+  const events = before(history.events) ?? [];
+  // A story edited again after the version keeps its last known edit before it: its latest status event then.
+  const lastEdits = history.lastEdits?.flatMap(edit => {
+    if (Date.parse(edit.at) <= end) return [edit];
+    const event = events.filter(item => item.storyId === edit.storyId).at(-1);
+    return event ? [{ storyId: event.storyId, at: event.at, ...(event.by ? { by: event.by } : {}), commit: event.commit, ...(event.pullRequest ? { pullRequest: event.pullRequest } : {}) }] : [];
+  });
+  return {
+    ...rest,
+    generatedAt: new Date(Math.min(Date.parse(history.generatedAt), end)).toISOString(),
+    events,
+    ...(lastEdits ? { lastEdits } : {}),
+    ...(history.changes ? { changes: before(history.changes) } : {}),
+    ...(history.scopeEvents ? { scopeEvents: before(history.scopeEvents) } : {}),
+  };
 }

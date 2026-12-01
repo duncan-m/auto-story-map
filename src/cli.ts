@@ -30,7 +30,7 @@ const usage = `Usage:
   story-map diff [--format markdown|json] [--map <path>] <base-ref> [<head-ref>]
   story-map versions [--format text|json] [--map <path>] [--limit <n>] [--since <date>] [--named] [--story <ID>] [--bot-names <names>]
   story-map pr-check [--format text|github|json] [--map <path>] [--head <ref>] [--bot-names <names>] [--approved] [--body-file <file>|-] [--draft true|false] [--strict] [--audit] <base-ref>
-  story-map history [--map <path>] [--ref <ref>] [--out <file>] [--bot-names <names>] [--allow-shallow]
+  story-map history [--map <path>] [--ref <ref>] [--out <file>] [--bot-names <names>] [--snapshots none|named] [--allow-shallow]
   story-map tests [--tests <path>] [--root <path>] [--out <file>] [<map.yaml>]
   story-map export --format vsdx|csv|json [--at <ref or date>] [--output <file>] [--history <file>] [--tests-index <file>] [--collapsed <release IDs>] [--max-stories <n>] [<map.yaml>]
   story-map story [--format text|json] [--map <path>] [--at <ref or date>] [--history <file>] [--tests-index <file>] <ID> [...]
@@ -228,6 +228,11 @@ history
                      Comma-separated commit authors that are bots. Their edits
                      are credited to whoever merged them. Authors ending in
                      [bot] are always treated as bots. Repeat to add more.
+  --snapshots none|named
+                     named also keeps the map at each named version, the
+                     newest 30, for the internal board's Version picker: tagged
+                     versions, and the first version after a release's stories
+                     are all shipped. Defaults to none.
   --allow-shallow    Build a partial history from a shallow clone instead of failing.
 
 tests
