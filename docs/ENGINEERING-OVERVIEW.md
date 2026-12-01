@@ -552,11 +552,13 @@ Tests that need Git create temporary repositories and clean them up. They need `
 2. In the Node 26 / React 19 cell only, `npm run lint -- --reporter=github`, so findings appear on the PR diff
 3. Validate the product map with `--format github --check-sources --plans docs --tests test`
 4. On PRs, once per run, append `story-map diff origin/<base>` to the job summary. The checkout uses `fetch-depth: 0` for this.
-5. `npm test`, or `npm run coverage` in the Node 26 / React 19 cell, which then appends the coverage table to the job summary
+5. The tests, in three of the four cells (ESM-198). Node 20 / React 19 and Node 26 / React 18 run `npm test`, and Node 26 / React 19 runs `npm run coverage`, which then appends the coverage table to the job summary. Node 20 / React 18 skips them: `npm ci` installs the lockfile's React in every cell, so its tests would repeat Node 20 / React 19's exactly. Node 26 / React 18 keeps its run because coverage skips the time limits, so it is the only cell that checks them on Node 26. `test/workflows.test.mjs` checks that each Node version runs `npm test` without coverage in one cell.
 6. Fail if `story-map.schema.json` differs from the freshly built schema
-7. `scripts/smoke-package.sh`: pack the package, check it leaves out the source maps, install it with the matrix React version into an empty project, run `validate` and `init`, render the board, check popover wiring, and resolve the stylesheet and schema through the package exports
+7. `scripts/smoke-package.sh`, in every cell: pack the package, check it leaves out the source maps, install it with the matrix React version into an empty project, run `validate` and `init`, render the board, check popover wiring, and resolve the stylesheet and schema through the package exports
 
-The smoke test is the only check of what actually ships. A file that works in the repository but is missing from `files` in `package.json` fails here. Tests never run `npm pack` themselves: it can run `prepare`, which rebuilds `dist/` while other test files import it.
+The smoke test is the only check of what actually ships, and the only one that renders the board with the cell's React. A file that works in the repository but is missing from `files` in `package.json` fails here. Tests never run `npm pack` themselves: it can run `prepare`, which rebuilds `dist/` while other test files import it.
+
+The four cell names, such as `Node 20 / React 18`, are required checks in the "Protect main" ruleset, so keep the matrix rather than split the cells into separate jobs.
 
 `npm run lint` runs `biome ci` with Biome's recommended rules (ESM-176). `biome.jsonc` holds the file list and every rule turned off, each with its reason. The formatter and assist are off, so it never reformats a file. `noExcessiveCognitiveComplexity` is a warning, not a failure: it marks functions to look at when deciding what to refactor. So that new code can't add them unnoticed, `test/lint-config.test.mjs` fails when Biome reports more than its `complexityCeiling`, or fewer, so the ceiling only comes down (ESM-189).
 
@@ -582,13 +584,23 @@ The workflows pass [zizmor](https://docs.zizmor.sh)'s strictest audit (ESM-193).
 `security-scans.yml` runs two scans on every PR, on pushes to `main` and weekly (ESM-194). Each fails on a finding, and both jobs, `zizmor audits the workflows` and `Trivy scans the repository`, are required checks in the "Protect main" ruleset. Renaming either job means updating the ruleset in the same change. The two scans:
 
 - **zizmor** runs its `auditor` audit on the workflows and `.github/dependabot.yml`, with annotations on the PR diff. To check a change before you push, run `zizmor --persona=auditor .` from the repository root, as CI does. The audits that look up actions on GitHub need `GH_TOKEN`, such as `GH_TOKEN=$(gh auth token)`.
-- **Trivy** scans the repository for vulnerable dependencies, secrets and misconfigurations. It skips vulnerabilities that have no fixed version yet. To run the same scan locally, use `trivy fs --scanners vuln,secret,misconfig --include-dev-deps --ignore-unfixed .`.
+- **Trivy** scans the repository for committed secrets (ESM-199). Its rules cover more than the provider patterns GitHub's push protection blocks, and it fails the PR rather than raising an alert. To run the same scan locally, use `trivy fs --scanners secret .`. It doesn't scan dependencies or misconfigurations: OSV-Scanner gates dependencies, and the repository has no Dockerfiles, Terraform or similar files, while zizmor audits the workflows.
 
 The Trivy job downloads a release binary and checks it against the SHA-256 in the workflow. It doesn't use `trivy-action` or `setup-trivy`, whose tags were hijacked in March 2026 ([GHSA-69fq-xp46-6x23](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23)). To upgrade Trivy, change `TRIVY_VERSION` and `TRIVY_SHA256` together, taking the hash for `Linux-64bit.tar.gz` from that release's `checksums.txt`. The tests check that every action and reusable workflow is pinned to a commit SHA, and that no workflow uses the Trivy actions.
 
-Because both are required, a scan can block a PR that didn't cause its failure. If Trivy fails to download its database, re-run the job. If a new advisory names a dependency the PR didn't touch, fix it in its own PR, or ignore it as below, rather than merge around the check.
+Vulnerable dependencies are checked in three places, and only one of them fails a PR (ESM-199):
 
-If a finding can't be fixed, record why rather than turn off the scan. For zizmor, add an `# zizmor: ignore[<audit>]` comment with the reason. For Trivy, add the ID to `.trivyignore` with a comment.
+| Check | When | What it does |
+| --- | --- | --- |
+| OSV-Scanner PR scan, `osv-scanner-pr.yml`, required as `scan-pr / osv-scan` | PRs and the merge queue | Fails a PR for a vulnerability it adds, compared with the base branch |
+| OSV-Scanner scheduled scan, `dependency-scan.yml` | Pushes to `main` and weekly | Uploads every finding to the Security tab, and fails its own run, which no PR requires |
+| Dependabot alerts | When an advisory is published | Raises an alert |
+
+Both OSV-Scanner workflows set `fail-on-vuln: true`, their default, so the tests catch an edit that turns it off. A new advisory against a dependency already on `main` doesn't block other PRs. It shows in the Security tab and as a Dependabot alert, and is fixed in its own PR.
+
+Because both security scans are required, one can still block a PR that didn't cause its failure. If Trivy fails to download its binary, re-run the job. If zizmor's online audits report a new advisory against an action the PR didn't change, fix it in its own PR, or ignore it as below, rather than merge around the check.
+
+If a finding can't be fixed, record why rather than turn off the scan. For zizmor, add an `# zizmor: ignore[<audit>]` comment with the reason. For Trivy, add the finding's rule ID to `.trivyignore` with a comment.
 
 ## Releasing
 

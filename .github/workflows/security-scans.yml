@@ -1,7 +1,8 @@
 name: Security scans
 
-# zizmor audits the workflows, and Trivy scans the repository for vulnerable
-# dependencies, secrets and misconfigurations (ESM-194). Both fail on any finding.
+# zizmor audits the workflows, and Trivy scans the repository for committed
+# secrets (ESM-194). Both fail on any finding. Vulnerable dependencies are
+# gated by OSV-Scanner's PR scan, which fails only on those a PR adds (ESM-199).
 on:
   pull_request:
   push:
@@ -62,8 +63,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/trivy"
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/trivy" trivy
           "$RUNNER_TEMP/trivy/trivy" --version
-      - name: Scan for vulnerabilities, secrets and misconfigurations
-        # --ignore-unfixed: a vulnerability with no fixed version can't be acted on, so it doesn't fail the run.
+      - name: Scan for secrets
+        # Only secrets: osv-scanner-pr.yml gates vulnerable dependencies on what a PR adds, so an advisory
+        # against a dependency already on main doesn't fail unrelated PRs, and the repository has no
+        # infrastructure files for the misconfiguration scanner (ESM-199).
         run: |
-          "$RUNNER_TEMP/trivy/trivy" fs --scanners vuln,secret,misconfig --include-dev-deps \
-            --ignore-unfixed --exit-code 1 --no-progress .
+          "$RUNNER_TEMP/trivy/trivy" fs --scanners secret --exit-code 1 --no-progress .
