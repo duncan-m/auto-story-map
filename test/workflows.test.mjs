@@ -91,18 +91,22 @@ const evaluate = (expression, matrix) => {
   assert.equal(tokens.join(""), expression.replace(/\s+/g, ""), `can't evaluate: ${expression}`);
   let position = 0;
   const value = token => (token.startsWith("matrix.") ? String(matrix[token.slice(7)]) : token.slice(1, -1));
+  const next = () => {
+    assert.ok(position < tokens.length, `can't evaluate, it ends too soon: ${expression}`);
+    return tokens[position++];
+  };
   const primary = () => {
-    const token = tokens[position++];
+    const token = next();
     if (token === "!") return !primary();
     if (token === "(") {
       const result = or();
-      assert.equal(tokens[position++], ")", `unbalanced parentheses: ${expression}`);
+      assert.equal(next(), ")", `unbalanced parentheses: ${expression}`);
       return result;
     }
     const operator = tokens[position];
     if (operator !== "==" && operator !== "!=") return Boolean(value(token));
     position++;
-    const equal = value(token) === value(tokens[position++]);
+    const equal = value(token) === value(next());
     return operator === "==" ? equal : !equal;
   };
   const and = () => {
