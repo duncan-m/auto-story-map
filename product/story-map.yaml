@@ -646,7 +646,7 @@ releases:
         expected: Review lead time, scope change since baseline and observed flow in one place
         solves: Guessing delivery dates from recent commits or individual stories
         draft: true
-  - id: v0-9-0
+  - id: claude-code-plugin
     title: "0.9.0: Claude Code plugin"
     summary: Teams install one Claude Code plugin that brings the story map skill, the MCP server, checks that run while Claude works, and commands to start a story and fill in its pull request.
     notes: |
@@ -3500,7 +3500,7 @@ stories:
   - id: ESM-200
     title: Install the story map plugin in Claude Code
     activity: set-up
-    release: v0-9-0
+    release: claude-code-plugin
     status: planned
     dependsOn:
       - ESM-116
@@ -3520,7 +3520,7 @@ stories:
   - id: ESM-203
     title: Check the map automatically while Claude works
     activity: review
-    release: v0-9-0
+    release: claude-code-plugin
     status: planned
     dependsOn:
       - ESM-200
@@ -3537,7 +3537,7 @@ stories:
   - id: ESM-204
     title: Start a story with one command
     activity: plan
-    release: v0-9-0
+    release: claude-code-plugin
     status: planned
     dependsOn:
       - ESM-200
@@ -3556,7 +3556,7 @@ stories:
   - id: ESM-205
     title: Fill in a pull request's story sections with one command
     activity: review
-    release: v0-9-0
+    release: claude-code-plugin
     status: planned
     dependsOn:
       - ESM-200
@@ -3574,7 +3574,7 @@ stories:
   - id: ESM-206
     title: Release the plugin with each package version
     activity: set-up
-    release: v0-9-0
+    release: claude-code-plugin
     status: planned
     dependsOn:
       - ESM-200
@@ -3590,7 +3590,7 @@ stories:
   - id: ESM-207
     title: List the plugin in Claude's plugin directory
     activity: set-up
-    release: v0-9-0
+    release: claude-code-plugin
     status: planned
     dependsOn:
       - ESM-200

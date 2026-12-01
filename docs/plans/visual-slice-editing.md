@@ -52,7 +52,7 @@ The reviewer is served through the founder's `share-roadmap` job and the PM's `a
 
 ![Mockup of the internal board after 0.10.0 is dragged above 0.8.1, with a Pending changes tray warning that ESM-210 now waits on ESM-142 in a later release and offering Bring forward, two selected cards with a Move to bar, a New release form, and a Compare view of the current and proposed release order](visual-slice-editing-mockup.png)
 
-The mockup is [visual-slice-editing-mockup.html](visual-slice-editing-mockup.html), built on the real `styles.css` and the board's real markup, rendered from this map with the 0.10.0, 0.8.1 and 0.8.2 lanes kept, in the proposed order. Every story, release and dependency in it is from this map. The tray, the drag handle, the selection bar, the New release form and the Compare view are proposed. To refresh the image, serve the repository root, open the file at 1360 px wide and take a full-page screenshot.
+The mockup is [visual-slice-editing-mockup.html](visual-slice-editing-mockup.html), built on the real `styles.css` and the board's real markup, rendered from this map with the 0.10.0, 0.8.1 and 0.8.2 lanes kept, in the proposed order. It was drawn before **0.9.0: Claude Code plugin** came between 0.8.4 and 0.10.0, so on today's map the move goes up five places, not four. Every story, release and dependency in it is from this map. The tray, the drag handle, the selection bar, the New release form and the Compare view are proposed. To refresh the image, serve the repository root, open the file at 1360 px wide and take a full-page screenshot.
 
 What it shows:
 

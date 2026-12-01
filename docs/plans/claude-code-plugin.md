@@ -61,9 +61,9 @@ Not included: hooks, commands and the directory, which follow.
 
 ESM-206. The plugin pins one exact package version, so each npm release also releases the plugin.
 
-The lockfile needs the published version and its integrity hash, so the plugin's version and pin are raised after `npm publish`, as the last step of the release. A CI check fails when `plugin.json`'s version, the pinned `auto-story-map` version and the root `package.json` version disagree on `main`, except on the release commit itself, before the publish.
+The lockfile needs the published version and its integrity hash, so the plugin's version and pin are raised after `npm publish`, as the last step of the release. Between the publish and that bump, the plugin is one version behind on `main`. So the CI check warns, without failing, while the pin is behind the root `package.json` version. It fails only when the pin names a version that is not published, or is ahead of the package.
 
-Done when: the release steps in the engineering overview include the plugin bump, and CI reports a plugin that has fallen behind the package.
+Done when: the release steps in the engineering overview include the plugin bump, and CI warns about a plugin that has fallen behind the package without failing unrelated pull requests.
 
 Not included: updating installs. Claude Code leaves auto-update off for third-party marketplaces, so the README tells hosts how to update.
 
@@ -72,11 +72,11 @@ Not included: updating installs. Claude Code leaves auto-update off for third-pa
 ESM-203. Two hooks run the checks at the moment they matter:
 
 - **After a map edit.** A `PostToolUse` hook on the edit tools runs `validate` when the edited file is the map, and returns any error to Claude straight away.
-- **Before a pull request.** A `PreToolUse` hook on `Bash` runs `pr-check origin/<base>` when the command opens a pull request, such as `gh pr create`, and stops the command with the reason when it fails.
+- **Before a pull request.** A `PreToolUse` hook on `Bash` runs `pr-check origin/<base>` when the command opens a pull request, such as `gh pr create`, and stops the command with the reason when it fails. When the command passes the description with `--body-file`, the hook passes the same file, so the **Tokens used** and **Review** checks run too. Otherwise it checks only the map rules, and CI checks the description.
 
 Each hook is a file in the plugin, run as `node ${CLAUDE_PLUGIN_ROOT}/scripts/hooks/<name>.js`, using the plugin's installed package. The hooks never install anything or reach the network, apart from what `pr-check` already reads from Git.
 
-Done when: an invalid map edit is reported in the same turn, a pull request that would fail `pr-check` is stopped with the reason, and both hooks do nothing in a repository without a map.
+Done when: an invalid map edit is reported in the same turn, a pull request whose map changes or `--body-file` description would fail `pr-check` is stopped with the reason, and both hooks do nothing in a repository without a map.
 
 Not included: checks on `git push`, which CI already runs.
 
