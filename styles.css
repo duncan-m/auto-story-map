@@ -1007,6 +1007,8 @@ button.esm-persona-chip:hover { background: var(--esm-hover); }
 /* The Analytics tab's views, as links, so they work without JavaScript. */
 /* They lead the toolbar row, with the menus after them, and the row wraps on narrow screens. */
 .esm-analytics-views { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 0; }
+/* Five view tabs and Release progress's five menus share one row, so a long release title truncates in its menu. */
+.esm-analytics-toolbar select[name="release"] { max-width: 12rem; text-overflow: ellipsis; }
 .esm-analytics-view { padding: 6px 12px; border: 1px solid transparent; border-radius: 999px; color: var(--esm-muted); font-size: .875rem; font-weight: 600; text-decoration: none; }
 .esm-analytics-view:hover { background: var(--esm-hover); color: var(--esm-ink); }
 .esm-analytics-view:focus-visible { outline: 2px solid var(--esm-accent); outline-offset: 2px; }
