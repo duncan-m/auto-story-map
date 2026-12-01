@@ -4063,6 +4063,14 @@ function shortText(text: string, max = 48) {
   return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max / 2)).trimEnd()}…`;
 }
 
+/** The status chip's wording: as the status button would say it, or “Active and Blocked” for the default statuses and more. */
+function statusChipLabel(status: readonly StoryStatusFilter[]) {
+  const extra = status.filter(choice => !(activeStoryStatuses as readonly StoryStatusFilter[]).includes(choice));
+  const allActive = activeStoryStatuses.every(choice => status.includes(choice));
+  if (!allActive || storyStatuses.every(choice => status.includes(choice))) return statusSummary(status, true);
+  return listNames(["Active", ...extra.map(choice => statusFilterLabels[choice])]);
+}
+
 function sameStatuses(status: readonly StoryStatusFilter[], expected: readonly StoryStatusFilter[]) {
   return status.length === expected.length && expected.every(choice => status.includes(choice));
 }
@@ -4082,7 +4090,7 @@ function filterChips({ filter, personas, activities, preservedParams }: {
   const without = (change: Partial<BoardFilter>, persona = filter.persona ?? []) => `?${boardParams({ ...filter, ...change }, preservedParams, { persona })}`;
   const chips: FilterChip[] = [];
   const status = filter.status;
-  if (status && !sameStatuses(status, activeStoryStatuses)) chips.push({ key: "status", label: `Status: ${statusSummary(status, true)}`, href: without({ status: undefined }) });
+  if (status && !sameStatuses(status, activeStoryStatuses)) chips.push({ key: "status", label: `Status: ${statusChipLabel(status)}`, href: without({ status: undefined }) });
   const chosenPersonas = personas.filter(persona => filter.persona?.includes(persona.id));
   if (chosenPersonas.length && chosenPersonas.length < personas.length) {
     chips.push({ key: "persona", label: `For: ${personaSummary(chosenPersonas, personas.length)}`, href: without({}, []) });

@@ -240,7 +240,7 @@
 .esm-status-menu .esm-menu-panel, .esm-persona-menu .esm-menu-panel { right: auto; left: 0; width: max-content; min-width: 100%; }
 .esm-header .esm-menu-panel { right: auto; left: 0; }
 /* The internal bar's Filters menu: Status, For and Changed side by side in one panel, with Apply. */
-.esm-filters-menu .esm-filters-panel { right: auto; left: 0; display: grid; grid-template-columns: repeat(3, auto); gap: 6px 28px; width: max-content; max-width: min(44rem, calc(100vw - 40px)); padding: 14px 16px 12px; }
+.esm-filters-menu .esm-filters-panel { right: auto; left: 0; display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 6px 28px; width: max-content; max-width: min(44rem, calc(100vw - 40px)); padding: 14px 16px 12px; }
 .esm-filters-panel fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .esm-filters-panel legend { margin: 0 0 4px; padding: 0; color: var(--esm-muted); font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .esm-filters-panel .esm-menu-option { white-space: normal; }
@@ -1249,7 +1249,9 @@ button.esm-persona-chip:hover { background: var(--esm-hover); }
   .esm-search { flex: 1 1 100%; min-width: 0; }
   .esm-select, .esm-status-menu, .esm-persona-menu, .esm-filters-menu { flex: 1; }
   .esm-status-menu > .esm-select, .esm-persona-menu > .esm-select, .esm-filters-menu > .esm-select { display: flex; width: 100%; }
-  .esm-filters-menu .esm-filters-panel { grid-template-columns: 1fr; width: auto; right: 0; max-height: 70vh; overflow-y: auto; }
+  /* Open, the menu takes its own row, so its panel spans the bar's width. */
+  .esm-filters-menu[open] { flex-basis: 100%; }
+  .esm-filters-menu .esm-filters-panel { grid-template-columns: 1fr; width: auto; min-width: 0; max-width: none; right: 0; max-height: 70vh; overflow-y: auto; }
   .esm-toolbar-end { margin-left: 0; }
   .esm-board .esm-search input { width: 100%; min-width: 0; }
   .esm-filter-results { padding: 0 12px 12px; }
