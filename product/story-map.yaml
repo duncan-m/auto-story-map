@@ -2547,9 +2547,11 @@ stories:
     title: Explore dependencies as a visual graph
     activity: explore
     release: v0-8-1
-    status: planned
+    status: merged
     estimate: 8
     priority: could
+    tokens: 14834889
+    estimatedCostUsd: 5.95
     dependsOn:
       - ESM-142
     jobs:
