@@ -228,7 +228,10 @@ test("renders source-only engineering details after a JSON round trip", async ()
 
 /** The status filter's choices as `value:checked` pairs, such as `planned:1`. Test-only. */
 const statusChoicesIn = html => [...html.matchAll(/<input type="checkbox" name="status"( checked="")? value="([^"]+)"\/>/g)].map(match => `${match[2]}:${match[1] ? 1 : 0}`);
-const statusSummaryIn = html => /<summary class="esm-select esm-menu-button"[^>]*><span class="esm-visually-hidden">Status: <\/span>([^<]*)<\/summary>/.exec(html)?.[1];
+/** What the customer view's Status button says, or the internal view's Status chip, which is absent for the default Active statuses. */
+const statusSummaryIn = html => /<summary class="esm-select esm-menu-button"[^>]*><span class="esm-visually-hidden">Status: <\/span>([^<]*)<\/summary>/.exec(html)?.[1]
+  ?? /<a class="esm-chip"[^>]*>Status: ([^<]*)</.exec(html)?.[1]
+  ?? (html.includes("esm-filters-menu") ? "Active" : undefined);
 
 test("reads only known filter parameters", () => {
   assert.deepEqual(readStoryMapFilters(new URLSearchParams("q=%20price%20&status=shipped")), { query: "price", status: ["shipped"] });
@@ -255,7 +258,36 @@ test("filters search only what the viewer can see", () => {
   assert.deepEqual(filterStoryMapView(customer, { query: "PRICE" }).stories.map(story => story.title), ["Find material prices"]);
 });
 
-test("the filter toolbar submits a GET form and keeps host parameters", async () => {
+test("ESM-226: each filter that is on shows as a chip that removes it, and the Filters button counts them", async () => {
+  const history = { version: 1, generatedAt: "2026-11-20T08:00:00Z", complete: true, events: [], lastEdits: [{ storyId: map.stories[0].id, at: "2026-11-19T10:00:00Z", commit: "a".repeat(40) }] };
+  // This map has no personas or steps: the For chip is tested with the personas, and Expand all with the steps.
+  const query = "q=estimate&status=planned&status=blocked&changed=7d&released=1";
+  const view = getStoryMapPage(map, engineer, { history, searchParams: new URLSearchParams(query), now: new Date("2026-11-20T12:00:00Z") });
+  const html = renderToStaticMarkup(createElement(StoryMapBoard, { map: view, preservedParams: { as: "engineer" } }));
+  const chips = [...html.matchAll(/<a class="esm-chip" href="([^"]+)"[^>]*>([^<]+)<span aria-hidden="true">×<\/span>/g)].map(match => [match[2], match[1].replaceAll("&amp;", "&")]);
+  // Each chip's link drops only its own filter, keeping the search, the switch and the host's parameters.
+  assert.deepEqual(chips, [
+    ["Status: Planned, Blocked", "?as=engineer&q=estimate&changed=7d&released=1"],
+    ["Changed: last 7 days", "?as=engineer&q=estimate&status=planned&status=blocked&released=1"],
+  ]);
+  assert.match(html, /Filters<span class="esm-filter-count"><span class="esm-visually-hidden">, <\/span>2<span class="esm-visually-hidden"> on<\/span><\/span><\/summary>/);
+  // The panel holds Status, For and Changed, with a heading for each, then Clear filters and Apply.
+  const panel = /<div class="esm-menu-panel esm-filters-panel">.*?<\/div><\/details>/.exec(html)?.[0] ?? "";
+  assert.deepEqual([...panel.matchAll(/<legend>([^<]+)<\/legend>/g)].map(match => match[1]), ["Status", "Changed"]);
+  assert.match(panel, /<input type="radio" name="changed" checked="" value="7d"\/>Last 7 days/);
+  // Search and Shipped as Released stay on the bar, outside the menu, and show their own state.
+  assert.doesNotMatch(panel, /name="q"|name="released"/);
+  assert.match(html, /<\/details><label class="esm-released-switch">Shipped as Released<input type="checkbox" role="switch" aria-describedby="[^"]+" name="released" checked="" value="1"\/>/);
+  // The form still submits the same parameters, so links from 0.8.3 open the same stories.
+  for (const name of ["q", "status", "changed", "released"]) assert.match(html, new RegExp(`name="${name}"`));
+
+  // With no filter on, the button has no count and there is no chip or summary line.
+  const plain = renderToStaticMarkup(createElement(StoryMapBoard, { map: getStoryMapPage(map, engineer, { history, searchParams: new URLSearchParams() }) }));
+  assert.match(plain, /data-esm-focus="filters" aria-describedby="[^"]+">Filters<\/summary>/);
+  assert.doesNotMatch(plain, /esm-chip|esm-filter-results/);
+});
+
+test("ESM-226: the filter toolbar submits a GET form and keeps host parameters", async () => {
   const plain = renderToStaticMarkup(createElement(StoryMapBoard, { map: getStoryMapForViewer(map, engineer) }));
   assert.doesNotMatch(plain, /esm-toolbar/);
 
@@ -264,10 +296,13 @@ test("the filter toolbar submits a GET form and keeps host parameters", async ()
   assert.match(html, /<form class="esm-filters"[^>]* role="search"[^>]* method="get">/);
   assert.match(html, /<input type="hidden" name="as" value="engineer"\/>/);
   assert.match(html, /name="q"[^>]*value="estimate"/);
-  assert.match(html, /<summary class="esm-select esm-menu-button"[^>]*><span class="esm-visually-hidden">Status: <\/span>Planned<\/summary>/);
+  assert.match(html, /<summary class="esm-select esm-menu-button" data-esm-focus="filters"[^>]*>Filters<span class="esm-filter-count">/);
   assert.match(html, /<input type="checkbox" name="status" checked="" value="planned"\/>Planned/);
   assert.match(html, /<input type="checkbox" name="status" value="shipped"\/>Shipped/);
-  assert.match(html, /Showing 3 of 5 stories\. <a href="\?as=engineer">Clear filters<\/a>/);
+  // The status chip removes the status and keeps the search and the host's parameters.
+  assert.match(html, /<a class="esm-chip" href="\?as=engineer&amp;q=estimate">Status: Planned<span aria-hidden="true">×<\/span><span class="esm-visually-hidden">, remove<\/span><\/a><span>Showing 3 of 5 stories\.<\/span><a href="\?as=engineer">Clear filters<\/a>/);
+  // The Filters panel has its own Apply and Clear filters, so it works without JavaScript.
+  assert.match(html, /<p class="esm-filters-foot"><a href="\?as=engineer">Clear filters<\/a><button type="submit" class="esm-button esm-filters-apply">Apply<\/button><\/p>/);
   assert.doesNotMatch(html.match(/<a href="\?as=engineer">/)[0], /target=/);
   assert.equal(cardsIn(html).length, 3);
   // The story panels' release pickers list every release, so leave them out.
@@ -1079,8 +1114,9 @@ test("the board shows when each story changed and its history to internal viewer
 
   const html = await makeStoryMapResponse("/story-map?changed=14d", current, engineer, { history, now, preservedParams: props.preservedParams }).text();
   const unfiltered = await makeStoryMapResponse("/story-map", current, engineer, { history, now }).text();
-  assert.match(unfiltered, /<option value="" selected="">All time<\/option>/, "All time is the default");
-  assert.match(html, /<option value="">All time<\/option><option value="1d">Last day<\/option><option value="7d">Last 7 days<\/option><option value="14d" selected="">Last 14 days<\/option><option value="30d">Last 30 days<\/option>/);
+  assert.match(unfiltered, /<input type="radio" name="changed" checked="" value=""\/>All time<\/label>/, "All time is the default");
+  assert.deepEqual([...html.matchAll(/<input type="radio" name="changed"( checked="")? value="([^"]*)"\/>([^<]+)</g)].map(match => `${match[2]}:${match[1] ? 1 : 0}:${match[3]}`), [":0:All time", "1d:0:Last day", "7d:0:Last 7 days", "14d:1:Last 14 days", "30d:0:Last 30 days"]);
+  assert.match(html, /<a class="esm-chip" href="\?as=engineer">Changed: last 14 days<span/);
   assert.match(html, /Showing 3 of 6 stories\./);
 
   const board = renderToStaticMarkup(createElement(StoryMapBoard, { map: filterStoryMapView(getStoryMapForViewer(current, engineer, { history }), {}, { now }), ...props }));
@@ -1570,7 +1606,8 @@ test("blocked and cut stories are hidden by default and shown on request", async
   assert.equal(statusSummaryIn(html), "Active");
   assert.deepEqual(statusChoicesIn(html), ["planned:1", "in-progress:1", "merged:1", "shipped:1", "blocked:0", "cut:0"]);
   assert.doesNotMatch(html, /value="all"/);
-  assert.match(html, /Showing 3 of 5 stories\. <a href="\?as=engineer">Clear filters<\/a>/);
+  assert.match(html, /<span>Showing 3 of 5 stories\.<\/span><a href="\?as=engineer">Clear filters<\/a>/);
+  assert.doesNotMatch(html, /esm-chip/, "the default Active status has no chip, and the search shows in its field");
   assert.doesNotMatch(html, /hidden\.|Show them/, "hidden blocked and cut stories go unmentioned");
   assert.doesNotMatch(html, /Explore duplicate approval handling/);
 
@@ -1584,7 +1621,8 @@ test("blocked and cut stories are hidden by default and shown on request", async
   assert.equal(cardsIn(all).length, 5);
   assert.equal(statusSummaryIn(all), "All statuses");
   assert.deepEqual(statusChoicesIn(all), ["planned:1", "in-progress:1", "merged:1", "shipped:1", "blocked:1", "cut:1"]);
-  assert.doesNotMatch(all, /esm-filter-results/);
+  // All statuses differs from the default, so it shows as a chip beside the count.
+  assert.match(all, /<p class="esm-filter-results esm-filter-chips" role="status"><a class="esm-chip" href="\?">Status: All statuses<span/);
   const cut = panelFor(all, "Explore duplicate approval handling");
   assert.match(cut, /<span class="esm-status" data-status="cut"><svg[^>]*><circle[^>]*><\/circle><path d="M3\.6 12\.4 12\.4 3\.6"><\/path><\/svg>Cut<\/span><p class="esm-status-reason">Finance will handle duplicates manually until volumes justify it\.<\/p>/);
   assert.match(panelFor(all, "Approve an estimate"), /data-status="blocked"><svg[^>]*><circle[^>]*><\/circle><path d="M5 8h6"><\/path><\/svg>Blocked<\/span>/);
@@ -2482,14 +2520,21 @@ test("board.js applies filters as they change and restores focus", async t => {
   assert.equal(storage.has("esm-filter-focus"), false);
 });
 
-test("the board renders the filter hint empty and marks the Apply button", () => {
+test("ESM-226: the board renders the filter hint empty and marks the Apply buttons", () => {
   const view = filterStoryMapView(getStoryMapForViewer(map, engineer), {});
   const html = renderToStaticMarkup(createElement(StoryMapBoard, { map: view }));
   const hintId = /<span class="esm-visually-hidden" id="([^"]+)" data-esm-filter-hint=""><\/span>/.exec(html)?.[1];
   assert.ok(hintId);
-  assert.match(html, new RegExp(`<summary class="esm-select esm-menu-button" data-esm-focus="status" aria-describedby="${hintId}">`));
-  assert.match(html, /<fieldset class="esm-menu-panel"><legend class="esm-visually-hidden">Show stories with these statuses<\/legend>/);
+  assert.match(html, new RegExp(`<details class="esm-menu esm-filters-menu"><summary class="esm-select esm-menu-button" data-esm-focus="filters" aria-describedby="${hintId}">Filters</summary>`));
+  assert.match(html, /<div class="esm-menu-panel esm-filters-panel"><fieldset><legend>Status<\/legend>/);
+  // The bar's Apply, which board.js hides, and the panel's, which stays.
   assert.match(html, /<button type="submit" class="esm-button esm-apply">Apply<\/button>/);
+  assert.match(html, /<button type="submit" class="esm-button esm-filters-apply">Apply<\/button>/);
+  // The customer view keeps its Status menu.
+  const customer = renderToStaticMarkup(createElement(StoryMapBoard, { map: filterStoryMapView(getStoryMapForViewer(map, regular), {}) }));
+  assert.match(customer, /<summary class="esm-select esm-menu-button" data-esm-focus="status" aria-describedby="[^"]+">/);
+  assert.match(customer, /<fieldset class="esm-menu-panel"><legend class="esm-visually-hidden">Show stories with these statuses<\/legend>/);
+  assert.doesNotMatch(customer, /esm-filters-menu|esm-chip/);
 });
 
 test("each release lane has a collapse toggle that works without JavaScript", () => {
@@ -3073,7 +3118,7 @@ test("ESM-706: story-map export writes JSON with history and tests", async () =>
   }
 });
 
-test("ESM-704: the board links to the export for internal viewers only", () => {
+test("ESM-704, ESM-226: the board links to the export for internal viewers only", () => {
   const render = (viewer, props = {}) => renderToStaticMarkup(createElement(StoryMapBoard, { map: getStoryMapForViewer(map, viewer), ...props }));
   const internal = render(engineer, { exportHref: "/story-map/export?as=engineer#map" });
   const links = [...internal.matchAll(/<a class="esm-export-link" href="([^"]+)" data-esm-export="([^"]+)" download="">([^<]+)<\/a>/g)];
@@ -3087,11 +3132,11 @@ test("ESM-704: the board links to the export for internal viewers only", () => {
   assert.doesNotMatch(render(engineer), /esm-export/, "no links without exportHref");
   assert.doesNotMatch(render(regular, { exportHref: "/story-map/export" }), /esm-export|story-map\/export/, "never for customers");
 
-  // With the filter toolbar, the Export button sits in the filter form, after the Changed select.
+  // With the filter toolbar, the Export button ends the filter form's row, after the Filters menu and the switch.
   const history = { version: 1, generatedAt: "2026-11-20T08:00:00Z", complete: true, events: [], lastEdits: [{ storyId: map.stories[0].id, at: "2026-11-19T10:00:00Z", commit: "a".repeat(40) }] };
   const page = renderToStaticMarkup(createElement(StoryMapBoard, { map: getStoryMapPage(map, engineer, { history, searchParams: new URLSearchParams() }), exportHref: "/story-map/export" }));
   const form = /<form class="esm-filters".*?<\/form>/.exec(page)?.[0] ?? "";
-  assert.match(form, /name="changed".*<\/select>.*<details class="esm-menu esm-export"><summary class="esm-button esm-menu-button">Export<svg.*<\/summary><ul class="esm-menu-panel"><li><a class="esm-export-link" href="\/story-map\/export\?format=vsdx"/);
+  assert.match(form, /name="changed".*<\/details>.*esm-released-switch.*<span class="esm-toolbar-end"><details class="esm-menu esm-export"><summary class="esm-button esm-menu-button">Export<svg.*<\/summary><ul class="esm-menu-panel"><li><a class="esm-export-link" href="\/story-map\/export\?format=vsdx"/);
   assert.equal(page.match(/<details class="esm-menu esm-export"/g).length, 1, "one Export button, not one in the header too");
   assert.doesNotMatch(/<header class="esm-header">.*?<\/header>/.exec(page)[0], /esm-export/);
   assert.match(/<header class="esm-header">.*?<\/header>/.exec(internal)[0], /<details class="esm-menu esm-export">/, "without the toolbar, the header has it");
@@ -3164,7 +3209,7 @@ test("ESM-704: the example host serves the export to internal viewers", async ()
   assert.match(page, /href="\/story-map\/export\?as=engineer&amp;format=vsdx"/);
 });
 
-test("ESM-414: board.js applies the status filter when its menu closes with a change", async t => {
+test("ESM-414, ESM-226: board.js applies a filter menu when it closes with a change, but not when a link in it is followed", async t => {
   class FakeNode {}
   class FakeElement extends FakeNode {}
   const storage = new Map();
@@ -3217,6 +3262,15 @@ test("ESM-414: board.js applies the status filter when its menu closes with a ch
   setOpen(true);
   listeners.keydown({ key: "Escape", preventDefault() {} });
   assert.equal(menu.open, false, "Escape closes the menu");
+
+  // The Filters menu's Clear filters link leaves the page, so the choices made before it are not applied over it.
+  setOpen(true);
+  listeners.change();
+  const link = Object.assign(new FakeElement(), { closest: selector => selector.split(", ").includes("a") ? link : null });
+  listeners.click({ target: link });
+  assert.equal(menu.open, false, "following a link closes the menu");
+  listeners.toggle();
+  assert.equal(submitted, 1, "following a link does not submit the form");
 });
 
 test("ESM-702: the Visio layout keeps each release's header lines and cards inside its lane", async () => {
