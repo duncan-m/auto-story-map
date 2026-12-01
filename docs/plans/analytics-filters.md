@@ -2,7 +2,7 @@
 
 Status: planned. The design is agreed. The work is ESM-224 for the Analytics tab and ESM-226 for the Story map tab, both placed for now in the **0.8.4: Delivery intelligence** release of the map. Duncan Malcolm, the repository owner, approved both mockups in chat on 1 December 2026 and asked for the work to start. Their release and estimates are still to be agreed.
 
-The Analytics tab has grown a view at a time, and each view brought its own menus. Release progress now shows Release, Chart, Units and Window, Delivered shows Period, Completed when and Chart, and the views that ESM-136 and ESM-138 add bring more. The same choice has different names on different views, such as Chart on one and Units on another for what is counted. On 1 December 2026 Duncan Malcolm, the repository owner, said the filters are getting busy and asked how they could be combined, then asked for this mockup, and then for the same on the Story map tab.
+The Analytics tab has grown a view at a time, and each view brought its own menus. Release progress now shows Release, Chart, Units and Window, Delivered shows Period, Completed when and Chart, and Window too when it is shown by week, and the views that ESM-136 and ESM-138 add bring more. The same choice has different names on different views, such as Chart on one and Units on another for what is counted. On 1 December 2026 Duncan Malcolm, the repository owner, said the filters are getting busy and asked how they could be combined, then asked for this mockup, and then for the same on the Story map tab.
 
 1. [One bar for the Analytics views](#the-design) (ESM-224)
 2. [One Filters menu on the story map](#one-filters-menu-on-the-story-map) (ESM-226)
@@ -15,10 +15,9 @@ Merged or shipped:
 - **ESM-132**, [Show burn-up and burn-down in Analytics](delivery-metrics.md#3-show-burn-up-and-burn-down-in-analytics): the Release progress view and its Chart, Units and Window menus.
 - **ESM-133**, [Report throughput and velocity](delivery-metrics.md#4-report-throughput-and-velocity): the Delivered view and its Period, Completed when and Chart menus.
 - **ESM-135**, [Measure lead time](delivery-metrics.md#6-measure-lead-time): the Lead time view, its release menu with All releases, and the one-row toolbar the owner asked for.
+- **ESM-136**, [Baseline releases and expose scope changes](delivery-metrics.md#7-baseline-releases-and-expose-scope-changes), and **ESM-138**, [Display cumulative flow and bottlenecks](delivery-metrics.md#8-display-cumulative-flow-and-bottlenecks): the Scope and Flow views. ESM-224 folds Scope into Release progress and gives Flow the shared bar.
 
-Planned, and overlapping:
-
-- **ESM-136**, [Baseline releases and expose scope changes](delivery-metrics.md#7-baseline-releases-and-expose-scope-changes), and **ESM-138**, [Display cumulative flow and bottlenecks](delivery-metrics.md#8-display-cumulative-flow-and-bottlenecks), in pull request 252. They add the Scope and Flow views. This story folds Scope into Release progress and gives Flow the shared bar, so build it after 252 merges.
+Planned, and overlapping: none.
 
 ## The design
 
@@ -34,7 +33,7 @@ What each view shows:
 
 | View | Release | Measure | Time | Shipped only |
 | --- | --- | --- | --- | --- |
-| Delivered | — | Stories, Points, Tokens, Spend | 30 days by day, 8 or 12 weeks by week, 12 months by month | Yes |
+| Delivered | — | Stories, Points, Tokens, Spend | Last 8 days by day, last 8 or 12 weeks by week, last 6 months by month | Yes |
 | Release progress | One release | Stories, Points | 8 or 12 weeks | Yes |
 | Lead time | One or All releases | — | — | Yes |
 | Flow | One or All releases | — | 8 or 12 weeks | — |
@@ -45,7 +44,9 @@ The bar stays a form that works without JavaScript, with its Apply button, as no
 
 ### Keep old links working
 
-Analytics links are permalinks people paste into issues and notes, so the old parameters keep working. Read `chart` and `units` as `measure`, `period` with `window` as `time`, and `completed=shipped` as Shipped only. Read `show=scope` as Release progress. New links use the new names only.
+Analytics links are permalinks people paste into issues and notes, so the old parameters keep working. Read `chart` and `units` as `measure`, `period` with `window` as `time`, on Delivered as well as Release progress, and `completed=shipped` as Shipped only. Read `show=scope` as Release progress. New links use the new names only.
+
+The exported `StoryMapFilters` type and `readStoryMapFilters` keep their fields, `period`, `chart`, `units`, `weeks`, `completed`, `burn` and `show`, with the values they have now. The new names are read in the URL and mapped onto those fields, so a host that reads the filters sees no change. `show` keeps `scope` as a value, read as Release progress.
 
 Done when:
 
@@ -93,7 +94,7 @@ None: keeps the existing design because the change stays inside the board's tool
 
 - **Where it runs**: in the board, in the browser and in the static preview, as the toolbar does now.
 - **Upstream**: the map and the delivery history, unchanged.
-- **Downstream**: Analytics links people have saved. The old parameters keep working, so no saved link breaks. The package's exported props are unchanged.
+- **Downstream**: Analytics links people have saved. The old parameters keep working, so no saved link breaks. The package's exported `StoryMapFilters` type and `readStoryMapFilters` keep their fields and values, since only the URL names change.
 - **Security boundaries**: none. The new parameters are read through the same allow-lists as the old ones.
 - **How to undo it**: revert the PR. Links made with the new names would then open the default view, so keep reading them for one release if the revert comes after a release.
 
