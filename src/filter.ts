@@ -167,9 +167,8 @@ export function readStoryMapFilters(params: URLSearchParams): StoryMapFilters {
   const nodes = params.get("nodes") === "all" ? "all" as const : undefined;
   // Each page has its own `show` values, so only the open page's are read, and another page's never leak in.
   const showValues: readonly string[] = view === "analytics" ? analyticsViews : view === "dependencies" ? dependencyGraphShows : [];
-  const shown = showValues.find(value => value === params.get("show")) as StoryMapShow | undefined;
-  // The Scope view joined Release progress (ESM-224), so its old links open that.
-  const show = shown === "scope" ? "release" : shown;
+  // `scope` stays as read, so `filterStoryMapView` can open Release progress on the release the Scope view chose.
+  const show = showValues.find(value => value === params.get("show")) as StoryMapShow | undefined;
   const actionKind = params.get("action-kind") ?? undefined;
   const actionItemType = params.get("action-item-type") ?? undefined;
   const [actionRelease] = readIds(params.getAll("action-release"));
@@ -283,6 +282,7 @@ export function filterStoryMapView<View extends StoryMapView>(
   // A permalink only counts for a story or release the viewer can see.
   const linkedStory = filters.story !== undefined ? view.stories.find(item => item.id === filters.story)?.id : undefined;
   const linkedRelease = filters.release !== undefined ? view.releases.find(item => item.id === filters.release)?.id : undefined;
+  const scopeRelease = filters.show === "scope" && view.audience === "internal" ? view.releases.find(item => item.baseline)?.id : undefined;
   const stale = {
     ...(filters.story !== undefined && !linkedStory ? { story: filters.story } : {}),
     // A focused story decides the view, so a stale release alongside it changes nothing.
@@ -339,12 +339,13 @@ export function filterStoryMapView<View extends StoryMapView>(
           period: analyticsPeriods.find(value => value === filters.period) ?? "day",
           completed: analyticsMilestones.find(value => value === filters.completed) ?? "merged",
           chart: analyticsMeasures.find(value => value === filters.chart) ?? "stories",
+          // The Scope view joined Release progress (ESM-224), so its links open that, and without a release on the first with a baseline, as Scope did.
           show: filters.show === "scope" ? "release" : analyticsViews.find(value => value === filters.show) ?? "periods",
           burn: analyticsBurns.find(value => value === filters.burn) ?? "up",
           units: analyticsUnits.find(value => value === filters.units) ?? "stories",
           weeks: analyticsWeekChoices.find(value => value === filters.weeks) ?? 8,
           // On the Analytics tab a release chooses Release progress's release and narrows Lead time, instead of opening a panel.
-          ...(linkedRelease ? { release: linkedRelease } : {}),
+          ...(linkedRelease ?? scopeRelease ? { release: linkedRelease ?? scopeRelease } : {}),
         },
       } : {}),
       ...(dependenciesPage ? {

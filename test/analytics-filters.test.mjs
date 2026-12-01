@@ -45,6 +45,20 @@ const history = parseStoryMapHistory({
   ],
 });
 
+/** The same map with a baseline on Later work, which has one story with no estimate. */
+const baselined = parseStoryMap(stringify({
+  version: 1, id: "scope-demo", title: "Scope demo", visibility: "all-users", customer: { title: "Roadmap" },
+  activities: [{ id: "build", title: "Build", customer: { title: "Build" } }],
+  releases: [
+    { id: "mvp", title: "0.1.0: First release", customer: { title: "First" } },
+    { id: "next", title: "0.2.0: Later work", baselineDate: "2026-11-04", customer: { title: "Later" } },
+  ],
+  stories: [
+    { id: "A", title: "Story A", activity: "build", release: "mvp", status: "in-progress", customer: { title: "A" } },
+    { id: "C", title: "Story C", activity: "build", release: "next", status: "planned", customer: { title: "C" } },
+  ],
+}));
+
 const render = params => renderToStaticMarkup(createElement(StoryMapBoard, {
   map: getStoryMapPage(map, engineer, { history, searchParams: new URLSearchParams(params), now }),
   now,
@@ -71,7 +85,6 @@ test("ESM-224: reads measure and time, and still reads the older chart, units, p
   assert.deepEqual(read("chart=spend&units=points&measure=stories&period=month&time=12w"), { period: "week", chart: "stories", units: "stories", weeks: 12 });
   // Unknown values are ignored, as before, and Scope links open Release progress.
   assert.deepEqual(read("measure=hours&time=3y&time=forever"), {});
-  assert.deepEqual(read("show=scope"), { show: "release" });
   assert.equal(filterStoryMapView(getStoryMapForViewer(map, engineer, { history }), { view: "analytics", show: "scope" }).filter.analytics.show, "release");
 });
 
@@ -101,8 +114,11 @@ test("ESM-224: switching views keeps every choice, and a view falls back quietly
 
   // Release progress can't use Tokens or 6 months, so it shows Stories and 8 weeks, without a warning.
   const progress = render(progressHref.slice(1));
-  assert.match(bar(progress), /name="measure"[^>]*><option value="stories" selected="">Stories<\/option><option value="points">Points<\/option><\/select>/);
-  assert.match(bar(progress), /name="time"[^>]*><option value="" selected="">Last 8 weeks<\/option><option value="12w">Last 12 weeks<\/option><\/select>/);
+  // Those options send the choices they stand in for, so changing another control keeps them.
+  assert.match(bar(progress), /name="measure"[^>]*><option value="tokens" selected="">Stories<\/option><option value="points">Points<\/option><\/select>/);
+  assert.match(bar(progress), /name="time"[^>]*><option value="6m" selected="">Last 8 weeks<\/option><option value="12w">Last 12 weeks<\/option><\/select>/);
+  assert.match(bar(render("view=analytics&show=flow&time=8w")), /name="time"[^>]*><option value="8w" selected="">Last 8 weeks<\/option>/);
+  assert.match(bar(render("view=analytics&show=release")), /name="measure"[^>]*><option value="stories" selected="">Stories<\/option>.*name="time"[^>]*><option value="" selected="">Last 8 weeks<\/option>/);
   assert.match(bar(progress), /name="completed" checked=""/);
   assert.doesNotMatch(progress, /esm-filter-warning|can&#x27;t|not available/);
   // Its links keep them, so going back to Delivered restores them.
@@ -166,4 +182,39 @@ test("ESM-224: Flow shows the last 8 weeks, or 12 from its Time menu", () => {
   }));
   assert.match(flow("view=analytics&show=flow"), /Days 9 to 56 of the flow in all releases, continued/);
   assert.match(flow("view=analytics&show=flow&time=12w"), /Days 9 to 84 of the flow in all releases, continued/);
+});
+
+test("ESM-224: an old Scope link without a release opens Release progress on the first release with a baseline", () => {
+  const html = renderToStaticMarkup(createElement(StoryMapBoard, {
+    map: getStoryMapPage(baselined, engineer, { history, searchParams: new URLSearchParams("view=analytics&show=scope"), now }),
+    now,
+    timeZone: "UTC",
+  }));
+  assert.match(bar(html), /aria-current="page">Release progress<\/a>/);
+  assert.match(bar(html), /<option value="next" selected="">0.2.0: Later work<\/option>/);
+  // Without show=scope, Release progress still opens on the release in progress.
+  const plain = renderToStaticMarkup(createElement(StoryMapBoard, {
+    map: getStoryMapPage(baselined, engineer, { history, searchParams: new URLSearchParams("view=analytics&show=release"), now }),
+    now,
+    timeZone: "UTC",
+  }));
+  assert.match(bar(plain), /<option value="mvp" selected="">0.1.0: First release<\/option>/);
+});
+
+test("ESM-224: in points, a baseline with no estimates shows a dash and draws no line or sentence", () => {
+  const html = renderToStaticMarkup(createElement(StoryMapBoard, {
+    map: getStoryMapPage(baselined, engineer, { history, searchParams: new URLSearchParams("view=analytics&show=release&release=next&measure=points"), now }),
+    now,
+    timeZone: "UTC",
+  }));
+  assert.match(html, /<dt>Baseline<\/dt><dd>—<small>points agreed on 4 Nov<\/small>/);
+  assert.doesNotMatch(html, /esm-burn-base"|baseline of 0/);
+  // In stories, the same baseline counts its one story.
+  const stories = renderToStaticMarkup(createElement(StoryMapBoard, {
+    map: getStoryMapPage(baselined, engineer, { history, searchParams: new URLSearchParams("view=analytics&show=release&release=next"), now }),
+    now,
+    timeZone: "UTC",
+  }));
+  assert.match(stories, /<dt>Baseline<\/dt><dd>1<small>agreed on 4 Nov<\/small>/);
+  assert.match(stories, /<g class="esm-burn-base">/);
 });

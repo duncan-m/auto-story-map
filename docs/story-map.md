@@ -1736,7 +1736,7 @@ The tab has one bar (ESM-224): its four view tabs, then up to three menus with t
 | Lead time | One or All releases | — | — | Yes |
 | Flow | One or All releases | — | 8 or 12 weeks | — |
 
-Switching views keeps every choice in the link, and a view that can't use one falls back without a warning: Tokens or Spend counts stories on Release progress, 8 days or 6 months shows 8 weeks there, and going back to Delivered restores them. Links from before 0.8.4 keep working: `chart` and `units` are read as `measure`, `period` with `window` as `time`, and `show=scope` opens Release progress. New links use the new names only.
+Switching views keeps every choice in the link, and a view that can't use one falls back without a warning: Tokens or Spend counts stories on Release progress, 8 days or 6 months shows 8 weeks there, and going back to Delivered restores them. The fallback option sends the choice it stands in for, so changing another menu keeps it too. Links from before 0.8.4 keep working: `chart` and `units` are read as `measure`, `period` with `window` as `time`, and `show=scope` opens Release progress. New links use the new names only.
 
 **Delivered** charts its measure each day, week or month. Periods with nothing completed stay in the table, which holds every measure and is what screen readers read.
 
@@ -1853,7 +1853,7 @@ A move shows on both releases, as moved out of one and moved into the other. A s
 Internal viewers see it in three places, from the same calculation:
 
 - **The release panel** has one line under its progress, such as “Baseline 2 Dec 2026: 3 stories, 18 points. Since: 1 added, 1 cut; +3 points with them, +2 re-estimated.”, with a link to the release's progress in Analytics. A release with no baseline says how to set one.
-- **The Analytics tab's Release progress view**, `?view=analytics&show=release&release=<ID>`, has a **Baseline** tile and draws the baseline as a dashed line on the burn-up, and its table says what each day added and removed ([See a release's progress](#see-a-releases-progress)). It took in the separate Scope view (ESM-224), so `show=scope` links open it.
+- **The Analytics tab's Release progress view**, `?view=analytics&show=release&release=<ID>`, has a **Baseline** tile and draws the baseline as a dashed line on the burn-up, and its table says what each day added and removed ([See a release's progress](#see-a-releases-progress)). It took in the separate Scope view (ESM-224), so `show=scope` links open it, on the first release with a baseline when the link names none.
 - **`story-map releases <ID> --history <file>`** prints the baseline, the net change and each change, and its `--format json` output has them as the release's `baseline`.
 
 When the history cannot answer, there are no counts: with no history file, a baseline day before the history starts, such as in a shallow clone, or a history file made before the baseline day, the scope on the baseline date is unknown, and a baseline after today has nothing to compare yet. A story deleted from the map is in neither the baseline nor today's scope, because the history does not say when it went. Customers never see the baseline, its changes or its points, and the customer projection drops `baselineDate`.

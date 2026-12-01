@@ -264,11 +264,15 @@ function BurnKey({ units, burn, labelled, baseline }: { units: AnalyticsUnits; b
 /** A baseline whose scope the history knows. */
 type KnownBaseline = ReleaseBaseline & { scope: NonNullable<ReleaseBaseline["scope"]> };
 const isKnownBaseline = (baseline: ReleaseBaseline | undefined): baseline is KnownBaseline => !!baseline?.scope;
+/** The baseline in the chosen units, or undefined in points when none of its stories had an estimate, which is no number, not zero. */
+const baselineValue = (baseline: KnownBaseline, units: AnalyticsUnits) =>
+  (units === "points" && baseline.scope.stories > 0 && baseline.scope.estimated === 0 ? undefined : baseline.scope[units]);
 
 /** The Baseline tile: the scope the team agreed, why it is unknown, or how to set one. */
 function BaselineTile({ releaseId, baseline, units, formats }: { releaseId: string; baseline?: ReleaseBaseline; units: AnalyticsUnits; formats: BurnFormats }) {
   const known = isKnownBaseline(baseline);
-  const value = !known ? "—" : units === "points" && baseline.scope.stories > 0 && baseline.scope.estimated === 0 ? "—" : formats.number(baseline.scope[units]);
+  const counted = known ? baselineValue(baseline, units) : undefined;
+  const value = counted === undefined ? "—" : formats.number(counted);
   const note = !baseline
     ? <>none set. A person sets one with <code>{`story-map release-baseline ${releaseId}`}</code></>
     : !known
@@ -328,9 +332,9 @@ function burnFinding(first: KnownDay, last: KnownDay, units: AnalyticsUnits, bur
 
 /** The sentence after the finding that compares today's scope with the baseline, such as “That is 2 stories above its baseline of 3 on 23 Nov.” */
 function baselineFinding(baseline: ReleaseBaseline | undefined, last: KnownDay, units: AnalyticsUnits, formats: BurnFormats) {
-  if (!isKnownBaseline(baseline)) return "";
+  const base = isKnownBaseline(baseline) ? baselineValue(baseline, units) : undefined;
+  if (!baseline || base === undefined) return "";
   const word = (value: number) => `${formats.number(value)} ${value === 1 ? (units === "points" ? "point" : "story") : units}`;
-  const base = baseline.scope[units];
   const now = last.snapshot.scope[units];
   const on = formats.short(`${baseline.date}T00:00:00Z`);
   if (now === base) return ` That matches its baseline of ${word(base)} on ${on}.`;
@@ -418,7 +422,7 @@ function BurnSummary({ result, release, known, units, burn, burnHrefs, name, mil
   const points = units === "stories" ? pointsLine(last, milestone) : null;
   // The chart draws a baseline it knows from its day on, so one after the chart's last day is left off.
   const baseline = release.baseline;
-  const drawn = isKnownBaseline(baseline) && result.days.some(day => day.date >= baseline.date) ? baseline : undefined;
+  const drawn = isKnownBaseline(baseline) && baselineValue(baseline, units) !== undefined && result.days.some(day => day.date >= baseline.date) ? baseline : undefined;
   return (
     <>
       <p className="esm-analytics-finding"><strong>{`In ${name}:`}</strong>{` ${burnFinding(first, last, units, burn, milestone, formats)}${baselineFinding(baseline, last, units, formats)}`}</p>

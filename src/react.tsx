@@ -2080,8 +2080,6 @@ const analyticsMeasureChoices: readonly [AnalyticsMeasure, string][] = [["storie
 const analyticsTimeChoices: readonly [AnalyticsTime, string][] = [
   ["8d", `Last ${analyticsWindow.day} days, by day`], ["8w", "Last 8 weeks, by week"], ["12w", "Last 12 weeks, by week"], ["6m", `Last ${analyticsWindow.month} months, by month`],
 ];
-// Release progress and Flow show weeks. Their default sends no time, so Delivered keeps its own default.
-const analyticsWeekTimeChoices: readonly [string, string][] = [["", "Last 8 weeks"], ["12w", "Last 12 weeks"]];
 /** The Delivered view's window, such as “last 8 days” or, by week, “last 12 weeks”. */
 function analyticsWindowText(period: AnalyticsPeriod, weeks: AnalyticsWeeks = 8) {
   return period === "week" ? `last ${weeks} weeks` : period === "day" ? `last ${analyticsWindow.day} days` : `last ${analyticsWindow.month} months`;
@@ -2894,6 +2892,11 @@ function AnalyticsToolbar({ map, choices, params, hintId, releaseShown }: {
     </select>
   );
   const releaseChoices: [string, string][] = map.releases.map(item => [item.id, item.title]);
+  // Where the view shows a fallback, such as Stories for Tokens or 8 weeks for 6 months, that option
+  // sends the choice it stands in for, so changing another control keeps it for the other views.
+  const shared = sharedAnalyticsChoices(choices);
+  const storiesValue = units === "stories" && !countsStoriesOrPoints(shared.measure) ? shared.measure : "stories";
+  const eightWeeksValue = shared.time === "8w" || shared.time === "6m" ? shared.time : "";
   const controls: Record<AnalyticsControl, () => ReactNode> = {
     // Lead time and Flow can cover every release; Release progress always shows one.
     release: () => (show === "release"
@@ -2901,11 +2904,11 @@ function AnalyticsToolbar({ map, choices, params, hintId, releaseShown }: {
       : select("release", "Release", release ?? "", [["", "All releases"], ...releaseChoices])),
     // Release progress counts stories or points, so Tokens or Spend leaves it on stories.
     measure: () => (show === "release"
-      ? select("measure", "Measure", units, analyticsMeasureChoices.filter(([value]) => countsStoriesOrPoints(value)))
+      ? select("measure", "Measure", units === "points" ? "points" : storiesValue, [[storiesValue, "Stories"], ["points", "Points"]])
       : select("measure", "Measure", chart, analyticsMeasureChoices)),
     time: () => (show === "periods"
       ? select("time", "Time", analyticsTimeOf(period, weeks), analyticsTimeChoices)
-      : select("time", "Time", weeks === 12 ? "12w" : "", analyticsWeekTimeChoices)),
+      : select("time", "Time", weeks === 12 ? "12w" : eightWeeksValue, [[eightWeeksValue, "Last 8 weeks"], ["12w", "Last 12 weeks"]])),
     completed: () => <ShippedOnlySwitch key="completed" on={completed === "shipped"} hintId={hintId} />,
   };
   // The view tabs and the controls share one row, which wraps on narrow screens. The tabs and the
