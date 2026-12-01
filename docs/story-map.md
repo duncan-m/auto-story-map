@@ -770,6 +770,18 @@ Each internal release panel with planned or in-progress stories has a **Suggeste
 
 `story-map releases <ID> --format json` and the JSON export carry it as each release's `deliveryOrder`: `steps`, each with its `stories` and their ID, title, status, release and `inRelease`; `risks`, each with the waiting story, the prerequisite, its status and release, and the risk; `outside`, the prerequisites from other releases; and `waitsForOtherReleases` and `noLinks` when they apply.
 
+### Explore dependencies as a graph
+
+The internal board's **Dependencies** tab, `?view=dependencies`, shows one release's stories and every prerequisite they depend on as a graph read left to right, with an arrow from each prerequisite to the story waiting for it. It opens on the first release with planned or in-progress stories. Choose another with the **Release** menu, or link to one with `release=<ID>`.
+
+- **Nodes** show the story's ID, title, status and readiness, such as “Waiting · 2”. The release's own stories have a solid border. Prerequisites from other releases are dashed and name their release, and the toolbar counts them. Merged and shipped stories are faded, and their arrows are dashed. The release's cut stories are left out, unless another story depends on them.
+- **Columns** follow the longest chain of prerequisites before each story, so the first column is what nothing else blocks. The suggested order and release risks sit beside the graph.
+- **Full chain**, the default, follows every link upstream. **Direct**, `depth=direct`, shows only the release's stories and their direct prerequisites.
+- **List**, `show=list`, shows the same stories and links as a table, in the same order.
+- Selecting a story opens its panel. The graph and list are drawn on the server, so they read without JavaScript, and each story is a button in the Tab order. With `board.js`, buttons zoom out, zoom in and fit the graph in view, and dragging its background pans it. With the graph focused, `+`, `-` and `0` do the same.
+
+The tab is read-only: record links with `story-map edit --add-dependency`. An unknown release ID opens the default release. Customers never get the tab or its data.
+
 Dependencies, readiness and the delivery order are internal only. Customers never see them, on the board or in the JSON.
 
 ## Record the tokens used on a story

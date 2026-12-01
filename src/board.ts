@@ -1190,6 +1190,95 @@ export function enhanceStoryMapEditSetup(root: ParentNode = document) {
   }
 }
 
+/** The Dependencies tab's zoom range and step. */
+export const dependencyZoom = { min: 0.25, max: 2, step: 1.25 } as const;
+
+/**
+ * The zoom after a control: `in` and `out` step it within the range, and `fit` shows the whole graph
+ * in the viewport, never above full size. Pure, so the tests check it without a browser.
+ */
+export function nextDependencyZoom(
+  current: number,
+  action: "in" | "out" | "fit",
+  sizes: { viewWidth: number; viewHeight: number; width: number; height: number },
+): number {
+  const { min, max, step } = dependencyZoom;
+  if (action === "fit") {
+    const fit = Math.min(1, sizes.viewWidth / (sizes.width || 1), sizes.viewHeight / (sizes.height || 1));
+    return Math.max(min, fit);
+  }
+  return Math.min(max, Math.max(min, action === "in" ? current * step : current / step));
+}
+
+const enhancedGraphs = new WeakSet<Element>();
+const zoomKeys: Readonly<Record<string, "in" | "out" | "fit">> = { "+": "in", "=": "in", "-": "out", "0": "fit" };
+
+/**
+ * Adds zoom in, zoom out and fit to the Dependencies tab's graph, with +, - and 0 on the focused
+ * graph, and dragging its background to pan. Without JavaScript the graph scrolls at full size.
+ */
+export function enhanceStoryMapDependencyGraphs(root: ParentNode = document) {
+  for (const canvas of root.querySelectorAll<HTMLElement>("[data-esm-dep-canvas]")) {
+    if (enhancedGraphs.has(canvas)) continue;
+    enhancedGraphs.add(canvas);
+    const graph = part(canvas, ".esm-dep-graph");
+    const width = Number.parseFloat(graph.style.width) || graph.offsetWidth;
+    const height = Number.parseFloat(graph.style.height) || graph.offsetHeight;
+    let zoom = 1;
+    const apply = (action: "in" | "out" | "fit") => {
+      // Keep the middle of the view in the middle as the scale changes.
+      const middleX = (canvas.scrollLeft + canvas.clientWidth / 2) / zoom;
+      const middleY = (canvas.scrollTop + canvas.clientHeight / 2) / zoom;
+      zoom = nextDependencyZoom(zoom, action, { viewWidth: canvas.clientWidth, viewHeight: canvas.clientHeight, width, height });
+      graph.style.zoom = String(zoom);
+      canvas.scrollLeft = middleX * zoom - canvas.clientWidth / 2;
+      canvas.scrollTop = middleY * zoom - canvas.clientHeight / 2;
+      announce(canvas.closest(".esm-board") ?? canvas, `Zoom ${Math.round(zoom * 100)}%`);
+    };
+
+    const controls = document.createElement("div");
+    controls.className = "esm-dep-controls";
+    controls.setAttribute("role", "group");
+    controls.setAttribute("aria-label", "Zoom");
+    for (const [action, text, label] of [["out", "−", "Zoom out"], ["in", "+", "Zoom in"], ["fit", "Fit", "Fit the graph in view"]] as const) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = text;
+      button.setAttribute("aria-label", label);
+      button.addEventListener("click", () => apply(action));
+      controls.append(button);
+    }
+    canvas.before(controls);
+
+    canvas.addEventListener("keydown", event => {
+      const action = event.target === canvas ? zoomKeys[event.key] : undefined;
+      if (!action) return;
+      event.preventDefault();
+      apply(action);
+    });
+
+    // Dragging the background pans; a press on a story still opens its panel.
+    let drag: { x: number; y: number; left: number; top: number } | undefined;
+    canvas.addEventListener("pointerdown", event => {
+      if (event.button !== 0 || (event.target instanceof Element && event.target.closest(".esm-dep-node"))) return;
+      drag = { x: event.clientX, y: event.clientY, left: canvas.scrollLeft, top: canvas.scrollTop };
+      canvas.dataset.esmPanning = "";
+      canvas.setPointerCapture?.(event.pointerId);
+    });
+    canvas.addEventListener("pointermove", event => {
+      if (!drag) return;
+      canvas.scrollLeft = drag.left - (event.clientX - drag.x);
+      canvas.scrollTop = drag.top - (event.clientY - drag.y);
+    });
+    const stop = () => {
+      drag = undefined;
+      delete canvas.dataset.esmPanning;
+    };
+    canvas.addEventListener("pointerup", stop);
+    canvas.addEventListener("pointercancel", stop);
+  }
+}
+
 function enhance() {
   enhanceStoryMapFilters();
   enhanceStoryMapReleases();
@@ -1199,6 +1288,7 @@ function enhance() {
   enhanceStoryMapBriefs();
   enhanceStoryMapChanges();
   enhanceStoryMapActions();
+  enhanceStoryMapDependencyGraphs();
   enhanceStoryMapPersonaEditing();
   enhanceStoryMapEditSetup();
 }
