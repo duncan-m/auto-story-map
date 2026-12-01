@@ -17,11 +17,13 @@ Breaking changes: a release or activity brief with nothing to build prints one l
 ### Delivery visibility
 
 - **History records scope changes (ESM-130):** `story-map history` adds each estimate change, release move, cut and reinstatement to the history file, in a new `scopeEvents` list, and records where the history starts in `firstVersion`. It prints a second line counting them. Delivery charts can then use the values a story had at the time. See [Show status history](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#show-status-history).
+- **Scope and completion at the time (ESM-131):** `releaseScopeSeries` works out a release's scope, completed and remaining work at the end of each UTC day, in stories and points, from the map and the history file, using each story's release, status and estimate as they stood that day. Each day lists its changes by kind, such as added, moved out, cut, re-estimated or completed, so scope changes never count as delivery, and days before the history starts are marked unknown. The burn charts and velocity in 0.8.3 build on it. See [Scope and completion at the time](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#scope-and-completion-at-the-time).
 - **See each release's progress on its lane (ESM-134):** Each release lane on the internal board shows how many of its stories are merged or shipped, a bar, and how many are left, blocked or cut, in place of the story count. It links to the release in Analytics. Customers keep the story count. See [See delivery totals](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#see-delivery-totals).
 
 **For developers**
 
 - The history file gains two optional fields, `scopeEvents` and `firstVersion`, and `StoryScopeEvent`, `StoryMapHistoryStart` and the four event types are exported. `events` is unchanged, so boards from earlier releases still read new files, and files from earlier releases still parse.
+- `releaseScopeSeries`, `releaseScopeAt`, `storyTimelines`, `storyStateAt`, `scopeChangeKinds` and `releaseScopeSeriesMaxDays` are exported, with their types. They are new and change nothing that exists (ESM-131).
 - Internal release labels in the view gain an optional `noHistory`, true when the history records nothing about the release's stories beyond their being added already merged, shipped or cut. The board's `esm-release-count` chip on internal release lanes is replaced by `esm-lane-progress`, so host CSS that styles the chip there needs updating.
 
 ### Map versions and confirming impact
