@@ -2366,7 +2366,7 @@ stories:
     title: Show burn-up and burn-down in Analytics
     activity: track
     release: v0-8-3
-    status: planned
+    status: in-progress
     estimate: 8
     priority: should
     dependsOn:
@@ -2387,7 +2387,7 @@ stories:
     title: Report throughput and velocity
     activity: track
     release: v0-8-3
-    status: planned
+    status: in-progress
     estimate: 3
     priority: could
     dependsOn:
