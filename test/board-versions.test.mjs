@@ -263,3 +263,70 @@ test("ESM-115: the preview shows ?version= from a history with snapshots, export
     assert.doesNotMatch(await (await fetch(`${at}/story-map${query}`)).text(), /esm-version-menu/, query);
   }
 });
+
+/** A history with hand-built snapshots: a tagged one like today's map, and two untagged ones whose commits share 7 characters. */
+function craftedHistory(current) {
+  const clone = value => JSON.parse(JSON.stringify(value));
+  const newer = clone(current);
+  delete newer.stories.find(story => story.id === "DEMO-3").estimate;
+  const older = clone(current);
+  older.activities.push({ id: "follow", title: "Follow up" });
+  older.releases = older.releases.filter(release => release.id !== "r2");
+  older.stories = older.stories.map(story => ({
+    ...story,
+    ...(story.id === "DEMO-2" ? { status: "planned", statusReason: undefined } : {}),
+    ...(story.id === "DEMO-3" ? { release: "r1", estimate: undefined } : {}),
+    ...(story.id === "DEMO-1" ? { customer: { title: "Price a job quickly" } } : {}),
+  }));
+  older.stories.push({ id: "DEMO-9", title: "Chase payment", activity: "follow", release: "r1", status: "planned" });
+  const snapshot = (commit, map, extra) => ({ commit, at: "2026-10-15T10:00:00.000Z", storyIds: ["DEMO-1", "DEMO-2", "DEMO-3", "DEMO-9"], map, ...extra });
+  return {
+    version: 1,
+    generatedAt: "2026-11-05T10:00:00.000Z",
+    complete: true,
+    events: [],
+    snapshots: [
+      snapshot("a".repeat(40), newer, { at: "2026-11-01T10:00:00.000Z", tags: ["v2.0.0"] }),
+      snapshot(`abcdef1${"1".repeat(33)}`, older, { shippedReleases: [{ id: "r1", title: "1.0: First release" }, { id: "x", title: "0.9: Beta" }, { id: "y", title: "0.8: Alpha" }] }),
+      snapshot(`abcdef1${"2".repeat(33)}`, older, { at: "2026-10-12T10:00:00.000Z" }),
+    ],
+  };
+}
+
+test("ESM-115: the What changed since panel lists customer changes, people's decisions, cuts, removals and releases", async t => {
+  const { current } = await boardRepo(t);
+  const history = parseStoryMapHistory(craftedHistory(current));
+  const view = getStoryMapPage(current, internal, { history, searchParams: params("version=abcdef111111") });
+  assert.deepEqual(view.versions.named.map(version => version.id), ["v2.0.0", "abcdef111111", "abcdef122222"], "untagged versions that share 7 characters get 12");
+  assert.equal(view.versions.shown.commit, history.snapshots[1].commit);
+  const html = render(view, { preservedParams: { view: "internal" }, timeZone: "UTC" });
+  assert.match(html, /<h4>Customer-facing changes<\/h4>.*?<strong>Updated:<\/strong> <a class="esm-card-id" href="[^"]*story=DEMO-1[^"]*">DEMO-1<\/a> “Price a job”/);
+  assert.match(html, /<h4>Needs a person<\/h4>.*?<strong>Estimate:<\/strong> story <code>DEMO-3<\/code>/);
+  assert.match(html, /<h4>Blocked and cut<\/h4>.*?<strong>Cut:<\/strong> <a class="esm-card-id"[^>]*>DEMO-2<\/a> Send the estimate \(was Planned\)\. Reason: Not needed/);
+  assert.match(html, /<h5>Removed<\/h5><span class="esm-diff-count">1<\/span>.*?<span class="esm-card-id">DEMO-9<\/span> Chase payment/);
+  assert.match(html, /<h4>Activities and releases<\/h4><ul class="esm-diff-bullets"><li>Removed activity Follow up<\/li><li>Added release 1\.1: Second release<\/li>/);
+  assert.match(html, /<li><strong>1<\/strong> story removed<\/li>/);
+
+  // The picker names a version by three or more shipped releases with a count.
+  const plain = render(getStoryMapPage(current, internal, { history, searchParams: params("") }), { timeZone: "UTC" });
+  assert.match(plain, /<span class="esm-version-name">abcdef111111<\/span><span class="esm-version-meta">15 Oct 2026 · 3 releases shipped<\/span>/);
+
+  // The release move is named by each version's own release titles.
+  const story = getStoryMapPage(current, internal, { history, searchParams: params("versionsOf=DEMO-3") }).versions.story;
+  assert.deepEqual(story.versions.map(({ id, summary }) => [id, summary]), [["v2.0.0", "Release 1.0 → 1.1"], ["abcdef111111", "Edited"], ["abcdef122222", "In the map at its first named version"]]);
+});
+
+test("ESM-115: a board at an earlier version has no edit controls and no agent briefs", async t => {
+  const { current } = await boardRepo(t);
+  const history = parseStoryMapHistory(craftedHistory(current));
+  const editing = { endpoint: "/api/story-map/edit", token: "test-token", revision: "r" };
+  const now = getStoryMapPage(current, internal, { history, brief: true, searchParams: params("") });
+  const then = getStoryMapPage(current, internal, { history, brief: true, searchParams: params("version=v2.0.0") });
+  assert.ok(now.stories.find(story => story.id === "DEMO-3").brief, "today's board has briefs");
+  assert.equal(then.stories.find(story => story.id === "DEMO-3").brief, undefined);
+  assert.match(render(now, { storyEditing: editing }), /test-token/, "today's board saves edits");
+  assert.doesNotMatch(render(then, { storyEditing: editing, personaEditing: editing }), /test-token/);
+  const personasTab = getStoryMapPage(current, internal, { history, searchParams: params("view=personas&version=v2.0.0") });
+  assert.equal(personasTab.filter.view, "personas");
+  assert.doesNotMatch(render(personasTab, { personaEditing: editing }), /test-token/, "nor does the Personas tab");
+});

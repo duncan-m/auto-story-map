@@ -3309,6 +3309,9 @@ export function StoryMapBoard({
   const permalink = (target: { story: string } | { release: string }) => storyMapPermalink(target, { base: permalinkBase, preservedParams: linkParams });
   const versionHrefs = versions && map.filter ? boardVersionHrefs(map.filter, preservedParams) : undefined;
   const versionsPanelId = `${baseId}-version-changes`;
+  // An earlier version is not the file edits save to, so its board has no edit controls.
+  const personaEditingShown = shownVersion ? false : personaEditing;
+  const storyEditingShown = shownVersion ? false : storyEditing;
 
   const activityTitles = new Map(map.activities.map(activity => [activity.id, activity.title]));
   const releaseTitles = new Map(map.releases.map(release => [release.id, release.title]));
@@ -3480,7 +3483,7 @@ export function StoryMapBoard({
         {shownVersion && versionHrefs && (
           <VersionBanner shown={shownVersion} panelId={versionsPanelId} currentHref={versionHrefs.version()} longDate={longDates(settings)} />
         )}
-        {personasTab && <PersonasPage personas={personaList} filter={tabs} preservedParams={preservedParams} baseId={baseId} editing={personaEditing} />}
+        {personasTab && <PersonasPage personas={personaList} filter={tabs} preservedParams={preservedParams} baseId={baseId} editing={personaEditingShown} />}
         {analyticsTab && map.audience === "internal" && <AnalyticsPage map={map} filter={tabs} preservedParams={preservedParams} settings={settings} baseId={baseId} />}
         {actionsTab && map.audience === "internal" && (
           <ActionsPage
@@ -3615,7 +3618,7 @@ export function StoryMapBoard({
           releaseTitles={releaseTitles}
           webAgents={webAgents}
           repository={repository}
-          editing={internal ? storyEditing || undefined : undefined}
+          editing={internal ? storyEditingShown || undefined : undefined}
           actions={internal ? { groups: actionGroups, links: actionLinks, tabHref: itemActionsHref(story.id) } : undefined}
           versionsHref={versionHrefs?.versionsOf(story.id)}
         />

@@ -732,8 +732,9 @@ export function getStoryMapPage<Viewer extends StoryMapViewer>(
   // Only internal viewers can choose a version, so the customer view never reads `?version`.
   const internal = !!viewer && (access.canViewInternal ?? hasDefaultInternalRole)(viewer) === true;
   const at = internal ? storyMapAtVersion(access.history, params.get("version")) : undefined;
-  // At a version, the map, history and time are as they were then. The map file's lines are today's, so they are left out.
-  const shownAccess = at ? { ...access, history: at.history, now: at.now, mapFile: undefined } : access;
+  // At a version, the map, history and time are as they were then. The map file's lines are today's, and a
+  // brief would hand an agent stories as they were then, so both are left out.
+  const shownAccess = at ? { ...access, history: at.history, now: at.now, mapFile: undefined, brief: undefined } : access;
   const view = getStoryMapForViewer(at?.map ?? map, viewer, shownAccess);
   const filtered = view && filterStoryMapView(view, readStoryMapFilters(params), { now: shownAccess.now });
   if (filtered?.audience !== "internal") return filtered;

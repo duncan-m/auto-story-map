@@ -42,9 +42,20 @@ type Story = StoryMapDocument["stories"][number];
 
 const shortCommit = (commit: string) => commit.slice(0, 7);
 
-function label(snapshot: StoryMapSnapshot): StoryMapNamedVersion {
+/**
+ * The `?version=` value of an untagged snapshot: its short commit, or 12 characters when another
+ * untagged snapshot starts with the same 7, so each version keeps a link of its own.
+ */
+function snapshotId(snapshot: StoryMapSnapshot, snapshots: readonly StoryMapSnapshot[]) {
+  if (snapshot.tags?.length) return snapshot.tags[0];
+  const short = shortCommit(snapshot.commit);
+  const shared = snapshots.some(other => other !== snapshot && !other.tags?.length && other.commit.startsWith(short));
+  return shared ? snapshot.commit.slice(0, 12) : short;
+}
+
+function label(snapshot: StoryMapSnapshot, snapshots: readonly StoryMapSnapshot[]): StoryMapNamedVersion {
   return {
-    id: snapshot.tags?.[0] ?? shortCommit(snapshot.commit),
+    id: snapshotId(snapshot, snapshots),
     commit: snapshot.commit,
     at: snapshot.at,
     tags: snapshot.tags ?? [],
@@ -111,20 +122,23 @@ function storyChangeParts(beforeMap: StoryMapDocument, earlier: Story, afterMap:
 /** The named versions that added, removed or changed a story, newest first, each compared with the named version before it. */
 function storyVersions(history: StoryMapHistory, storyId: string): StoryMapStoryVersion[] {
   const snapshots = history.snapshots ?? [];
-  const found: StoryMapStoryVersion[] = [];
+  // Each map is read at most once, since each is the `before` of the one after it.
+  const maps = new Map<StoryMapSnapshot, StoryMapDocument | undefined>();
   const read = (snapshot: StoryMapSnapshot | undefined) => {
-    const map = snapshot && snapshotMap(snapshot);
+    if (!snapshot) return undefined;
+    if (!maps.has(snapshot)) maps.set(snapshot, snapshotMap(snapshot));
+    const map = maps.get(snapshot);
     return map && { map, story: map.stories.find(story => story.id === storyId) };
   };
+  const found: StoryMapStoryVersion[] = [];
   for (const [index, snapshot] of snapshots.entries()) {
     if (!snapshot.storyIds.includes(storyId)) continue;
     const after = read(snapshot);
     if (!after) continue;
     const older = snapshots[index + 1];
     // The oldest kept snapshot has an earlier named version only when the file left some out.
-    const before = read(older);
-    const summary = older || !history.snapshotsSkipped ? storyVersionSummary(before, after) : "Changed since the named version before it";
-    found.push({ id: label(snapshot).id, summary });
+    const summary = older || !history.snapshotsSkipped ? storyVersionSummary(read(older), after) : "Changed since the named version before it";
+    found.push({ id: snapshotId(snapshot, snapshots), summary });
   }
   return found;
 }
@@ -140,13 +154,14 @@ export function storyMapVersions(
   { shown, storyId }: { shown?: { snapshot: StoryMapSnapshot; map: StoryMapDocument }; storyId?: string | null } = {},
 ): StoryMapVersions | undefined {
   if (!history?.snapshots?.length) return undefined;
-  const named = history.snapshots.map(label);
+  const snapshots = history.snapshots;
+  const named = snapshots.map(snapshot => label(snapshot, snapshots));
   // A story ID is only looked up, never shown unless a snapshot has it, so an unknown one lists nothing.
   const story = storyId && /^[A-Za-z0-9_.-]{1,64}$/.test(storyId) ? { id: storyId, versions: storyVersions(history, storyId) } : undefined;
   return {
     named,
     ...(history.snapshotsSkipped ? { skipped: history.snapshotsSkipped } : {}),
-    ...(shown ? { shown: { ...label(shown.snapshot), changes: diffStoryMaps(shown.map, current) } } : {}),
+    ...(shown ? { shown: { ...label(shown.snapshot, snapshots), changes: diffStoryMaps(shown.map, current) } } : {}),
     ...(story ? { story } : {}),
   };
 }
