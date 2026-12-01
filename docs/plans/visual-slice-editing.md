@@ -1,8 +1,8 @@
 # Plan: Edit and review release slices visually
 
-Status: proposed. The work is ESM-209 to ESM-216 in **0.9.0: Edit release slices visually**, ESM-217 to ESM-220 in **0.9.1: Review proposed maps in the browser**, and ESM-221, ESM-222 and ESM-223 in **Icebox: Hosted review ideas**. None has an agreed estimate yet. No customer-facing copy is approved.
+Status: proposed. The work is ESM-209 to ESM-216 in **0.10.0: Edit release slices visually**, ESM-217 to ESM-220 in **0.10.1: Review proposed maps in the browser**, and ESM-221, ESM-222 and ESM-223 in **Icebox: Hosted review ideas**. None has an agreed estimate yet. No customer-facing copy is approved.
 
-0.9.0: Edit release slices visually
+0.10.0: Edit release slices visually
 
 1. [Add, rename and move releases from the command line](#1-add-rename-and-move-releases-from-the-command-line) (ESM-209)
 2. [Warn when a move puts a prerequisite later](#2-warn-when-a-move-puts-a-prerequisite-later) (ESM-210)
@@ -13,7 +13,7 @@ Status: proposed. The work is ESM-209 to ESM-216 in **0.9.0: Edit release slices
 7. [Bring a prerequisite forward](#7-bring-a-prerequisite-forward) (ESM-215)
 8. [Offer to renumber release titles](#8-offer-to-renumber-release-titles) (ESM-216)
 
-0.9.1: Review proposed maps in the browser
+0.10.1: Review proposed maps in the browser
 
 9. [Compare the current and proposed release order](#9-compare-the-current-and-proposed-release-order) (ESM-217)
 10. [Share a proposal as a private link](#10-share-a-proposal-as-a-private-link) (ESM-218)
@@ -50,15 +50,15 @@ The reviewer is served through the founder's `share-roadmap` job and the PM's `a
 
 ## UI mockup
 
-![Mockup of the internal board after 0.9.0 is dragged above 0.8.1, with a Pending changes tray warning that ESM-210 now waits on ESM-142 in a later release and offering Bring forward, two selected cards with a Move to bar, a New release form, and a Compare view of the current and proposed release order](visual-slice-editing-mockup.png)
+![Mockup of the internal board after 0.10.0 is dragged above 0.8.1, with a Pending changes tray warning that ESM-210 now waits on ESM-142 in a later release and offering Bring forward, two selected cards with a Move to bar, a New release form, and a Compare view of the current and proposed release order](visual-slice-editing-mockup.png)
 
-The mockup is [visual-slice-editing-mockup.html](visual-slice-editing-mockup.html), built on the real `styles.css` and the board's real markup, rendered from this map with the 0.9.0, 0.8.1 and 0.8.2 lanes kept, in the proposed order. Every story, release and dependency in it is from this map. The tray, the drag handle, the selection bar, the New release form and the Compare view are proposed. To refresh the image, serve the repository root, open the file at 1360 px wide and take a full-page screenshot.
+The mockup is [visual-slice-editing-mockup.html](visual-slice-editing-mockup.html), built on the real `styles.css` and the board's real markup, rendered from this map with the 0.10.0, 0.8.1 and 0.8.2 lanes kept, in the proposed order. Every story, release and dependency in it is from this map. The tray, the drag handle, the selection bar, the New release form and the Compare view are proposed. To refresh the image, serve the repository root, open the file at 1360 px wide and take a full-page screenshot.
 
 What it shows:
 
-1. **0.9.0 dragged above 0.8.1** (ESM-213), with a drag handle on the release heading. Move up and Move down are in the release panel, not shown.
+1. **0.10.0 dragged above 0.8.1** (ESM-213), with a drag handle on the release heading. Move up and Move down are in the release panel, not shown.
 2. **The Pending changes tray** (ESM-211): each pending edit, the prerequisites they put later, and the line diff, with **Save to file** on the local preview, **Copy link**, **Open draft PR** and **Copy patch**.
-3. **A move warning** (ESM-210): ESM-210 depends on ESM-142, which the move leaves in 0.8.1, now after 0.9.0. **Bring forward** (ESM-215) moves ESM-142 into 0.9.0 as another pending edit.
+3. **A move warning** (ESM-210): ESM-210 depends on ESM-142, which the move leaves in 0.8.1, now after 0.10.0. **Bring forward** (ESM-215) moves ESM-142 into 0.10.0 as another pending edit.
 4. **Two selected cards**, ESM-113 and ESM-114, with a **Move to** bar (ESM-214).
 5. **A New release form** between rows (ESM-212), with a title and an outcome, saved as the release's `summary`.
 6. **The Compare view** (ESM-217): current and proposed order side by side, with moved releases and stories marked and the dependency the proposal breaks.
@@ -89,15 +89,15 @@ Proposed in this plan:
 There is no command to change a release. Add `story-map release add`, `release edit` and `release move`, built on the edit engine, so the board's controls and agents share one tested path.
 
 ```bash
-npx --no-install story-map release add v0-9-2 --title "0.9.2: Slice templates" --summary "…" --after v0-9-1
-npx --no-install story-map release edit v0-9-0 --summary "Create, move and review slices on the board"
-npx --no-install story-map release move v0-9-0 --before v0-8-1
+npx --no-install story-map release add v0-10-2 --title "0.10.2: Slice templates" --summary "…" --after v0-10-1
+npx --no-install story-map release edit v0-10-0 --summary "Create, move and review slices on the board"
+npx --no-install story-map release move v0-10-0 --before v0-8-1
 ```
 
 **Acceptance:**
 - A dry run by default, printing the line diff, the `story-map diff` summary and any problems, as `edit` does. `--write` saves.
 - `add` refuses an existing ID. `move` takes `--before` or `--after` a release. `edit` sets `--title` and `--summary`. None of them changes a release ID, deletes a release, or edits `notes`, `impact` or customer copy.
-- `edit --from` accepts the same operations as `{ "release": "v0-9-0", "move": { "before": "v0-8-1" } }`, so a batch can mix release and story edits.
+- `edit --from` accepts the same operations as `{ "release": "v0-10-0", "move": { "before": "v0-8-1" } }`, so a batch can mix release and story edits.
 - `story-map diff` reports a release added, renamed or moved, and the summary's release order change.
 - Tests named `ESM-209:` cover each operation, comments kept, refusals and a mixed batch.
 
@@ -108,7 +108,7 @@ npx --no-install story-map release move v0-9-0 --before v0-8-1
 Compare the risks of the map before and after an edit, and report the new ones: each planned or in-progress story whose prerequisite now sits in a later release, or is blocked or cut. Reuse ESM-142's risk check, so the board, the CLI and briefs agree.
 
 **Acceptance:**
-- Every edit dry run, `edit`, `add` and `release`, lists new risks with the story, the prerequisite and both releases, such as "ESM-210 depends on ESM-142, which would be in 0.8.1, after 0.9.0". It also lists risks the edit resolves.
+- Every edit dry run, `edit`, `add` and `release`, lists new risks with the story, the prerequisite and both releases, such as "ESM-210 depends on ESM-142, which would be in 0.8.1, after 0.10.0". It also lists risks the edit resolves.
 - Risks that were already there are counted, not listed, as validation warnings are today.
 - It is a warning: it never stops `--write`.
 - JSON output carries `newRisks` and `resolvedRisks`.
@@ -172,7 +172,7 @@ Select cards with a checkbox that appears on hover and focus, or with Shift-clic
 Each ESM-210 warning in the tray offers **Bring forward**. It moves the prerequisite into the dependent story's release, with any of its own unfinished prerequisites that would still be later.
 
 **Acceptance:**
-- The tray lists the stories it will move before adding them, such as "Move ESM-142 to 0.9.0".
+- The tray lists the stories it will move before adding them, such as "Move ESM-142 to 0.10.0".
 - Merged and shipped prerequisites are never moved. A blocked or cut prerequisite is not moved, and the warning says why.
 - The CLI offers the same with `--with-prerequisites` on `edit --release` and `release move`.
 - Tests named `ESM-215:` cover a direct prerequisite, a chain, a merged prerequisite left alone, and a cut one.
@@ -232,7 +232,7 @@ A **Compare** view shows the current map and the proposed one side by side: the 
 
 **Story:** ESM-220 · depends on ESM-212 to ESM-215, ESM-218, ESM-219 · activity `plan` · jobs `agree-first-release-plan`, `triage-backlog`.
 
-Turn on the 0.9.0 controls and the tray for signed-in internal viewers on a deployed board, so a founder or PM with no checkout can propose a change.
+Turn on the 0.10.0 controls and the tray for signed-in internal viewers on a deployed board, so a founder or PM with no checkout can propose a change.
 
 **Acceptance:**
 - The host turns it on with one board option. It is off by default, and never on for customer viewers.
@@ -278,13 +278,13 @@ A link such as `?proposal=<PR number>` reads the map from the pull request's bra
 
 Following [Record architecture decisions](../ENGINEERING-OVERVIEW.md#record-architecture-decisions). Every story here is planned or in the Icebox, and none is agreed.
 
-- **Where it runs.** 0.9.0 and 0.9.1 run inside the existing package: a new `story-map release` command and release operations in the edit engine (`src/edit.ts`), a risk comparison beside ESM-142's projection, the tray, controls and Compare view in `src/react.tsx` and `board.js`, and the existing local-preview save route. No service or data store. The Icebox stories would add a host-side GitHub integration.
+- **Where it runs.** 0.10.0 and 0.10.1 run inside the existing package: a new `story-map release` command and release operations in the edit engine (`src/edit.ts`), a risk comparison beside ESM-142's projection, the tray, controls and Compare view in `src/react.tsx` and `board.js`, and the existing local-preview save route. No service or data store. The Icebox stories would add a host-side GitHub integration.
 - **Data and contracts.**
   - The map format and its JSON Schema do not change. A release's outcome is its existing `summary`.
   - The `edit --from` edits file gains release operations. This is additive, and agents, the tray, links and the hand-off all read it.
   - `story-map diff` and its JSON gain release added, renamed and moved lines, and edit dry runs gain `newRisks` and `resolvedRisks`. Both are additive. Hosts that parse the diff's JSON should ignore unknown change kinds.
   - The board gains a tray, release controls, a selection bar, a Compare view and a `hostedProposals` option (ESM-220), off by default.
-  - The history file, the MCP tools and the files hosts receive from `init` do not change in 0.9.0. The guide gains sections for the new command and the board edits.
+  - The history file, the MCP tools and the files hosts receive from `init` do not change in 0.10.0. The guide gains sections for the new command and the board edits.
 - **Boundaries.**
   - [The board is read-only](../ENGINEERING-OVERVIEW.md#agreed-architecture-decisions) is kept for deployed boards: 0.9.x never saves on the server. The local preview saves as ESM-112 does, with its Origin, token and changed-file checks.
   - [Project, then filter, then render](../ENGINEERING-OVERVIEW.md#security-boundaries-to-preserve) and the customer allow-list: customers never see the controls, the tray, a proposal or its risks, including in client-side payloads.
@@ -312,7 +312,7 @@ Each decision in more detail follows: what it means in plain English, what chang
 **How it works.**
 - The link looks like `https://product.example/story-map#proposal=<encoded>`.
 - The encoded part is the tray's edits, compressed and made safe for a URL.
-- The edits are in the same JSON shape `story-map edit --from` reads, such as `{ "release": "v0-9-0", "move": { "before": "v0-8-1" } }`, so the CLI and the link never disagree.
+- The edits are in the same JSON shape `story-map edit --from` reads, such as `{ "release": "v0-10-0", "move": { "before": "v0-8-1" } }`, so the CLI and the link never disagree.
 - The payload also carries `v: 1`, the format version, and `base`, a short fingerprint of the map the edits were made against, to tell when the map has changed since.
 
 **What changes technically.**
@@ -352,7 +352,7 @@ Each decision in more detail follows: what it means in plain English, what chang
 
 ### Decision 3: comments on a slice
 
-**In plain English.** Reviewers want to say "I'm not sure about moving 0.9.0 up" next to the slice. The hard part is where the comment lives and who it is from, because being signed in to the product is not being signed in to GitHub.
+**In plain English.** Reviewers want to say "I'm not sure about moving 0.10.0 up" next to the slice. The hard part is where the comment lives and who it is from, because being signed in to the product is not being signed in to GitHub.
 
 **Option A: comments on the draft pull request,** attached to the release's line in `product/story-map.yaml`. They stay in Git with no new store, and people see them in GitHub too. Posting needs a GitHub identity: the GitHub App (decision 4), with comments from the bot and the reviewer's name in the text, or each person's own GitHub sign-in, which needs an OAuth app. Showing earlier comments on the board means the server reading them from GitHub.
 
@@ -360,7 +360,7 @@ Each decision in more detail follows: what it means in plain English, what chang
 
 **Option C: a stopgap that needs no decision.** A **Copy slice link** in the Compare view: a proposal link that opens on that release. Reviewers paste it into an ordinary pull request comment. It would be a small addition to ESM-218.
 
-**Recommendation.** Option C with 0.9.1, and option A once decision 4 is settled.
+**Recommendation.** Option C with 0.10.1, and option A once decision 4 is settled.
 
 ### Decision 4: a GitHub App that writes to the repository
 
@@ -403,15 +403,15 @@ Each decision in more detail follows: what it means in plain English, what chang
 
 | Release | What changes for a host product |
 | --- | --- |
-| 0.9.0 | The local preview gains the tray and its save. On a deployed board, the story panel's Actions menu adds to the tray, which copies a patch, and nothing saves. |
-| 0.9.1 | One option to turn proposals on, and one read-only proposal route if decision 2 chooses option B. No secrets and no writes. |
+| 0.10.0 | The local preview gains the tray and its save. On a deployed board, the story panel's Actions menu adds to the tray, which copies a patch, and nothing saves. |
+| 0.10.1 | One option to turn proposals on, and one read-only proposal route if decision 2 chooses option B. No secrets and no writes. |
 | Icebox | A GitHub App, its secrets and a route that writes to the repository, only if decisions 3 to 5 are agreed. |
 
 ## Delivery sequence
 
-**0.9.0:** ESM-209, then ESM-210 once ESM-142 has landed in 0.8.1. Then ESM-211, after which ESM-212, ESM-213 and ESM-214 can run in parallel. ESM-215 follows ESM-211, and ESM-216 follows ESM-213.
+**0.10.0:** ESM-209, then ESM-210 once ESM-142 has landed in 0.8.1. Then ESM-211, after which ESM-212, ESM-213 and ESM-214 can run in parallel. ESM-215 follows ESM-211, and ESM-216 follows ESM-213.
 
-**0.9.1:** ESM-217, then ESM-218 and ESM-219 in parallel, then ESM-220.
+**0.10.1:** ESM-217, then ESM-218 and ESM-219 in parallel, then ESM-220.
 
 **Icebox:** nothing until each decision above is agreed.
 
@@ -456,19 +456,19 @@ Implementation should use focused PRs per story, include the story IDs in test n
 | ESM-221, ESM-222, ESM-223 (Icebox) | not sized |
 | **Total** | not agreed |
 
-ESM-216 can move to a later release on its own. ESM-209 and ESM-210 are useful to agents before any board work, so they could ship first in a smaller release if 0.9.0 is too large.
+ESM-216 can move to a later release on its own. ESM-209 and ESM-210 are useful to agents before any board work, so they could ship first in a smaller release if 0.10.0 is too large.
 
 ## Draft release impact
 
-0.9.0:
+0.10.0:
 
 - **Time to reorder a release slice and see what it affects:** one move on the board, with the affected prerequisites and the Git diff shown before saving; solves editing release IDs by hand and tracing dependencies story by story.
 - **Release moves that put a prerequisite after the story that needs it:** caught on the board before saving, with an option to bring the prerequisite forward; solves plans that cannot be built in the order they show.
 
-0.9.1:
+0.10.1:
 
 - **Steps for a reviewer to see what a proposed release order changes:** open one link and see current and proposed side by side; solves reading YAML diffs or checking out a branch.
-- **Release changes a PM can propose without a local checkout:** every slice edit from 0.9.0, ending in a draft pull request; solves depending on an engineer or a local set-up.
+- **Release changes a PM can propose without a local checkout:** every slice edit from 0.10.0, ending in a draft pull request; solves depending on an engineer or a local set-up.
 
 Icebox:
 

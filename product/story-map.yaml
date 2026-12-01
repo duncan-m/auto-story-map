@@ -647,7 +647,25 @@ releases:
         solves: Guessing delivery dates from recent commits or individual stories
         draft: true
   - id: v0-9-0
-    title: "0.9.0: Edit release slices visually"
+    title: "0.9.0: Claude Code plugin"
+    summary: Teams install one Claude Code plugin that brings the story map skill, the MCP server, checks that run while Claude works, and commands to start a story and fill in its pull request.
+    notes: |
+      Planning proposal only. Packages what hosts already get from init --skill (ESM-117) and story-map mcp (ESM-116), and adds hooks and commands that only a plugin can offer. Built in this repository under plugins/story-map, released in step with the npm package.
+      Installed first from this repository's own marketplace (ESM-200), then submitted to Claude's plugin directory (ESM-207), which needs a person with a paid Claude plan to submit it.
+      Not included: a hosted MCP connector for claude.ai chat, which would need its own architecture decision.
+      Moved ahead of slice editing, now 0.10.0 and 0.10.1.
+      Plan: docs/plans/claude-code-plugin.md
+    impact:
+      - metric: Steps to give Claude Code the story map rules and tools in a host repository
+        expected: Two plugin commands, instead of init --skill, installing the MCP SDK and adding the MCP server by hand
+        solves: Teams setting up the skill and MCP server separately, or not at all
+        draft: true
+      - metric: Story map checks that agents skip before opening a pull request
+        expected: None in Claude Code sessions with the plugin, because hooks run validate and pr-check
+        solves: Rules in AGENTS.md that agents forget, caught only when CI fails
+        draft: true
+  - id: v0-10-0
+    title: "0.10.0: Edit release slices visually"
     summary: Create a slice and set its outcome, move a release up or down, and move several stories at once on the board, seeing which prerequisites a move puts later before reviewing a focused Git diff.
     notes: |
       Planning proposal only. The CLI can add, rename and move releases first, so every board edit has a command behind it. A dependency check for a proposed map follows, built on ESM-142's risks, and then a tray of pending edits with its diff, which the board's moves fill. Saving stays on the local preview, as ESM-112 does today, or copies the patch or the edits.
@@ -662,11 +680,11 @@ releases:
         expected: Caught on the board before saving, with an option to bring the prerequisite forward
         solves: Plans that cannot be built in the order they show
         draft: true
-  - id: v0-9-1
-    title: "0.9.1: Review proposed maps in the browser"
+  - id: v0-10-1
+    title: "0.10.1: Review proposed maps in the browser"
     summary: Signed-in founders and PMs compare the current and proposed release order, share a proposal as a private link, and open the draft pull request from the board, with no local checkout.
     notes: |
-      Planning proposal only. Builds on 0.9.0's tray of pending edits. The proposal travels in the link's fragment and is applied to the current map in the browser, so the hosted board stays read-only and nothing is stored. The draft pull request is opened by handing the proposal to Claude Code on the web, as ESM-144 does for briefs.
+      Planning proposal only. Builds on 0.10.0's tray of pending edits. The proposal travels in the link's fragment and is applied to the current map in the browser, so the hosted board stays read-only and nothing is stored. The draft pull request is opened by handing the proposal to Claude Code on the web, as ESM-144 does for briefs.
       Plan: docs/plans/visual-slice-editing.md
       Mockup: docs/plans/visual-slice-editing.md#ui-mockup
     impact:
@@ -675,7 +693,7 @@ releases:
         solves: Reading YAML diffs or checking out a branch to understand a plan change
         draft: true
       - metric: Release changes a PM can propose without a local checkout
-        expected: Every slice edit from 0.9.0, ending in a draft pull request
+        expected: Every slice edit from 0.10.0, ending in a draft pull request
         solves: PMs depending on an engineer or a local set-up to change the plan
         draft: true
   - id: icebox
@@ -3204,7 +3222,7 @@ stories:
   - id: ESM-209
     title: Add, rename and move releases from the command line
     activity: plan
-    release: v0-9-0
+    release: v0-10-0
     status: planned
     dependsOn:
       - ESM-744
@@ -3221,7 +3239,7 @@ stories:
   - id: ESM-210
     title: Warn when a move puts a prerequisite in a later release
     activity: plan
-    release: v0-9-0
+    release: v0-10-0
     status: planned
     dependsOn:
       - ESM-142
@@ -3240,7 +3258,7 @@ stories:
   - id: ESM-211
     title: Collect board edits and review their Git diff before saving
     activity: review
-    release: v0-9-0
+    release: v0-10-0
     status: planned
     dependsOn:
       - ESM-112
@@ -3258,7 +3276,7 @@ stories:
   - id: ESM-212
     title: Create a release slice and set its outcome on the board
     activity: plan
-    release: v0-9-0
+    release: v0-10-0
     status: planned
     dependsOn:
       - ESM-209
@@ -3277,7 +3295,7 @@ stories:
   - id: ESM-213
     title: Move a release row up or down on the board
     activity: plan
-    release: v0-9-0
+    release: v0-10-0
     status: planned
     dependsOn:
       - ESM-209
@@ -3295,7 +3313,7 @@ stories:
   - id: ESM-214
     title: Move several stories to another release on the board
     activity: plan
-    release: v0-9-0
+    release: v0-10-0
     status: planned
     dependsOn:
       - ESM-211
@@ -3312,7 +3330,7 @@ stories:
   - id: ESM-215
     title: Bring a prerequisite forward from a move warning
     activity: plan
-    release: v0-9-0
+    release: v0-10-0
     status: planned
     dependsOn:
       - ESM-210
@@ -3331,7 +3349,7 @@ stories:
   - id: ESM-216
     title: Offer to renumber release titles after a move
     activity: plan
-    release: v0-9-0
+    release: v0-10-0
     status: planned
     dependsOn:
       - ESM-213
@@ -3348,7 +3366,7 @@ stories:
   - id: ESM-217
     title: Compare the current and proposed release order
     activity: review
-    release: v0-9-1
+    release: v0-10-1
     status: planned
     dependsOn:
       - ESM-210
@@ -3367,7 +3385,7 @@ stories:
   - id: ESM-218
     title: Share a proposal as a private link
     activity: review
-    release: v0-9-1
+    release: v0-10-1
     status: planned
     dependsOn:
       - ESM-217
@@ -3385,7 +3403,7 @@ stories:
   - id: ESM-219
     title: Open a draft pull request from the board
     activity: review
-    release: v0-9-1
+    release: v0-10-1
     status: planned
     dependsOn:
       - ESM-144
@@ -3404,7 +3422,7 @@ stories:
   - id: ESM-220
     title: Propose slice changes from the hosted board without a checkout
     activity: plan
-    release: v0-9-1
+    release: v0-10-1
     status: planned
     dependsOn:
       - ESM-212
@@ -3478,3 +3496,112 @@ stories:
       Not included: editing the pull request from the board.
     sources:
       - docs/plans/visual-slice-editing.md#15-open-a-live-proposal-from-its-pull-request
+  # Proposed Claude Code plugin (planning only)
+  - id: ESM-200
+    title: Install the story map plugin in Claude Code
+    activity: set-up
+    release: v0-9-0
+    status: planned
+    dependsOn:
+      - ESM-116
+      - ESM-117
+    jobs:
+      - pick-up-work
+      - update-the-map
+      - plan-and-build
+    summary: |-
+      Teams add the story map skill and MCP server to Claude Code with one plugin from this repository's marketplace.
+      Today a host sets up the skill and the MCP server separately, by hand, in each repository.
+      Done when: two /plugin commands install it, its MCP tools answer in a host, and CI validates it.
+      Not included: hooks, commands, the directory.
+    notes: "Open decision A in the plan: whether the plugin runs its own pinned copy of the package or the host's installed one, which its CI uses. A person agrees the plan's architecture decision before this starts."
+    sources:
+      - docs/plans/claude-code-plugin.md#1-install-the-story-map-plugin-in-claude-code
+  - id: ESM-203
+    title: Check the map automatically while Claude works
+    activity: review
+    release: v0-9-0
+    status: planned
+    dependsOn:
+      - ESM-200
+      - ESM-163
+    jobs:
+      - update-the-map
+    summary: |-
+      Claude Code checks the map as it works: it validates the map after each edit to it, and runs pr-check before it opens a pull request.
+      Today these checks depend on the agent remembering AGENTS.md, and a missed one shows up only when CI fails.
+      Done when: an invalid map edit is reported straight away, and a pull request that would fail pr-check is stopped with the reason.
+      Not included: checks on push.
+    sources:
+      - docs/plans/claude-code-plugin.md#3-check-the-map-automatically-while-claude-works
+  - id: ESM-204
+    title: Start a story with one command
+    activity: plan
+    release: v0-9-0
+    status: planned
+    dependsOn:
+      - ESM-200
+      - ESM-106
+      - ESM-126
+    jobs:
+      - pick-up-work
+      - plan-and-build
+    summary: |-
+      /story-map:start <ID> claims a story, reads its plan and sources, and loads its brief, so the agent starts with the context the rules ask for.
+      Today that takes several commands from AGENTS.md, run in the right order.
+      Done when: one command claims the story or says who holds it, and Claude has its brief, plan and prerequisites before it writes code.
+      Not included: writing the plan.
+    sources:
+      - docs/plans/claude-code-plugin.md#4-start-a-story-with-one-command
+  - id: ESM-205
+    title: Fill in a pull request's story sections with one command
+    activity: review
+    release: v0-9-0
+    status: planned
+    dependsOn:
+      - ESM-200
+      - ESM-145
+      - ESM-163
+    jobs:
+      - update-the-map
+    summary: |-
+      /story-map:pr fills in a pull request's story sections from the map: the change summary, the tokens used for each story it marks merged, and the pr-check result.
+      Today these are copied by hand from three commands, and CI fails a pull request that misses one.
+      Done when: the command writes the Story map changes and Tokens used sections, and says what pr-check would fail.
+      Not included: the code review.
+    sources:
+      - docs/plans/claude-code-plugin.md#5-fill-in-a-pull-requests-story-sections-with-one-command
+  - id: ESM-206
+    title: Release the plugin with each package version
+    activity: set-up
+    release: v0-9-0
+    status: planned
+    dependsOn:
+      - ESM-200
+    jobs:
+      - keep-setup-current
+    summary: |-
+      Each npm release also releases the plugin, so its skill and tools match the package version a host installs.
+      The plugin pins an exact package version, so without this step it falls behind after every release.
+      Done when: a release raises the plugin's version and pinned package after npm publish, and CI fails if they differ or if the plugin reaches the npm package.
+      Not included: updating users' installs.
+    sources:
+      - docs/plans/claude-code-plugin.md#2-release-the-plugin-with-each-package-version
+  - id: ESM-207
+    title: List the plugin in Claude's plugin directory
+    activity: set-up
+    release: v0-9-0
+    status: planned
+    dependsOn:
+      - ESM-200
+      - ESM-206
+    personas:
+      - founder
+    summary: |-
+      Teams find and install the plugin from Claude's plugin directory, as well as from this repository.
+      The directory is where Claude Code and Cowork users look for plugins, and it reviews each version before it goes live.
+      Done when: the plugin passes the pre-submission checklist, its README says everything it runs and fetches, and a person has submitted it.
+      Not included: a hosted connector for claude.ai chat.
+    notes: Needs a person with a paid Claude plan to submit it. Each version waits for a reviewer, because the plugin installs npm packages.
+    sources:
+      - docs/plans/claude-code-plugin.md#6-list-the-plugin-in-claudes-plugin-directory
