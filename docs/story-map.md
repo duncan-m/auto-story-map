@@ -780,7 +780,15 @@ The internal board's **Dependencies** tab, `?view=dependencies`, shows one relea
 - **List**, `show=list`, shows the same stories and links as a table, in the same order.
 - Selecting a story opens its panel. The graph and list are drawn on the server, so they read without JavaScript, and each story is a button in the Tab order. With `board.js`, buttons zoom out, zoom in and fit the graph in view, and dragging its background pans it. With the graph focused, `+`, `-` and `0` do the same.
 
-The tab is read-only: record links with `story-map edit --add-dependency`. An unknown release ID opens the default release. Customers never get the tab or its data.
+#### Focus on a story
+
+**Story** in the toolbar, or `story=<ID>`, focuses the tab on one story: its prerequisites and the stories waiting for it, from any release. The focused story has a thicker border. Other releases are counted from the story's own. **Direct** shows only the stories one link away, and **Full chain** follows every link both ways. A story's panel links to its focused graph with **Show in Dependencies**. **Release**, or `release=<ID>`, goes back to a whole release.
+
+- **Status** narrows the graph to the statuses chosen, with `status=<status>` repeated, as on the story map. The tab shows every status by default, so the map's default statuses still narrow it when chosen. The chain still runs through the stories it leaves out, and the tab says how many it left out, since some arrows between the stories shown may be missing.
+- **Large graphs.** Above 20 stories, the graph leaves out merged and shipped prerequisites and the stories reached only through them, and says how many. Every unfinished prerequisite stays, so no link that blocks a story is hidden. **Show all**, `nodes=all`, shows the graph in full.
+- **Stale links.** A link naming a story or release the map does not have shows the same view as no link, with a note naming the missing ID.
+
+The tab is read-only: record links with `story-map edit --add-dependency`. Customers never get the tab or its data.
 
 Dependencies, readiness and the delivery order are internal only. Customers never see them, on the board or in the JSON.
 

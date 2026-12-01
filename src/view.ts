@@ -251,10 +251,19 @@ export interface StoryMapFilterState {
    */
   view?: "personas" | "actions" | "analytics" | "dependencies";
   /**
-   * The Dependencies tab's choices, with defaults filled in: how far upstream the graph goes, and
-   * whether it shows as a graph or a list. Present with `view: "dependencies"`. Its release is `release`.
+   * The Dependencies tab's choices, with defaults filled in: how far the graph follows links, and
+   * whether it shows as a graph or a list. Present with `view: "dependencies"`. Its release is `release`,
+   * unless it focuses on `story`. `status` narrows the graph, which shows every status without it, and
+   * `nodes: "all"` shows a large graph in full. `stale` holds a linked story or release the view does not have.
    */
-  dependencies?: { depth: DependencyGraphDepth; show: DependencyGraphShow };
+  dependencies?: {
+    depth: DependencyGraphDepth;
+    show: DependencyGraphShow;
+    status?: StoryStatusFilter[];
+    nodes?: "all";
+    story?: string;
+    stale?: { story?: string; release?: string };
+  };
   /** What the Actions tab narrows its list to, keeping only values the view has. Internal views only. */
   actions?: StoryMapActionFilter;
   /** The Analytics tab's choices, with defaults filled in. Present with `view: "analytics"`. */
