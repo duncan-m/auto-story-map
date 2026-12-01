@@ -16,3 +16,7 @@ jobs:
       contents: read # check out the lockfiles to scan
       security-events: write # upload OSV-Scanner results to the Security tab
     uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+    with:
+      # The default, set explicitly: this required check is the only one that fails a PR for a vulnerable
+      # dependency, and only for one the PR adds compared with the base branch (ESM-199).
+      fail-on-vuln: true
