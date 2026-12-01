@@ -2524,7 +2524,9 @@ stories:
     title: Combine the Analytics filters into one bar
     activity: track
     release: v0-8-4
-    status: planned
+    status: merged
+    tokens: 22607982
+    estimatedCostUsd: 8.48
     dependsOn:
       - ESM-136
       - ESM-138

@@ -186,14 +186,15 @@ test("ESM-132: reads burn, units and window on the Analytics tab, and opens on t
 test("ESM-132: the board's Release progress view has tabs and menus on one row, then the heading, tiles, chart and table", () => {
   const html = render("view=analytics&show=release");
   // The release with planned work opens by default, and Release progress offers no All releases.
-  assert.match(html, /<a class="esm-analytics-view" href="\?view=analytics&amp;show=release&amp;period=day&amp;completed=merged&amp;chart=stories" aria-current="page">Release progress<\/a>/);
+  assert.match(html, /<a class="esm-analytics-view" href="\?view=analytics&amp;show=release" aria-current="page">Release progress<\/a>/);
   assert.match(html, /<select class="esm-select" name="release" aria-label="Release"[^>]*><option value="builder-mvp" selected="">/);
   assert.doesNotMatch(html, /All releases/);
-  assert.match(html, /name="burn" aria-label="Chart"[^>]*><option value="up" selected="">Burn-up<\/option><option value="down">Burn-down<\/option>/);
-  assert.match(html, /name="units" aria-label="Units"/);
-  assert.match(html, /name="window" aria-label="Window"[^>]*><option value="8" selected="">Last 8 weeks<\/option>/);
-  // The other views' choices travel as hidden fields, and the heading sits below the filters.
-  assert.match(html, /<input type="hidden" name="period" value="day"\/>/);
+  // ESM-224: Measure and Time replace Units and Window, and Burn-up or Burn-down sits on the chart.
+  assert.match(html, /name="measure" aria-label="Measure"[^>]*><option value="stories" selected="">Stories<\/option><option value="points">Points<\/option><\/select>/);
+  assert.match(html, /name="time" aria-label="Time"[^>]*><option value="" selected="">Last 8 weeks<\/option><option value="12w">Last 12 weeks<\/option><\/select>/);
+  assert.doesNotMatch(html, /name="burn"|name="units"|name="window"/);
+  assert.match(html, /<nav class="esm-burn-switch" aria-label="Chart"><a class="esm-analytics-view" href="\?view=analytics&amp;show=release" aria-current="page">Burn-up<\/a><a class="esm-analytics-view" href="\?view=analytics&amp;show=release&amp;burn=down">Burn-down<\/a><\/nav><figure class="esm-burn"/);
+  // The heading sits below the filters.
   assert.match(html, /<\/form><\/div><div class="esm-analytics esm-analytics-part"><h3>Release progress<\/h3><p class="esm-analytics-intro">/);
   assert.match(html, /<strong>In Builder workflow:<\/strong> it grew from 2 stories to 4 stories, and 2 are merged\./);
   assert.match(html, /<dt>Scope<\/dt><dd>4<small>3 added, 1 moved out, none cut<\/small><\/dd>/);
@@ -217,7 +218,7 @@ test("ESM-132: points leave out stories with no estimate, and burn-down shows th
   const html = render(`view=analytics&show=release&release=${mvp}&burn=down&units=points`);
   assert.match(html, /<strong>In Builder workflow:<\/strong> 2 points are left\. Scope went from 11 points to 10 points\./);
   // Burn-down's tiles are Remaining, then Completed, and its table has no Scope column.
-  assert.match(html, /<dl class="esm-analytics-totals esm-burn-tiles-2"><div class="esm-analytics-total"><dt>Remaining<\/dt><dd>2<small>2 stories, 1 estimated<\/small><\/dd><\/div><div class="esm-analytics-total"><dt>Completed<\/dt>/);
+  assert.match(html, /<dl class="esm-analytics-totals esm-burn-tiles-3"><div class="esm-analytics-total esm-burn-base-tile"><dt>Baseline<\/dt><dd>—<small>none set\. A person sets one with <code>story-map release-baseline [^<]+<\/code><\/small><\/dd><\/div><div class="esm-analytics-total"><dt>Remaining<\/dt><dd>2<small>2 stories, 1 estimated<\/small><\/dd><\/div><div class="esm-analytics-total"><dt>Completed<\/dt>/);
   assert.match(html, /<thead><tr><th scope="col">Day \(UTC\)<\/th><th scope="col">Added<\/th><th scope="col">Removed<\/th><th scope="col">Completed<\/th><th scope="col">Remaining<\/th><\/tr><\/thead>/);
   assert.match(html, /<polyline class="esm-burn-left"/);
   assert.doesNotMatch(html, /esm-burn-scope/);

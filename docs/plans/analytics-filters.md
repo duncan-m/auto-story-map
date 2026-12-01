@@ -1,6 +1,6 @@
 # Plan: Combine the board's filters
 
-Status: planned. The design is agreed. The work is ESM-224 for the Analytics tab and ESM-226 for the Story map tab, both placed for now in the **0.8.4: Delivery intelligence** release of the map. Duncan Malcolm, the repository owner, approved both mockups in chat on 1 December 2026 and asked for the work to start. Their release and estimates are still to be agreed.
+Status: merged. The design was agreed, and the work is ESM-224 for the Analytics tab and ESM-226 for the Story map tab, both placed for now in the **0.8.4: Delivery intelligence** release of the map. Duncan Malcolm, the repository owner, approved both mockups in chat on 1 December 2026 and asked for the work to start. Their release and estimates are still to be agreed.
 
 The Analytics tab has grown a view at a time, and each view brought its own menus. Release progress now shows Release, Chart, Units and Window, Delivered shows Period, Completed when and Chart, and Window too when it is shown by week, and the views that ESM-136 and ESM-138 add bring more. The same choice has different names on different views, such as Chart on one and Units on another for what is counted. On 1 December 2026 Duncan Malcolm, the repository owner, said the filters are getting busy and asked how they could be combined, then asked for this mockup, and then for the same on the Story map tab.
 

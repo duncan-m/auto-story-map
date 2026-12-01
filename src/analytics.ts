@@ -15,8 +15,8 @@ export type AnalyticsMilestone = (typeof analyticsMilestones)[number];
 
 /**
  * The Analytics tab's views, by their `show` parameter: `periods` is Delivered, the default,
- * `release` is Release progress, `scope` is Scope since a release's baseline, `lead` is Lead time
- * and `flow` is Flow. Other values open Delivered.
+ * `release` is Release progress, `lead` is Lead time and `flow` is Flow. `scope`, the Scope view
+ * of 0.8.4's first builds, now opens Release progress, which draws the baseline. Other values open Delivered.
  */
 export const analyticsViews = ["periods", "release", "scope", "lead", "flow"] as const;
 export type AnalyticsView = (typeof analyticsViews)[number];
@@ -36,6 +36,27 @@ export type AnalyticsWeeks = (typeof analyticsWeekChoices)[number];
 /** The measures the Analytics tab can chart. */
 export const analyticsMeasures = ["stories", "points", "tokens", "spend"] as const;
 export type AnalyticsMeasure = (typeof analyticsMeasures)[number];
+
+/**
+ * The Analytics bar's Time choices, by their `time` parameter: the last 8 days by day, 8 or 12
+ * weeks by week, or 6 months by month. Release progress and Flow use the weeks only.
+ */
+export const analyticsTimes = ["8d", "8w", "12w", "6m"] as const;
+export type AnalyticsTime = (typeof analyticsTimes)[number];
+
+/** The period and weeks a Time choice stands for. */
+export function analyticsTimeChoice(time: AnalyticsTime): { period: AnalyticsPeriod; weeks: AnalyticsWeeks } {
+  if (time === "8d") return { period: "day", weeks: 8 };
+  if (time === "6m") return { period: "month", weeks: 8 };
+  return { period: "week", weeks: time === "12w" ? 12 : 8 };
+}
+
+/** The Time choice for a period and weeks, as Delivered shows them. */
+export function analyticsTimeOf(period: AnalyticsPeriod, weeks: AnalyticsWeeks): AnalyticsTime {
+  if (period === "day") return "8d";
+  if (period === "month") return "6m";
+  return weeks === 12 ? "12w" : "8w";
+}
 
 /** How many periods the Analytics tab shows, ending with the one that holds `now`. */
 export const analyticsWindow: Readonly<Record<AnalyticsPeriod, number>> = Object.freeze({ day: 8, week: 8, month: 6 });
