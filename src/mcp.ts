@@ -52,9 +52,11 @@ const testsIndexField = z.string().optional().describe("Tests index from story-m
 const idList = z.array(z.string().min(1));
 
 // Persona and job edits belong to a person on the board's Personas tab. An agent's new job must be a draft, and delete-job is a delete.
+// A release's baseline is the team's agreement on its scope, so only a person sets it (ESM-136).
+const personOnlyOperations: readonly string[] = [...personaEditOperations, "release-baseline"];
 const agentEditOperation = z.discriminatedUnion(
   "op",
-  storyMapEditOperationSchema.options.filter(option => !(personaEditOperations as readonly string[]).includes(option.shape.op.value)) as unknown as typeof storyMapEditOperationSchema.options,
+  storyMapEditOperationSchema.options.filter(option => !personOnlyOperations.includes(option.shape.op.value)) as unknown as typeof storyMapEditOperationSchema.options,
 );
 
 /** The JSON document the matching `--format json` command prints, tagged with its format and version. */

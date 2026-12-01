@@ -65,6 +65,7 @@ export const storyMapRules = {
   // Changes that only a person should make, which `story-map diff` lists under Needs a person.
   "draft-confirmed": { section: "confirm-a-draft", summary: "A drafted job, persona context or impact item was confirmed." },
   "estimate-changed": { section: "estimate-effort", summary: "A story's estimate was set, changed or removed." },
+  "baseline-changed": { section: "baseline-a-release", summary: "A release's baseline date was set, moved or removed." },
   "story-removed": { section: "blocked-and-cut-stories", summary: "A story was removed from the map rather than cut." },
   "possible-renumber": { section: "changes-that-need-a-person", summary: "A story was removed and one with the same title added, so it may have been renumbered." },
   "customer-copy-changed": { section: "audience-settings", summary: "Customer-facing copy was added or changed, or the map was switched to all-users." },

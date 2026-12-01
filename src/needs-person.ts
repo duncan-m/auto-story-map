@@ -9,6 +9,7 @@ import type { StoryMapDocument } from "./schema.js";
 export const needsPersonRules = [
   "draft-confirmed",
   "estimate-changed",
+  "baseline-changed",
   "story-removed",
   "possible-renumber",
   "customer-copy-changed",
@@ -68,6 +69,11 @@ export function needsPersonChanges(before: Before, after: StoryMapDocument, diff
   }
   for (const update of diff.stories.updated) {
     if (update.estimate) push({ rule: "estimate-changed", itemType: "story", itemId: update.id, title: update.title, change: `${update.estimate.from ?? "none"} → ${update.estimate.to ?? "none"}` });
+  }
+
+  // A release's baseline set, moved or removed: the team's agreement on its scope (ESM-136).
+  for (const release of diff.releaseDetails) {
+    if (release.baseline) push({ rule: "baseline-changed", itemType: "release", itemId: release.id, title: release.title, change: `${release.baseline.from ?? "none"} → ${release.baseline.to ?? "none"}` });
   }
 
   // Stories removed rather than cut. One whose title matches an added story may have been renumbered.

@@ -15,10 +15,10 @@ export type AnalyticsMilestone = (typeof analyticsMilestones)[number];
 
 /**
  * The Analytics tab's views, by their `show` parameter: `periods` is Delivered, the default,
- * `release` is Release progress and `lead` is Lead time. Other values, such as a later release's
- * views, open Delivered.
+ * `release` is Release progress, `scope` is Scope since a release's baseline, `lead` is Lead time
+ * and `flow` is Flow. Other values open Delivered.
  */
-export const analyticsViews = ["periods", "release", "lead"] as const;
+export const analyticsViews = ["periods", "release", "scope", "lead", "flow"] as const;
 export type AnalyticsView = (typeof analyticsViews)[number];
 
 /** Release progress's charts, by their `burn` parameter: a burn-`up`, the default, or burn-`down`. */

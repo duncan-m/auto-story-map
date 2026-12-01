@@ -6,6 +6,7 @@ import type { AnalyticsBurn, AnalyticsMeasure, AnalyticsMilestone, AnalyticsPeri
 import type { DependencyGraphDepth, DependencyGraphShow } from "./dependency-graph.js";
 import type { StoryChange, StoryEstimateEvent, StoryHistoryEvent, StoryLastEdit, StoryMapHistory, StoryMapHistoryStart, StoryReleaseEvent } from "./history.js";
 import { releaseDeliveryOrder, type ReleaseDeliveryOrder } from "./delivery-order.js";
+import { releaseBaseline, type ReleaseBaseline } from "./release-baseline.js";
 import { storyMapReadiness, type StoryReadiness } from "./readiness.js";
 import { defaultStalledAfterWeeks, loadStoryMap, type EstimatePoints, type StoryPriority, type ReleaseImpact, type StoryMapDocument, type StoryMapJob, type StoryMapJobStep, type StoryMapPersonaContext } from "./schema.js";
 import type { StoryMapTests, StoryTestEntry } from "./tests-index.js";
@@ -97,6 +98,12 @@ export interface InternalReleaseLabel extends StoryMapLabel {
   deliveryOrder?: ReleaseDeliveryOrder;
   /** The release's agent brief, when the view was asked for briefs and the release has planned or in-progress stories. */
   brief?: string;
+  /**
+   * The release's baseline from its `baselineDate`: the scope on the day the team agreed it,
+   * rebuilt from the history, and each change since (ESM-136). Absent when it has no baseline.
+   * Customers never receive it.
+   */
+  baseline?: ReleaseBaseline;
 }
 
 /**
@@ -658,6 +665,7 @@ export function getStoryMapForViewer<Viewer extends StoryMapViewer>(
         ...releaseEstimates(estimates.get(release.id)),
         ...(charted && releasesWithStories.has(release.id) && !chartedReleases.has(release.id) ? { noHistory: true as const } : {}),
         ...deliveryOrderField(releaseDeliveryOrder(map, release.id, readiness)),
+        ...(release.baselineDate ? { baseline: releaseBaseline(map.stories, history, release.id, release.baselineDate, { now: options.now }) } : {}),
       })),
       stories: map.stories.map(story => {
         const entries = byStory.get(story.id);
