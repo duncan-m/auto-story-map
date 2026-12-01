@@ -74,7 +74,7 @@ All from the map and its Git history, with no sprints, timesheets or extra datab
 
 Planned:
 
-- **0.9.0: Claude Code plugin**: one plugin that brings the story map skill, the MCP server, checks that run while Claude works, and commands to start a story and fill in its pull request.
+- **0.9.0: Claude Code plugin**: one plugin that installs the story map skill and MCP server, which have shipped, and adds checks that run while Claude works and commands to start a story and fill in its pull request.
 - **0.10.0: Edit release slices visually**: create a slice and set its outcome, reorder releases and move several stories at once on the board, then review a focused Git diff.
 - **0.10.1: Review proposed maps in the browser**: compare the current and proposed release order, share a proposal as a private link, and open its draft pull request from the board.
 
