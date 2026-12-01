@@ -2546,6 +2546,8 @@ stories:
     status: merged
     estimate: 8
     priority: could
+    tokens: 14834889
+    estimatedCostUsd: 5.95
     dependsOn:
       - ESM-142
     jobs:
