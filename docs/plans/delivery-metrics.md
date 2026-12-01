@@ -1,8 +1,10 @@
 # Plan: Git-native delivery metrics
 
-Status: in progress. The owner agreed the plan, its format changes and every open decision on 30 November 2026, and the ESM-136 estimate in chat on 1 December 2026: “ESM-136 at 5 points is agreed”. Work is split into two releases:
+Status: in progress. The owner agreed the plan, its format changes and every open decision on 30 November 2026. Work is split into two releases:
 - **0.8.3: Delivery visibility** — a spike first, ESM-174, then the full version, ESM-130 through ESM-134.
 - **0.8.4: Delivery intelligence** — ESM-135, ESM-136 and ESM-138.
+
+The owner agreed the ESM-136 estimate again in chat on 1 December 2026: “ESM-136 at 5 points is agreed”.
 
 0. [Spike: show delivery totals in an Analytics tab](#spike-show-delivery-totals-in-an-analytics-tab) (ESM-174)
 1. [Reconstruct delivery events from Git](#1-reconstruct-delivery-events-from-git) (ESM-130)

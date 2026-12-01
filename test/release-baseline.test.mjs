@@ -12,6 +12,7 @@ import {
   baselineChangeKinds,
   checkStoryMap,
   diffStoryMaps,
+  storyMapToJson,
   formatStoryMapDiff,
   getStoryMapForViewer,
   getStoryMapPage,
@@ -268,7 +269,7 @@ test("ESM-136: story-map releases --history prints the baseline, the net change 
   assert.equal(release.baseline.date, "2026-11-03");
   assert.deepEqual([release.baseline.scope.stories, release.baseline.today.points, release.baseline.changes.length], [3, 16, 8]);
   // Without a history file, the date shows and the scope is unknown.
-  assert.match(run("releases", "mvp").stdout, /Baseline: 2026-11-03\. Scope on the baseline date is unknown: there is no history file\./);
+  assert.match(run("releases", "mvp").stdout, /Baseline: 2026-11-03\. Pass --history <file> to compare its scope with today\./);
 });
 
 function render(map, params, options = {}) {
@@ -344,4 +345,13 @@ test("ESM-136: the Scope view lists 8 changes and the rest behind Show more, and
   const future = render(mapOf(today, { mvp: { baselineDate: "2026-12-01" } }), "view=analytics&show=scope&release=mvp");
   assert.match(future, /<strong>Baseline 1 Dec 2026:<\/strong> The baseline is after today, so there is nothing to compare yet\./);
   assert.doesNotMatch(future, /esm-analytics-totals/);
+});
+
+test("ESM-136: the JSON export carries each release's baseline with a note, and only when the history was made", () => {
+  const view = getStoryMapForViewer(mapOf(today, { mvp: { baselineDate: "2026-11-03" } }), engineer, { history, now });
+  const exported = JSON.parse(storyMapToJson(view, { exportedAt: now }));
+  // The export is not a copy of the history file, so its scope events stay out of the provenance.
+  assert.deepEqual(exported.provenance.history, { generatedAt: history.generatedAt, complete: true });
+  assert.equal(exported.releases.find(release => release.id === "mvp").baseline.scope.points, 7);
+  assert.ok(exported.completeness.notes.some(note => /baseline is its scope at the end of its baselineDate/.test(note)));
 });

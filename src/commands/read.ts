@@ -308,6 +308,7 @@ function baselineLines(view: Extract<StoryMapView, { audience: "internal" }>, re
   const baseline = release.baseline;
   if (!baseline) return [];
   const day = (at: string) => at.slice(0, 10);
+  if (baseline.gap === "no-history") return [`  Baseline: ${baseline.date}. Pass --history <file> to compare its scope with today.`];
   if (!baseline.scope || !baseline.today || !baseline.totals) return [`  Baseline: ${baseline.date}. ${baselineGapText(baseline, day)}`];
   const lines = [
     `  Baseline: ${baseline.date}: ${baselineScopeText(baseline.scope)}`,
