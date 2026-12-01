@@ -2547,7 +2547,7 @@ stories:
     title: Combine the story map filters into one menu
     activity: explore
     release: v0-8-4
-    status: planned
+    status: in-progress
     jobs:
       - get-oriented
       - agree-first-release-plan
