@@ -283,9 +283,9 @@ function render(map, params, options = {}) {
   }));
 }
 
-test("ESM-136: the release panel has one baseline line linking to the Scope view, or says how to set one", () => {
+test("ESM-224: the release panel has one baseline line linking to Release progress, or says how to set one", () => {
   const html = render(mapOf(today, { mvp: { baselineDate: "2026-11-03" } }), "");
-  assert.match(html, /<p class="esm-release-baseline"><strong>Baseline 3 Nov 2026:<\/strong> 3 stories, 7 points, 1 without an estimate\. Since: 2 added, 1 moved in, 1 moved out, 1 cut; \+5 points with them, \+3 re-estimated, \+3 estimated later, −2 with estimates removed\. <a href="\?view=analytics&amp;show=scope&amp;release=mvp">Open the Scope view in Analytics<\/a><\/p>/);
+  assert.match(html, /<p class="esm-release-baseline"><strong>Baseline 3 Nov 2026:<\/strong> 3 stories, 7 points, 1 without an estimate\. Since: 2 added, 1 moved in, 1 moved out, 1 cut; \+5 points with them, \+3 re-estimated, \+3 estimated later, −2 with estimates removed\. <a href="\?view=analytics&amp;show=release&amp;release=mvp">Open Release progress in Analytics<\/a><\/p>/);
   assert.match(html, /<p class="esm-release-baseline esm-release-baseline-none">No baseline\. When the team agrees this release&#x27;s scope, a person sets one in a pull request with <code>story-map release-baseline next<\/code>\.<\/p>/);
 
   const unknown = render(mapOf(today, { mvp: { baselineDate: "2026-10-20" } }), "");
@@ -295,56 +295,37 @@ test("ESM-136: the release panel has one baseline line linking to the Scope view
   assert.doesNotMatch(outside, /baseline|Baseline/);
 });
 
-test("ESM-136: the Scope view shows four tiles, the points line, a chart against the baseline and each change with its pull request", () => {
+test("ESM-224: Release progress draws the baseline as a tile, a dashed line and a sentence, and old Scope links open it", () => {
   const map = mapOf(today, { mvp: { baselineDate: "2026-11-03" } });
   const html = render(map, "view=analytics&show=scope&release=mvp");
-  assert.match(html, /<a class="esm-analytics-view" href="[^"]*show=scope[^"]*" aria-current="page">Scope<\/a>/);
-  // The Scope view has a release menu with no "All releases", and no other menus.
-  assert.match(html, /<select class="esm-select" name="release" aria-label="Release"[^>]*><option value="mvp" selected="">0.1.0: First release<\/option><option value="next">0.2.0: Later work<\/option><\/select><button/);
-  assert.match(html, /<h3>Scope since baseline<\/h3><p class="esm-analytics-intro">The dashed line is the scope the team agreed on the baseline date\. Anything above it arrived later, so the release grew rather than slowed\.<\/p>/);
-  assert.match(html, /<p class="esm-analytics-finding"><strong>In 0.1.0:<\/strong> it grew from 3 stories to 4, with 2 added, 1 moved in and 2 moved out or cut\.<\/p>/);
-  assert.match(html, /<dt>Baseline, 3 Nov<\/dt><dd>3<small>stories, 7 points<\/small><\/dd>/);
-  assert.match(html, /<dt>Grew by<\/dt><dd>\+3<small>stories: 2 added, 1 moved in<\/small><\/dd>/);
-  assert.match(html, /<dt>Shrank by<\/dt><dd>2<small>stories: 1 moved out, 1 cut<\/small><\/dd>/);
-  assert.match(html, /<dt>Today<\/dt><dd>4<small>stories, 16 points<\/small><\/dd>/);
-  assert.match(html, /Points: 7 at the baseline, \+5 with stories that came or went, \+3 re-estimated, \+3 estimated later, −2 with estimates removed, so 16 today\. 1 story has no estimate, so it counts in stories only\./);
-  assert.match(html, /<svg class="esm-scope-chart" viewBox="0 0 1000 200" role="img" aria-label="Scope by day since the baseline: 3 stories on 3 Nov, 4 by 8 Nov\.">/);
-  assert.match(html, /<line class="esm-scope-base"/);
-  assert.match(html, /<caption class="esm-visually-hidden" id="[^"]+-scope-caption">Changes to the scope of 0.1.0 since its baseline on 3 Nov 2026, newest first<\/caption>/);
-  assert.match(html, /<tr><td>4 Nov<\/td><th scope="row" class="esm-analytics-story"><a href="\?view=internal&amp;story=C#esm-story-C"><span class="esm-card-id">C<\/span>Story C<\/a><\/th><td class="esm-analytics-note"><span class="esm-scope-kind" data-kind="moved-in">Moved in<\/span><span class="esm-analytics-cov">from 0.2.0<\/span><\/td><td>\+1<\/td><td>\+5<\/td><td><a href="https:\/\/github\.com\/example\/product\/pull\/4">#4<\/a><\/td><\/tr>/);
-  assert.match(html, /<span class="esm-scope-kind" data-kind="added">Added, reinstated<\/span>/);
-  assert.match(html, /<span class="esm-scope-kind" data-kind="added">Added<\/span><span class="esm-analytics-cov">already merged<\/span>/);
-  // A change with no pull request links to its commit.
-  assert.match(html, /<a href="https:\/\/github\.com\/example\/product\/commit\/c000009">c000009<\/a>/);
-  // 8 changes fit without Show more.
-  assert.doesNotMatch(html, /Show \d+ more change/);
-  assert.match(html, /History known from 1 Nov 2026, up to 8 Nov 2026, 12:00 UTC\. The baseline is the scope at the end of 3 Nov 2026, UTC\..*1 story in 0.1.0 is not in the history yet, so it is in no count: E\./);
-  // Links go to pull requests and commits, never to people.
-  const view = html.slice(html.indexOf("<h3>Scope since baseline</h3>"), html.indexOf("esm-analytics-coverage"));
-  assert.doesNotMatch(view, /Alex|Morgan|esm-history-by/);
+  // Four view tabs, with no Scope tab, and Release progress open.
+  assert.match(html, /<nav class="esm-analytics-views" aria-label="Analytics views"><a class="esm-analytics-view" href="\?view=analytics&amp;release=mvp">Delivered<\/a><a class="esm-analytics-view" href="\?view=analytics&amp;show=release&amp;release=mvp" aria-current="page">Release progress<\/a><a class="esm-analytics-view" href="\?view=analytics&amp;show=lead&amp;release=mvp">Lead time<\/a><a class="esm-analytics-view" href="\?view=analytics&amp;show=flow&amp;release=mvp">Flow<\/a><\/nav>/);
+  assert.doesNotMatch(html, /Scope since baseline|show=scope/);
+  assert.match(html, /<h3>Release progress<\/h3><p class="esm-analytics-intro">[^<]* The dashed line is the scope the team agreed, so anything above it arrived later\.<\/p>/);
+  assert.match(html, /<strong>In 0.1.0:<\/strong> it grew from 3 stories to 4 stories, and 1 is merged\. That is 1 story above its baseline of 3 stories on 3 Nov\.<\/p>/);
+  assert.match(html, /<dl class="esm-analytics-totals esm-burn-tiles-4"><div class="esm-analytics-total esm-burn-base-tile"><dt>Baseline<\/dt><dd>3<small>agreed on 3 Nov<\/small><\/dd><\/div><div class="esm-analytics-total"><dt>Scope<\/dt>/);
+  // The line starts on the baseline day, the chart's third, at 3 stories, and the key names it.
+  assert.match(html, /<g class="esm-burn-base"><line x1="208" x2="700" y1="125" y2="125"><\/line><text x="696" y="141">Baseline, 3 Nov<\/text><\/g>/);
+  assert.match(html, /<span class="esm-burn-key-base"><i><\/i>Baseline<\/span>/);
+  // In points, the tile and sentence count the baseline's 7 points.
+  const points = render(map, "view=analytics&show=release&release=mvp&measure=points");
+  assert.match(points, /<dt>Baseline<\/dt><dd>7<small>points agreed on 3 Nov<\/small>/);
+  assert.match(points, /That is 9 points above its baseline of 7 points on 3 Nov\./);
+  // Burn-down shows the work left, so it keeps the tile but draws no baseline line.
+  const down = render(map, "view=analytics&show=release&release=mvp&burn=down");
+  assert.match(down, /<dl class="esm-analytics-totals esm-burn-tiles-3"><div class="esm-analytics-total esm-burn-base-tile"><dt>Baseline<\/dt><dd>3</);
+  assert.doesNotMatch(down, /esm-burn-base"|esm-burn-key-base|dashed line/);
 });
 
-test("ESM-136: the Scope view lists 8 changes and the rest behind Show more, and explains a missing or unknown baseline", () => {
-  const extra = Array.from({ length: 4 }, (_, index) => `G${index}`);
-  const map = mapOf([...today, ...extra.map(id => [id, "mvp", "planned", 1])], { mvp: { baselineDate: "2026-11-03" } });
-  const more = parseStoryMapHistory({ ...history, events: [...history.events, ...extra.map((id, index) => ({ ...base(id, 20 + index, 5), type: "added", to: "planned" }))] });
-  const html = renderToStaticMarkup(createElement(StoryMapBoard, {
-    map: getStoryMapPage(map, engineer, { history: more, searchParams: new URLSearchParams("view=analytics&show=scope"), now }),
-    now,
-    timeZone: "UTC",
-    preservedParams: { view: "internal" },
-  }));
-  // With no release chosen, the view opens the first release with a baseline.
-  assert.match(html, /<option value="mvp" selected="">/);
-  assert.match(html, /<summary>Show 4 more changes<\/summary>/);
-  assert.match(html, /Changes 9 to 12 to the scope of 0.1.0, continued/);
-  // Without a repository URL, the pull request is plain text.
-  assert.match(html, /<td>#4<\/td>/);
-
-  assert.match(render(map, "view=analytics&show=scope&release=next"), /<p class="esm-analytics-finding"><strong>0.2.0 has no baseline\.<\/strong> When the team agrees its scope, a person sets one in a pull request with <code>story-map release-baseline next<\/code>\.<\/p>/);
-  const future = render(mapOf(today, { mvp: { baselineDate: "2026-12-01" } }), "view=analytics&show=scope&release=mvp");
-  assert.match(future, /<strong>Baseline 1 Dec 2026:<\/strong> The baseline is after today, so there is nothing to compare yet\./);
-  assert.doesNotMatch(future, /esm-analytics-totals/);
+test("ESM-224: the Baseline tile says how to set one, or why the scope then is unknown", () => {
+  const none = render(mapOf(today, { mvp: { baselineDate: "2026-11-03" } }), "view=analytics&show=release&release=next");
+  assert.match(none, /<div class="esm-analytics-total esm-burn-base-tile"><dt>Baseline<\/dt><dd>—<small>none set\. A person sets one with <code>story-map release-baseline next<\/code><\/small><\/dd><\/div>/);
+  assert.doesNotMatch(none, /esm-burn-base"|baseline of/);
+  const future = render(mapOf(today, { mvp: { baselineDate: "2026-12-01" } }), "view=analytics&show=release&release=mvp");
+  assert.match(future, /<dt>Baseline<\/dt><dd>—<small>set for 1 Dec, after today<\/small>/);
+  const unknown = render(mapOf(today, { mvp: { baselineDate: "2026-10-20" } }), "view=analytics&show=release&release=mvp");
+  assert.match(unknown, /<dt>Baseline<\/dt><dd>—<small>scope on 20 Oct is not in the history<\/small>/);
+  assert.doesNotMatch(unknown, /esm-burn-base"|The dashed line/);
 });
 
 test("ESM-136: the JSON export carries each release's baseline with a note, and only when the history was made", () => {

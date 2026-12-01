@@ -1,11 +1,14 @@
 import type { ReactNode } from "react";
 import type { AnalyticsBurn, AnalyticsUnits } from "./analytics.js";
 import type { ReleaseBurn, ReleaseBurnDay } from "./burn.js";
+import type { ReleaseBaseline } from "./release-baseline.js";
 import type { ReleaseScopeChange } from "./scope-history.js";
 import { analyticsListRows, plural } from "./react-parts.js";
 
 // The Analytics tab's Release progress view (ESM-132): a release's burn-up or burn-down as an SVG
 // line chart, with the table as its accessible data. No chart library, and no JavaScript needed.
+// When a person has set the release's baseline (ESM-136), the view draws it as a dashed line and a
+// tile, which is all the Scope view showed before it joined this view (ESM-224).
 
 const shortName = (title: string) => /^\s*(v?\d+(?:\.\d+)*)\s*:/i.exec(title)?.[1] ?? title;
 
@@ -156,11 +159,14 @@ const chart = { width: 720, height: 250, left: 44, right: 20, top: 30, bottom: 3
  * the work left. Days the history does not cover break the lines rather than drop to zero. The
  * table holds the same numbers, so screen readers skip it.
  */
-function BurnChart({ days, units, burn, formats }: { days: readonly ReleaseBurnDay[]; units: AnalyticsUnits; burn: AnalyticsBurn; formats: BurnFormats }) {
+function BurnChart({ days, units, burn, baseline, formats }: { days: readonly ReleaseBurnDay[]; units: AnalyticsUnits; burn: AnalyticsBurn; baseline?: KnownBaseline; formats: BurnFormats }) {
   const known = days.filter(isKnown);
   if (!known.length) return null;
   const lineOf = (day: KnownDay) => (burn === "up" ? day.snapshot.scope : day.snapshot.remaining)[units];
-  const { top, step } = scaleOf(Math.max(...known.map(lineOf)));
+  // The baseline is a scope, so only the burn-up draws it, from its day or the chart's first day.
+  const baseFrom = burn === "up" && baseline ? days.findIndex(day => day.date >= baseline.date) : -1;
+  const baseValue = baseFrom >= 0 && baseline ? baseline.scope[units] : undefined;
+  const { top, step } = scaleOf(Math.max(...known.map(lineOf), baseValue ?? 0));
   const plotWidth = chart.width - chart.left - chart.right;
   const plotHeight = chart.height - chart.top - chart.bottom;
   const base = chart.top + plotHeight;
@@ -228,6 +234,12 @@ function BurnChart({ days, units, burn, formats }: { days: readonly ReleaseBurnD
               <polyline className="esm-burn-left" points={line(run, "remaining")} />
             </g>
           ))}
+        {baseValue !== undefined && baseline && (
+          <g className="esm-burn-base">
+            <line x1={x(baseFrom)} x2={chart.width - chart.right} y1={y(baseValue)} y2={y(baseValue)} />
+            <text x={chart.width - chart.right - 4} y={y(baseValue) + 16}>{`Baseline, ${formats.short(`${baseline.date}T00:00:00Z`)}`}</text>
+          </g>
+        )}
         <g className="esm-burn-change">{changeLabels}</g>
         <g className="esm-burn-axis">{labels}</g>
       </svg>
@@ -236,26 +248,44 @@ function BurnChart({ days, units, burn, formats }: { days: readonly ReleaseBurnD
 }
 
 /** The chart's key. Hidden from screen readers with the chart. */
-function BurnKey({ units, burn, labelled }: { units: AnalyticsUnits; burn: AnalyticsBurn; labelled: boolean }) {
+function BurnKey({ units, burn, labelled, baseline }: { units: AnalyticsUnits; burn: AnalyticsBurn; labelled: boolean; baseline: boolean }) {
   const word = units === "points" ? "Points" : "Stories";
   return (
     <p className="esm-burn-key" aria-hidden="true">
       {burn === "up"
         ? <><span className="esm-burn-key-scope"><i />Scope</span><span className="esm-burn-key-done"><i />Completed</span></>
         : <span className="esm-burn-key-left"><i />{`Remaining ${units}`}</span>}
+      {baseline && burn === "up" && <span className="esm-burn-key-base"><i />Baseline</span>}
       {labelled && <span><i className="esm-burn-key-change" />{`${word} added and removed that day`}</span>}
     </p>
   );
 }
 
-/** The tiles: scope, completed and remaining for burn-up, remaining and completed for burn-down. */
-function BurnTiles({ first, last, days, units, burn, milestoneText }: {
+/** A baseline whose scope the history knows. */
+type KnownBaseline = ReleaseBaseline & { scope: NonNullable<ReleaseBaseline["scope"]> };
+const isKnownBaseline = (baseline: ReleaseBaseline | undefined): baseline is KnownBaseline => !!baseline?.scope;
+
+/** The Baseline tile: the scope the team agreed, why it is unknown, or how to set one. */
+function BaselineTile({ releaseId, baseline, units, formats }: { releaseId: string; baseline?: ReleaseBaseline; units: AnalyticsUnits; formats: BurnFormats }) {
+  const known = isKnownBaseline(baseline);
+  const value = !known ? "—" : units === "points" && baseline.scope.stories > 0 && baseline.scope.estimated === 0 ? "—" : formats.number(baseline.scope[units]);
+  const note = !baseline
+    ? <>none set. A person sets one with <code>{`story-map release-baseline ${releaseId}`}</code></>
+    : !known
+      ? (baseline.gap === "future" ? `set for ${formats.short(`${baseline.date}T00:00:00Z`)}, after today` : `scope on ${formats.short(`${baseline.date}T00:00:00Z`)} is not in the history`)
+      : `${units === "points" ? "points " : ""}agreed on ${formats.short(`${baseline.date}T00:00:00Z`)}`;
+  return <div className="esm-analytics-total esm-burn-base-tile"><dt>Baseline</dt><dd>{value}<small>{note}</small></dd></div>;
+}
+
+/** The tiles: the baseline, then scope, completed and remaining for burn-up, remaining and completed for burn-down. */
+function BurnTiles({ first, last, days, units, burn, milestoneText, baselineTile }: {
   first: KnownDay;
   last: KnownDay;
   days: readonly KnownDay[];
   units: AnalyticsUnits;
   burn: AnalyticsBurn;
   milestoneText: string;
+  baselineTile: ReactNode;
 }) {
   const { scope, completed, remaining } = last.snapshot;
   const enteredCount = days.reduce((sum, day) => sum + day.entered.length, 0);
@@ -270,7 +300,8 @@ function BurnTiles({ first, last, days, units, burn, milestoneText }: {
     <div className="esm-analytics-total"><dt>{title}</dt><dd>{value(totals)}<small>{sub(totals, text)}</small></dd></div>
   );
   return (
-    <dl className={`esm-analytics-totals ${burn === "up" ? "esm-burn-tiles-3" : "esm-burn-tiles-2"}`}>
+    <dl className={`esm-analytics-totals ${burn === "up" ? "esm-burn-tiles-4" : "esm-burn-tiles-3"}`}>
+      {baselineTile}
       {burn === "up" && tile("Scope", scope, changes)}
       {burn === "down" && tile("Remaining", remaining, "stories")}
       {tile("Completed", completed, milestoneText)}
@@ -293,6 +324,27 @@ function burnFinding(first: KnownDay, last: KnownDay, units: AnalyticsUnits, bur
   }
   const scopeText = now === was ? `it stayed at ${unit(now)}` : now > was ? `it grew from ${unit(was)} to ${unit(now)}` : `it shrank from ${unit(was)} to ${unit(now)}`;
   return `${scopeText}, and ${done === now && now > 1 ? `all ${formats.number(done)}` : formats.number(done)} ${done === 1 ? "is" : "are"} ${milestone}.`;
+}
+
+/** The sentence after the finding that compares today's scope with the baseline, such as “That is 2 stories above its baseline of 3 on 23 Nov.” */
+function baselineFinding(baseline: ReleaseBaseline | undefined, last: KnownDay, units: AnalyticsUnits, formats: BurnFormats) {
+  if (!isKnownBaseline(baseline)) return "";
+  const word = (value: number) => `${formats.number(value)} ${value === 1 ? (units === "points" ? "point" : "story") : units}`;
+  const base = baseline.scope[units];
+  const now = last.snapshot.scope[units];
+  const on = formats.short(`${baseline.date}T00:00:00Z`);
+  if (now === base) return ` That matches its baseline of ${word(base)} on ${on}.`;
+  return ` That is ${word(Math.abs(now - base))} ${now > base ? "above" : "below"} its baseline of ${word(base)} on ${on}.`;
+}
+
+/** Burn-up or Burn-down, as two links above the chart, since they change how it is drawn, not what is counted. */
+function BurnSwitch({ burn, hrefs }: { burn: AnalyticsBurn; hrefs: Readonly<Record<AnalyticsBurn, string>> }) {
+  return (
+    <nav className="esm-burn-switch" aria-label="Chart">
+      <a className="esm-analytics-view" href={hrefs.up} aria-current={burn === "up" ? "page" : undefined}>Burn-up</a>
+      <a className="esm-analytics-view" href={hrefs.down} aria-current={burn === "down" ? "page" : undefined}>Burn-down</a>
+    </nav>
+  );
 }
 
 /** The muted line under the tiles: points, which matter less on a first read than stories. */
@@ -352,13 +404,46 @@ function BurnGap({ result, name, formats }: { result: ReleaseBurn; name: string;
   );
 }
 
+/** The finding, tiles, points line, Burn-up and Burn-down links, chart and key, or why there are none yet. */
+function BurnSummary({ result, release, known, units, burn, burnHrefs, name, milestoneText, formats }: Pick<ReleaseProgressProps, "result" | "release" | "units" | "burn" | "burnHrefs"> & {
+  known: readonly KnownDay[];
+  name: string;
+  milestoneText: string;
+  formats: BurnFormats;
+}) {
+  const first = known[0];
+  const last = known[known.length - 1];
+  if (!first || !last) return <p className="esm-analytics-finding"><strong>{`In ${name}:`}</strong>{" the history does not cover these days yet."}</p>;
+  const milestone = result.milestone;
+  const points = units === "stories" ? pointsLine(last, milestone) : null;
+  // The chart draws a baseline it knows from its day on, so one after the chart's last day is left off.
+  const baseline = release.baseline;
+  const drawn = isKnownBaseline(baseline) && result.days.some(day => day.date >= baseline.date) ? baseline : undefined;
+  return (
+    <>
+      <p className="esm-analytics-finding"><strong>{`In ${name}:`}</strong>{` ${burnFinding(first, last, units, burn, milestone, formats)}${baselineFinding(baseline, last, units, formats)}`}</p>
+      <BurnTiles
+        first={first} last={last} days={known} units={units} burn={burn} milestoneText={milestoneText}
+        baselineTile={<BaselineTile releaseId={release.id} {...(baseline ? { baseline } : {})} units={units} formats={formats} />}
+      />
+      {points && <p className="esm-analytics-points">{points}</p>}
+      <BurnSwitch burn={burn} hrefs={burnHrefs} />
+      <BurnChart days={result.days} units={units} burn={burn} {...(drawn ? { baseline: drawn } : {})} formats={formats} />
+      <BurnKey units={units} burn={burn} labelled={result.days.length <= labelledDays} baseline={!!drawn} />
+    </>
+  );
+}
+
 export interface ReleaseProgressProps {
   result: ReleaseBurn;
-  release: { id: string; title: string };
+  /** The release, with its baseline when a person has set one. */
+  release: { id: string; title: string; baseline?: ReleaseBaseline };
   /** Every release's title, by ID, for moves to and from other releases. */
   releaseTitles: ReadonlyMap<string, string>;
   units: AnalyticsUnits;
   burn: AnalyticsBurn;
+  /** The links that draw this view as a burn-up or a burn-down. */
+  burnHrefs: Readonly<Record<AnalyticsBurn, string>>;
   locale: string;
   captionId: string;
 }
@@ -367,21 +452,20 @@ export interface ReleaseProgressProps {
  * The Release progress view (`show=release`): a release's burn-up or burn-down, its tiles and a
  * table of each day's scope, completed and remaining work, the table being the accessible data.
  */
-export function ReleaseProgressView({ result, release, releaseTitles, units, burn, locale, captionId }: ReleaseProgressProps) {
+export function ReleaseProgressView({ result, release, releaseTitles, units, burn, burnHrefs, locale, captionId }: ReleaseProgressProps) {
   const formats = burnFormats(locale);
   const name = shortName(release.title);
   const milestone = result.milestone;
   const milestoneText = milestone === "merged" ? "merged or shipped" : "shipped";
   const releaseName = (id: string) => shortName(releaseTitles.get(id) ?? id);
   const intro = burn === "up"
-    ? "The line is the release's scope and the shaded area is the work done. When the line jumps, stories were added, so the release grew rather than slowed."
+    ? `The line is the release's scope and the shaded area is the work done. When the line jumps, stories were added, so the release grew rather than slowed.${isKnownBaseline(release.baseline) ? " The dashed line is the scope the team agreed, so anything above it arrived later." : ""}`
     : `The line is the work left. It falls as stories are ${milestone} and rises when stories are added.`;
   const heading = <h3>Release progress</h3>;
   if (result.gap) {
     return <div className="esm-analytics esm-analytics-part">{heading}<BurnGap result={result} name={name} formats={formats} /></div>;
   }
   const known = result.days.filter(isKnown);
-  const first = known[0];
   const last = known[known.length - 1];
   const columns = ["Day (UTC)", "Added", "Removed", ...(burn === "up" ? ["Scope"] : []), "Completed", "Remaining"];
   const widths = burn === "up" ? ["16%", "22%", "22%", "12%", "16%", "12%"] : ["18%", "24%", "24%", "18%", "16%"];
@@ -393,22 +477,13 @@ export function ReleaseProgressView({ result, release, releaseTitles, units, bur
     : <DayRow key={item.date} day={item} units={units} burn={burn} milestone={milestone} releaseName={releaseName} formats={formats} />));
   const rest = rows.slice(analyticsListRows);
   const restDays = rest.reduce((sum, item) => sum + (Array.isArray(item) ? item.length : 1), 0);
-  const points = units === "stories" && last ? pointsLine(last, milestone) : null;
   const what = burn === "up" ? `Scope, completed and remaining ${units}` : `Remaining ${units}`;
   const caption = `${what} in ${release.title} at the end of each UTC day, ${milestoneText}`;
   return (
     <div className="esm-analytics esm-analytics-part">
       {heading}
       <p className="esm-analytics-intro">{intro}</p>
-      {first && last
-        ? <>
-          <p className="esm-analytics-finding"><strong>{`In ${name}:`}</strong>{` ${burnFinding(first, last, units, burn, milestone, formats)}`}</p>
-          <BurnTiles first={first} last={last} days={known} units={units} burn={burn} milestoneText={milestoneText} />
-          {points && <p className="esm-analytics-points">{points}</p>}
-          <BurnChart days={result.days} units={units} burn={burn} formats={formats} />
-          <BurnKey units={units} burn={burn} labelled={result.days.length <= labelledDays} />
-        </>
-        : <p className="esm-analytics-finding"><strong>{`In ${name}:`}</strong>{" the history does not cover these days yet."}</p>}
+      <BurnSummary result={result} release={release} known={known} units={units} burn={burn} burnHrefs={burnHrefs} name={name} milestoneText={milestoneText} formats={formats} />
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the table scrolls sideways, so keyboard users need to focus it to scroll it. */}
       <div className="esm-analytics-scroll" role="region" tabIndex={0} aria-labelledby={captionId}>
         <table className="esm-analytics-table esm-analytics-fixed">

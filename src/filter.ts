@@ -3,7 +3,7 @@ import { activeStoryStatuses, customerStoryStatuses, isActiveStatus, storyStatus
 import { jobStatement } from "./personas.js";
 import { dependencyGraphDepths, dependencyGraphShows, type DependencyGraphDepth, type DependencyGraphShow } from "./dependency-graph.js";
 import {
-  analyticsBurns, analyticsMeasures, analyticsMilestones, analyticsPeriods, analyticsUnits, analyticsViews, analyticsWeekChoices,
+  analyticsBurns, analyticsMeasures, analyticsMilestones, analyticsPeriods, analyticsTimeChoice, analyticsTimes, analyticsUnits, analyticsViews, analyticsWeekChoices,
   type AnalyticsBurn, type AnalyticsMeasure, type AnalyticsMilestone, type AnalyticsPeriod, type AnalyticsUnits, type AnalyticsView, type AnalyticsWeeks,
 } from "./analytics.js";
 import type { InternalActivityLabel, InternalStoryCard, StoryMapLabel, StoryMapView } from "./view.js";
@@ -44,10 +44,10 @@ export interface StoryMapFilters {
   nodes?: "all";
   /**
    * The open page's view: on the Dependencies tab, a `graph` (the default) or a `list`; on the
-   * Analytics tab, `periods` (Delivered, the default), `release` (Release progress), `scope`
-   * (Scope since baseline), `lead` (Lead time) or `flow` (Cumulative flow). Each page ignores the
-   * other's values. On the Analytics tab, `release` chooses the release Release progress and Scope
-   * show, and narrows the Lead time and Flow views to it.
+   * Analytics tab, `periods` (Delivered, the default), `release` (Release progress), `lead`
+   * (Lead time) or `flow` (Cumulative flow). `scope`, from older links, opens Release progress,
+   * which shows the baseline. Each page ignores the other's values. On the Analytics tab,
+   * `release` chooses the release Release progress shows, and narrows the Lead time and Flow views to it.
    */
   show?: StoryMapShow;
   /** The Analytics tab's period: `day` (the default), `week` or `month`, in UTC. */
@@ -102,6 +102,27 @@ const dayMs = 24 * 60 * 60 * 1000;
 const maxIdParams = 20;
 const idPattern = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 
+/**
+ * The Analytics bar's choices from a link (ESM-224). `measure` is what both Delivered and Release
+ * progress count, and `time` the period and weeks. The older `chart`, `units`, `period` and `window`
+ * still work, and the new names win when a link has both.
+ */
+function readAnalyticsParams(params: URLSearchParams) {
+  const pick = <Value extends string | number>(values: readonly Value[], name: string) => values.find(value => String(value) === params.get(name));
+  const measure = pick(analyticsMeasures, "measure");
+  const time = pick(analyticsTimes, "time");
+  const fromTime = time ? analyticsTimeChoice(time) : undefined;
+  return {
+    period: fromTime?.period ?? pick(analyticsPeriods, "period"),
+    completed: pick(analyticsMilestones, "completed"),
+    chart: measure ?? pick(analyticsMeasures, "chart"),
+    burn: pick(analyticsBurns, "burn"),
+    // Release progress counts stories or points, so a measure it can't count leaves it on stories.
+    units: measure ? analyticsUnits.find(value => value === measure) : pick(analyticsUnits, "units"),
+    weeks: fromTime?.weeks ?? pick(analyticsWeekChoices, "window"),
+  };
+}
+
 /** Well-formed IDs from repeated parameters, without duplicates. Whether they exist is checked against the view. */
 function readIds(values: readonly string[]) {
   return [...new Set(values.map(value => value.trim()).filter(value => idPattern.test(value)))].slice(0, maxIdParams);
@@ -121,7 +142,7 @@ function readStatuses(value: unknown): StoryStatusFilter[] {
 
 /**
  * Reads the board’s `q`, `status`, `changed` (`1d`, `7d`, `14d` or `30d`),
- * `persona`, `job`, `activity` and `view` parameters, the Analytics tab's `show`, `period`, `completed`, `chart`, `burn`, `units` and `window`,
+ * `persona`, `job`, `activity` and `view` parameters, the Analytics tab's `show`, `measure`, `time`, `completed` and `burn`, with the older `period`, `chart`, `units` and `window`,
  * and a permalink's `story` or `release`. `status` can repeat, once for each chosen
  * status or `stalled`, and `status=all` chooses every status. `persona`, `job`
  * and `activity` repeat, once for each ID. `view=personas` opens the Personas
@@ -141,17 +162,14 @@ export function readStoryMapFilters(params: URLSearchParams): StoryMapFilters {
   const job = readIds(params.getAll("job"));
   const activity = readIds(params.getAll("activity"));
   const view = pages.find(page => page === params.get("view"));
-  const period = analyticsPeriods.find(value => value === params.get("period"));
-  const completed = analyticsMilestones.find(value => value === params.get("completed"));
-  const chart = analyticsMeasures.find(value => value === params.get("chart"));
-  const burn = analyticsBurns.find(value => value === params.get("burn"));
-  const units = analyticsUnits.find(value => value === params.get("units"));
-  const weeks = analyticsWeekChoices.find(value => String(value) === params.get("window"));
+  const { period, completed, chart, burn, units, weeks } = readAnalyticsParams(params);
   const depth = dependencyGraphDepths.find(value => value === params.get("depth"));
   const nodes = params.get("nodes") === "all" ? "all" as const : undefined;
   // Each page has its own `show` values, so only the open page's are read, and another page's never leak in.
   const showValues: readonly string[] = view === "analytics" ? analyticsViews : view === "dependencies" ? dependencyGraphShows : [];
-  const show = showValues.find(value => value === params.get("show")) as StoryMapShow | undefined;
+  const shown = showValues.find(value => value === params.get("show")) as StoryMapShow | undefined;
+  // The Scope view joined Release progress (ESM-224), so its old links open that.
+  const show = shown === "scope" ? "release" : shown;
   const actionKind = params.get("action-kind") ?? undefined;
   const actionItemType = params.get("action-item-type") ?? undefined;
   const [actionRelease] = readIds(params.getAll("action-release"));
@@ -321,7 +339,7 @@ export function filterStoryMapView<View extends StoryMapView>(
           period: analyticsPeriods.find(value => value === filters.period) ?? "day",
           completed: analyticsMilestones.find(value => value === filters.completed) ?? "merged",
           chart: analyticsMeasures.find(value => value === filters.chart) ?? "stories",
-          show: analyticsViews.find(value => value === filters.show) ?? "periods",
+          show: filters.show === "scope" ? "release" : analyticsViews.find(value => value === filters.show) ?? "periods",
           burn: analyticsBurns.find(value => value === filters.burn) ?? "up",
           units: analyticsUnits.find(value => value === filters.units) ?? "stories",
           weeks: analyticsWeekChoices.find(value => value === filters.weeks) ?? 8,

@@ -255,8 +255,8 @@ test("ESM-174: the internal board shows the Analytics tab, its options as a form
   // Going back to the map keeps the search, and the form keeps it too.
   assert.match(html, /<a class="esm-tab" href="\?view=internal&amp;q=Story">Story map/);
   assert.match(html, /<form class="esm-filters" aria-label="Analytics options" method="get"><input type="hidden" name="view" value="analytics"\/><input type="hidden" name="q" value="Story"\/>/);
-  assert.match(html, /<select class="esm-select" name="period" aria-label="Period"[^>]*><option value="day">Day<\/option><option value="week" selected="">Week<\/option>/);
-  assert.match(html, /<option value="spend" selected="">Chart spend<\/option>/);
+  assert.match(html, /<select class="esm-select" name="time" aria-label="Time"[^>]*><option value="8d">Last 8 days, by day<\/option><option value="8w" selected="">Last 8 weeks, by week<\/option>/);
+  assert.match(html, /<select class="esm-select" name="measure" aria-label="Measure"[^>]*><option value="stories">Stories<\/option><option value="points">Points<\/option><option value="tokens">Tokens<\/option><option value="spend" selected="">Spend<\/option><\/select>/);
   assert.match(html, /The last 8 weeks, in UTC\. History known from/);
   assert.match(html, /History known from 1 Nov 2026, from a shallow clone, so earlier changes are missing, up to 27 Nov 2026, 10:00 UTC\./);
   // A history file from before 0.8.3 has no values at the time, so points are today's, and the view says so.

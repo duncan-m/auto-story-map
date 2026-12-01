@@ -203,7 +203,8 @@ test("ESM-138: narrowed to a release, the Flow view says so, and long tables put
 test("ESM-138: only the Analytics tab reads show=flow and show=scope", () => {
   const show = params => readStoryMapFilters(new URLSearchParams(params)).show;
   assert.equal(show("view=analytics&show=flow"), "flow");
-  assert.equal(show("view=analytics&show=scope"), "scope");
+  // ESM-224: the Scope view joined Release progress, so its links open that.
+  assert.equal(show("view=analytics&show=scope"), "release");
   assert.equal(show("view=dependencies&show=flow"), undefined);
   assert.equal(show("view=internal&show=scope"), undefined);
 });
