@@ -1729,7 +1729,7 @@ What the numbers mean, which the view states:
 - **Velocity is a rate,** the points at the time a day, week or month, averaged over the whole periods the history covers. The period the history starts in, the one that holds today, and those before the history are left out, because they are not whole. With no whole period yet, the tile shows a dash rather than zero.
 - **Tokens and spend** are each story's values in the map today, from its [`tokens` and `estimatedCostUsd`](#record-the-tokens-used-on-a-story).
 - A story with no estimate or no tokens adds nothing to that total, and is never counted as zero. Each period shows how many of its stories have one, such as “1 of 3 estimated”, and a dash when none do.
-- **Periods before the history starts are not known,** never zero. The chart hatches them, and the table groups them in one row. The period the history starts in says from which day, and the current one says “so far”.
+- **Periods outside the history are not known,** never zero: those before it starts, and those after the file was made. The chart hatches them, and the table groups each run in one row. The period the history starts in says from which day, the one the file was made in says to which day, and the current one says “so far”.
 - It says when the history starts, and when the file was made from a shallow clone.
 
 The tab counts every story, whatever the search and other filters say, and keeps them for the links back to the map. Customers never get it: `view=analytics` and its options change nothing for them, and their view never includes points, tokens or spend.

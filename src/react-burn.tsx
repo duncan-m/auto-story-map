@@ -294,7 +294,7 @@ function burnFinding(first: KnownDay, last: KnownDay, units: AnalyticsUnits, bur
     return `${unit(left)} ${left === 1 ? "is" : "are"} left. ${scopeText}`;
   }
   const scopeText = now === was ? `it stayed at ${unit(now)}` : now > was ? `it grew from ${unit(was)} to ${unit(now)}` : `it shrank from ${unit(was)} to ${unit(now)}`;
-  return `${scopeText}, and ${done === now && now > 0 ? `all ${formats.number(done)}` : formats.number(done)} ${done === 1 ? "is" : "are"} ${milestone}.`;
+  return `${scopeText}, and ${done === now && now > 1 ? `all ${formats.number(done)}` : formats.number(done)} ${done === 1 ? "is" : "are"} ${milestone}.`;
 }
 
 /** The muted line under the tiles: points, which matter less on a first read than stories. */

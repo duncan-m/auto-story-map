@@ -2657,6 +2657,12 @@ function LeadTimeView({ map, completed, release, settings, baseId, storyHref }: 
 
 type AnalyticsChoices = NonNullable<NonNullable<StoryMapView["filter"]>["analytics"]>;
 
+/** Release progress's release list, starting with the release it opens on, then the rest in map order. */
+function inProgressFirst(choices: readonly [string, string][], first: string | undefined) {
+  const found = choices.find(([id]) => id === first);
+  return found ? [found, ...choices.filter(choice => choice !== found)] : [...choices];
+}
+
 /** Each view's menus, in order. Delivered offers a window only by week. */
 function ownAnalyticsMenus(show: AnalyticsView, period: AnalyticsPeriod) {
   if (show === "lead") return ["release", "completed"];
@@ -2701,7 +2707,7 @@ function AnalyticsToolbar({ map, choices, params, hintId, releaseShown }: {
   const releaseChoices: [string, string][] = map.releases.map(item => [item.id, item.title]);
   const menus: Record<string, [string, string, readonly (readonly [string, string])[]]> = {
     // Lead time can cover every release; Release progress always shows one.
-    release: show === "lead" ? ["Release", release ?? "", [["", "All releases"], ...releaseChoices]] : ["Release", releaseShown ?? "", releaseChoices],
+    release: show === "lead" ? ["Release", release ?? "", [["", "All releases"], ...releaseChoices]] : ["Release", releaseShown ?? "", inProgressFirst(releaseChoices, defaultBurnRelease(map.releases))],
     burn: ["Chart", burn, analyticsBurnChoices],
     units: ["Units", units, analyticsUnitChoices],
     window: ["Window", String(weeks), analyticsWeekChoiceLabels],
@@ -2764,17 +2770,35 @@ function deliveredCoverage(totals: AnalyticsTotals, milestone: AnalyticsMileston
   return parts.join(" ");
 }
 
-/** The axis label under a bar, with “from Fri 20” for the period the history starts in and “so far” for the current one. */
-function bucketAxisNote(bucket: AnalyticsBucket, knownFrom: string | undefined, formats: AnalyticsFormats) {
-  if (bucket.coverage === "partial" && knownFrom) return `from ${formats.axis(knownFrom, "day")}`;
-  return bucket.coverage === "so-far" ? "so far" : undefined;
+/**
+ * What a period's label adds: “from Fri 20” for the period the history starts in, “to Wed 25” for
+ * the one the file was made in, and “so far” for the current one. `day` formats the date.
+ */
+function bucketNote(bucket: AnalyticsBucket, analytics: StoryMapAnalytics, day: (at: string) => string) {
+  if (bucket.coverage === "so-far") return "so far";
+  if (bucket.coverage !== "partial") return undefined;
+  const { knownFrom, generatedAt } = analytics;
+  if (knownFrom && Date.parse(bucket.start) < Date.parse(knownFrom)) return `from ${day(knownFrom)}`;
+  return `to ${day(generatedAt)}`;
+}
+
+const isUnknownBucket = (bucket: AnalyticsBucket) => bucket.coverage === "before-history" || bucket.coverage === "after-history";
+
+/** The table's rows: one a period, with each run of periods the history does not cover grouped in one. */
+function bucketRows(buckets: readonly AnalyticsBucket[]) {
+  const rows: (AnalyticsBucket | AnalyticsBucket[])[] = [];
+  for (const bucket of buckets) {
+    const last = rows[rows.length - 1];
+    if (!isUnknownBucket(bucket)) rows.push(bucket);
+    else if (Array.isArray(last) && last[0].coverage === bucket.coverage) last.push(bucket);
+    else rows.push([bucket]);
+  }
+  return rows;
 }
 
 /** The Delivered table: one row a period, the periods before the history grouped in one, and the window's totals. */
 function DeliveredTable({ analytics, formats, captionId, caption }: { analytics: StoryMapAnalytics; formats: AnalyticsFormats; captionId: string; caption: string }) {
   const { buckets, totals, period } = analytics;
-  const unknown = buckets.filter(bucket => bucket.coverage === "before-history");
-  const lastUnknown = unknown[unknown.length - 1];
   // The spend column only counts its own coverage when it differs from the tokens column beside it.
   const row = (item: AnalyticsTotals, note?: string) => (
     <>
@@ -2791,14 +2815,19 @@ function DeliveredTable({ analytics, formats, captionId, caption }: { analytics:
         <caption className="esm-visually-hidden" id={captionId}>{caption}</caption>
         <thead><tr><th scope="col">{analyticsPeriodHeading[period]}</th><th scope="col">Stories</th><th scope="col">Points at the time</th><th scope="col">Tokens</th><th scope="col">Spend</th></tr></thead>
         <tbody>
-          {lastUnknown && (
-            <tr className="esm-unknown">
-              <th scope="row">{unknown.length === 1 ? formats.row(lastUnknown.start, period) : `${formats.row(unknown[0].start, period)} to ${formats.row(lastUnknown.start, period)}, ${plural(unknown.length, period)}`}</th>
-              <td colSpan={4}>Not known: before the history starts</td>
-            </tr>
-          )}
-          {buckets.filter(bucket => bucket.coverage !== "before-history").map(bucket => {
-            const note = bucket.coverage === "partial" && analytics.knownFrom ? `from ${formats.row(analytics.knownFrom, "day")}` : bucket.coverage === "so-far" ? "so far" : undefined;
+          {bucketRows(buckets).map(item => {
+            if (Array.isArray(item)) {
+              const [first] = item;
+              const last = item[item.length - 1];
+              return (
+                <tr key={first.start} className="esm-unknown">
+                  <th scope="row">{item.length === 1 ? formats.row(first.start, period) : `${formats.row(first.start, period)} to ${formats.row(last.start, period)}, ${plural(item.length, period)}`}</th>
+                  <td colSpan={4}>{first.coverage === "after-history" ? "Not known: after the history file was made" : "Not known: before the history starts"}</td>
+                </tr>
+              );
+            }
+            const bucket = item;
+            const note = bucketNote(bucket, analytics, at => formats.row(at, "day"));
             return (
               <tr key={bucket.start} className={bucket.stories ? undefined : "esm-empty"}>
                 <th scope="row">{formats.row(bucket.start, period)}</th>
@@ -2811,6 +2840,30 @@ function DeliveredTable({ analytics, formats, captionId, caption }: { analytics:
       </table>
     </div>
   );
+}
+
+/** Stories complete now whose completion the history does not date. */
+function undatedNote(count: number, milestoneText: string) {
+  if (!count) return "";
+  return ` ${plural(count, "story", "stories")} ${milestoneText} ${count === 1 ? "is" : "are"} not counted, because the history does not say when: ${count === 1 ? "it was" : "they were"} complete before it starts, or became complete after it was made or in a version it could not read.`;
+}
+
+/** The Delivered view's description, and the notes at its foot about what the history does not cover. */
+function deliveredNotes(analytics: StoryMapAnalytics, milestoneText: string) {
+  const { buckets, period, milestone } = analytics;
+  const unknown = buckets.filter(bucket => bucket.coverage === "before-history").length;
+  const stale = buckets.filter(bucket => bucket.coverage === "after-history").length;
+  const undated = undatedNote(analytics.undated, milestoneText);
+  const unknownText = [
+    unknown ? ` The ${plural(unknown, period)} before the history starts ${unknown === 1 ? "is" : "are"} not known, and not shown as zero.` : "",
+    stale ? ` The ${plural(stale, period)} after the history file was made ${stale === 1 ? "is" : "are"} not known either: make the file again to see ${stale === 1 ? "it" : "them"}.` : "",
+  ].join("");
+  const pointsText = analytics.valuesAtTheTime
+    ? `Points are each story’s agreed estimate when it was ${milestone}. Tokens and spend are each story’s values today.`
+    : "Points, tokens and spend are each story’s values today, because this history file was written before 0.8.3.";
+  const hatched = unknown || stale ? ` Hatched ${period}s are outside the history, so they are unknown, not zero.` : "";
+  const intro = `Each bar is the stories ${milestone} each ${period}, or one of their measures, and points are the estimates they had then.${hatched}`;
+  return { unknownText, undated, pointsText, intro };
 }
 
 /**
@@ -2833,17 +2886,9 @@ function DeliveredView({ map, choices, settings, baseId }: {
   const highest = Math.max(0, ...values.map(value => value ?? 0));
   const milestoneText = completed === "merged" ? "merged or shipped" : "shipped";
   const known = historyKnownText(formats, analytics);
-  const unknown = buckets.filter(bucket => bucket.coverage === "before-history");
-  const undated = analytics.undated
-    ? ` ${plural(analytics.undated, "story", "stories")} ${milestoneText} ${analytics.undated === 1 ? "is" : "are"} not counted, because the history does not say when: ${analytics.undated === 1 ? "it was" : "they were"} complete before it starts, or became complete after it was made or in a version it could not read.`
-    : "";
-  const unknownText = unknown.length ? ` The ${plural(unknown.length, period)} before the history starts ${unknown.length === 1 ? "is" : "are"} not known, and not shown as zero.` : "";
-  const pointsText = analytics.valuesAtTheTime
-    ? `Points are each story’s agreed estimate when it was ${completed}. Tokens and spend are each story’s values today.`
-    : "Points, tokens and spend are each story’s values today, because this history file was written before 0.8.3.";
+  const { unknownText, undated, pointsText, intro } = deliveredNotes(analytics, milestoneText);
   const partial = (recorded: number) => totals.stories > 0 && recorded < totals.stories;
   const coverage = deliveredCoverage(totals, completed);
-  const intro = `Each bar is the stories ${completed} each ${period}, or one of their measures, and points are the estimates they had then.${unknown.length ? ` Hatched ${period}s are before the history starts, so they are unknown, not zero.` : ""}`;
   const columns = { "--esm-analytics-columns": buckets.length } as CSSProperties;
 
   return (
@@ -2866,7 +2911,7 @@ function DeliveredView({ map, choices, settings, baseId }: {
       {coverage && <p className="esm-analytics-points">{coverage}</p>}
       {/* The table below holds the same numbers, so screen readers skip the chart. */}
       <div className="esm-analytics-chart" aria-hidden="true" style={columns}>
-        {buckets.map((bucket, index) => (bucket.coverage === "before-history"
+        {buckets.map((bucket, index) => (isUnknownBucket(bucket)
           ? <div className="esm-analytics-bar esm-unknown" key={bucket.start}><span>not known</span><span /></div>
           : (
             <div className="esm-analytics-bar" key={bucket.start}>
@@ -2877,7 +2922,7 @@ function DeliveredView({ map, choices, settings, baseId }: {
       </div>
       <div className="esm-analytics-axis" aria-hidden="true" style={columns}>
         {buckets.map(bucket => {
-          const note = bucketAxisNote(bucket, analytics.knownFrom, formats);
+          const note = bucketNote(bucket, analytics, at => formats.axis(at, "day"));
           return <span key={bucket.start}>{formats.axis(bucket.start, period)}{note && <small>{note}</small>}</span>;
         })}
       </div>

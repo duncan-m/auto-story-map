@@ -78,11 +78,12 @@ export interface AnalyticsBucket extends AnalyticsTotals {
   /** Start of the next period, exclusive. */
   end: string;
   /**
-   * `before-history` when the period ends before the history starts, so what was completed in it
-   * is not known, never zero. `partial` when the history starts during it, and `so-far` for the
-   * period that holds `now`. Absent for a whole period the history covers.
+   * `before-history` when the period ends before the history starts, and `after-history` when it
+   * starts after the file was made, so what was completed in it is not known, never zero.
+   * `partial` when the history starts or ends during it, and `so-far` for the period that holds
+   * `now`. Absent for a whole period the history covers.
    */
-  coverage?: "before-history" | "partial" | "so-far";
+  coverage?: "before-history" | "after-history" | "partial" | "so-far";
 }
 
 export interface StoryMapAnalytics {
@@ -94,8 +95,8 @@ export interface StoryMapAnalytics {
   totals: AnalyticsTotals;
   /**
    * Velocity as a rate: the points at the time completed in each whole period the history covers,
-   * on average. Periods before the history starts, the one it starts in and the one that holds
-   * `now` are left out, because they are not whole. Absent when no whole period is known.
+   * on average. Periods the history does not cover, the ones it starts or ends in and the one that
+   * holds `now` are left out, because they are not whole. Absent when no whole period is known.
    */
   rate?: { points: number; periods: number; stories: number; estimated: number };
   /** False when the history file has no values at the time, so points at the time are today's estimates. */
@@ -242,10 +243,12 @@ function historyStart(history: StoryMapViewHistory, earliest: { time: number; co
 }
 
 /** Whether the history covers the whole period, from `start` to `end`. */
-function bucketCoverage(start: number, end: number, now: number, knownFrom: number | undefined): AnalyticsBucket["coverage"] {
+function bucketCoverage(start: number, end: number, now: number, knownFrom: number | undefined, generatedAt: number): AnalyticsBucket["coverage"] {
   if (knownFrom === undefined || end <= knownFrom) return "before-history";
+  if (start > generatedAt) return "after-history";
   if (start < knownFrom) return "partial";
-  return now < end ? "so-far" : undefined;
+  if (now < end) return "so-far";
+  return generatedAt < end ? "partial" : undefined;
 }
 
 /**
@@ -290,7 +293,7 @@ export function storyMapAnalytics(
     addStory(totals, story, estimateThen);
   }
 
-  const covered = buckets.map(bucket => ({ ...bucket, coverage: bucketCoverage(bucket.start, bucket.end, now, knownFrom) }));
+  const covered = buckets.map(bucket => ({ ...bucket, coverage: bucketCoverage(bucket.start, bucket.end, now, knownFrom, Date.parse(view.history.generatedAt)) }));
   const rate = velocityRate(covered.filter(bucket => !bucket.coverage).map(bucket => bucket.totals));
 
   return {

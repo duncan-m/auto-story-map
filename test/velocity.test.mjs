@@ -118,7 +118,7 @@ test("ESM-133: the Delivered view puts its heading below the filters and shows v
   const html = render("view=analytics&period=week&window=12&chart=points");
   assert.match(html, /<select class="esm-select" name="window" aria-label="Window"[^>]*><option value="8">Last 8 weeks<\/option><option value="12" selected="">Last 12 weeks<\/option><\/select>/);
   assert.match(html, /<\/form><\/div><div class="esm-analytics esm-analytics-part"><h3>Delivered<\/h3><p class="esm-analytics-intro">/);
-  assert.match(html, /Hatched weeks are before the history starts, so they are unknown, not zero\./);
+  assert.match(html, /Hatched weeks are outside the history, so they are unknown, not zero\./);
   assert.match(html, /<strong>In the last 12 weeks:<\/strong> 4 stories were merged or shipped, 2 of them in the week of 9 Nov\./);
   assert.match(html, /<dt>Velocity<\/dt><dd>5\.5<small>points a week, over 2 whole weeks<\/small><\/dd>/);
   assert.doesNotMatch(html, /<dt>Points<\/dt>/);
@@ -138,4 +138,23 @@ test("ESM-133: the Delivered view puts its heading below the filters and shows v
   const days = render("view=analytics&period=day&window=12");
   assert.doesNotMatch(days, /name="window" aria-label/);
   assert.match(days, /<input type="hidden" name="window" value="12"\/>/);
+});
+
+test("ESM-133: periods after the history file was made are not known, and stay out of velocity", () => {
+  // Three weeks after the file was made, those weeks are not zero: nothing says what happened in them.
+  const later = new Date("2026-12-16T12:00:00Z");
+  const result = analytics({ now: later });
+  assert.deepEqual(result.buckets.map(bucket => bucket.coverage ?? "whole"), [
+    "before-history", "partial", "whole", "whole", "partial", "after-history", "after-history", "after-history",
+  ]);
+  // The week the file was made in is not whole either, so velocity is over the same two weeks.
+  assert.deepEqual(result.rate, { points: 5.5, periods: 2, stories: 3, estimated: 2 });
+  const html = renderToStaticMarkup(createElement(StoryMapBoard, {
+    map: getStoryMapPage(map, engineer, { history, searchParams: new URLSearchParams("view=analytics&period=week"), now: later }),
+    now: later,
+    timeZone: "UTC",
+  }));
+  assert.match(html, /<th scope="row">Week of 23 Nov<\/th><td>1<span class="esm-analytics-cov">to Fri 27 Nov<\/span><\/td>/);
+  assert.match(html, /<tr class="esm-unknown"><th scope="row">Week of 30 Nov to Week of 14 Dec, 3 weeks<\/th><td colSpan="4">Not known: after the history file was made<\/td><\/tr>/i);
+  assert.match(html, /The 3 weeks after the history file was made are not known either: make the file again to see them\./);
 });
