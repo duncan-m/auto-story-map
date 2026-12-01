@@ -4,7 +4,7 @@
  *
  * The board works without it: the filter form is a plain GET form with an
  * **Apply** button. With it, changing a filter applies it straight away and the
- * Apply button is hidden; the status and persona filters apply when their menus close. After
+ * Apply button is hidden; the Filters menu, and the customer view's status and persona menus, apply when they close. After
  * the page reloads, focus returns to the filter that was changed, so keyboard and
  * screen reader users keep their place. Menus close on Escape or a click elsewhere.
  * It also remembers which release lanes the viewer collapsed, and adds them to
@@ -51,7 +51,7 @@ function restoreFocus(form: HTMLFormElement) {
     return;
   }
   if (!name) return;
-  // The status and persona filters are checkboxes in a menu, so focus returns to the menu button,
+  // The Filters menu and the status and persona filters are choices in a menu, so focus returns to the menu button,
   // even when a map has a single persona and so a single checkbox.
   const field = form.elements.namedItem(name);
   const target = form.querySelector<HTMLElement>(`[data-esm-focus="${name}"]`) ?? (field instanceof HTMLElement ? field : null);
@@ -71,8 +71,8 @@ export function enhanceStoryMapFilters(root: ParentNode = document) {
     enhanced.add(form);
     form.dataset.esmAuto = "";
     const hint = form.querySelector<HTMLElement>("[data-esm-filter-hint]");
-    if (hint) hint.textContent = "The board updates as soon as you choose an option. Status and persona choices apply when you close their list.";
-    // Selects and the switches, Shipped as Released and the Analytics tab's Shipped only, apply at once. Checkboxes in a menu wait for it to close.
+    if (hint) hint.textContent = "The board updates as soon as you choose an option. Choices in a menu, such as Filters, apply when you close it.";
+    // Selects and the switches, Shipped as Released and the Analytics tab's Shipped only, apply at once. Choices in a menu wait for it to close.
     form.addEventListener("change", event => {
       const target = event.target;
       if (target instanceof HTMLSelectElement || (target instanceof HTMLInputElement && (target.name === "released" || target.name === "completed"))) submit(form, target);
@@ -245,7 +245,7 @@ function revealGridAfterPermalink(box: HTMLElement, row: HTMLElement) {
 const enhancedMenus = new WeakSet<Element>();
 
 /**
- * Closes the board's menus (the status and persona filters, Export and each panel's Share) on Escape
+ * Closes the board's menus (the Filters menu, the status and persona filters, Export and each panel's Share) on Escape
  * or a click elsewhere, and the Export menu after a choice. When a filter menu
  * closes with a changed choice, it submits the filter form. Safe to call more than once.
  */
@@ -264,8 +264,13 @@ export function enhanceStoryMapMenus(root: ParentNode = document) {
       event.preventDefault();
       close(true);
     });
+    // Set when a filter menu's choice changes, so closing the menu applies it.
+    let changed = false;
     menu.addEventListener("click", event => {
-      if (event.target instanceof Element && event.target.closest("a, .esm-menu-item")) close(false);
+      if (!(event.target instanceof Element) || !event.target.closest("a, .esm-menu-item")) return;
+      // A link, such as the Filters menu's Clear filters, goes where it leads, not to the unsaved choices.
+      if (event.target.closest("a")) changed = false;
+      close(false);
     });
     document.addEventListener("click", event => {
       if (!(event.target instanceof Node) || !menu.contains(event.target)) close(false);
@@ -273,7 +278,6 @@ export function enhanceStoryMapMenus(root: ParentNode = document) {
 
     const form = menu.closest("form");
     if (!form || !menu.querySelector("input[type=checkbox]")) continue;
-    let changed = false;
     menu.addEventListener("change", () => {
       changed = true;
     });

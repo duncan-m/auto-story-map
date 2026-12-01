@@ -3997,7 +3997,6 @@ function personaSummary(chosen: readonly StoryMapLabel[], total: number) {
  * choice when the menu closes. Customer personas have no avatars, so their options show the title alone.
  */
 function PersonaMenu({ personas, chosen, hintId }: { personas: readonly (PersonaLabel | StoryMapLabel)[]; chosen: readonly string[]; hintId: string }) {
-  const picked = new Set(chosen.length ? chosen : personas.map(persona => persona.id));
   return (
     <details className="esm-menu esm-persona-menu">
       <summary className="esm-select esm-menu-button" data-esm-focus="persona" aria-describedby={hintId}>
@@ -4005,16 +4004,22 @@ function PersonaMenu({ personas, chosen, hintId }: { personas: readonly (Persona
       </summary>
       <fieldset className="esm-menu-panel">
         <legend className="esm-visually-hidden">Show stories for these personas</legend>
-        {personas.map(persona => (
-          <label key={persona.id} className="esm-menu-option">
-            <input type="checkbox" name="persona" value={persona.id} defaultChecked={picked.has(persona.id)} />
-            {"initials" in persona && <PersonaAvatar persona={persona} />}
-            {persona.title}
-          </label>
-        ))}
+        <PersonaOptions personas={personas} chosen={chosen} />
       </fieldset>
     </details>
   );
+}
+
+/** A checkbox per persona, all ticked by default, for the persona menu and the Filters menu. */
+function PersonaOptions({ personas, chosen }: { personas: readonly (PersonaLabel | StoryMapLabel)[]; chosen: readonly string[] }) {
+  const picked = new Set(chosen.length ? chosen : personas.map(persona => persona.id));
+  return personas.map(persona => (
+    <label key={persona.id} className="esm-menu-option">
+      <input type="checkbox" name="persona" value={persona.id} defaultChecked={picked.has(persona.id)} />
+      {"initials" in persona && <PersonaAvatar persona={persona} />}
+      {persona.title}
+    </label>
+  ));
 }
 
 const statusFilterLabels: Record<StoryStatusFilter, string> = { ...storyStatusLabels, stalled: "Stalled" };
@@ -4039,8 +4044,6 @@ function StatusMenu({ status, internal, stalled, hintId }: {
   stalled: boolean;
   hintId: string;
 }) {
-  const choices: readonly StoryStatusFilter[] = internal ? [...storyStatuses, ...(stalled ? ["stalled" as const] : [])] : customerStoryStatuses;
-  const chosen = new Set<StoryStatusFilter>(status ?? (internal ? activeStoryStatuses : customerStoryStatuses));
   return (
     <details className="esm-menu esm-status-menu">
       <summary className="esm-select esm-menu-button" data-esm-focus="status" aria-describedby={hintId}>
@@ -4048,23 +4051,225 @@ function StatusMenu({ status, internal, stalled, hintId }: {
       </summary>
       <fieldset className="esm-menu-panel">
         <legend className="esm-visually-hidden">Show stories with these statuses</legend>
-        {choices.map(choice => (
-          <label key={choice} className="esm-menu-option">
-            <input type="checkbox" name="status" value={choice} defaultChecked={chosen.has(choice)} />
-            {statusFilterLabels[choice]}
-          </label>
-        ))}
+        <StatusOptions status={status} internal={internal} stalled={stalled} />
       </fieldset>
     </details>
   );
+}
+
+/** A checkbox per status, plus Stalled when the view flags stalled stories, for the status menu and the Filters menu. */
+function StatusOptions({ status, internal, stalled }: { status: readonly StoryStatusFilter[] | undefined; internal: boolean; stalled: boolean }) {
+  const choices: readonly StoryStatusFilter[] = internal ? [...storyStatuses, ...(stalled ? ["stalled" as const] : [])] : customerStoryStatuses;
+  const chosen = new Set<StoryStatusFilter>(status ?? (internal ? activeStoryStatuses : customerStoryStatuses));
+  return choices.map(choice => (
+    <label key={choice} className="esm-menu-option">
+      <input type="checkbox" name="status" value={choice} defaultChecked={chosen.has(choice)} />
+      {statusFilterLabels[choice]}
+    </label>
+  ));
 }
 
 function hiddenSummary({ blocked, cut }: { blocked: number; cut: number }) {
   return [blocked && `${blocked} blocked`, cut && `${cut} cut`].filter(Boolean).join(" and ");
 }
 
+type BoardFilter = NonNullable<StoryMapView["filter"]>;
+
+/** A filter that is on, as the chip under the internal bar shows it, and the link that removes it. */
+interface FilterChip {
+  key: string;
+  label: string;
+  /** The full wording, when the label is shortened. */
+  title?: string;
+  href: string;
+}
+
+/** Shortens a job's motivation for its chip, keeping whole words. */
+function shortText(text: string, max = 48) {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > 0 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
+/** The status chip's wording: as the status button would say it, or “Active and Blocked” for the default statuses and more. */
+function statusChipLabel(status: readonly StoryStatusFilter[]) {
+  const extra = status.filter(choice => !(activeStoryStatuses as readonly StoryStatusFilter[]).includes(choice));
+  const allActive = activeStoryStatuses.every(choice => status.includes(choice));
+  if (!allActive || storyStatuses.every(choice => status.includes(choice))) return statusSummary(status, true);
+  return listNames(["Active", ...extra.map(choice => statusFilterLabels[choice])]);
+}
+
+function sameStatuses(status: readonly StoryStatusFilter[], expected: readonly StoryStatusFilter[]) {
+  return status.length === expected.length && expected.every(choice => status.includes(choice));
+}
+
+/**
+ * The chips for the internal board's filters that differ from the default, in the Filters
+ * menu's order, then the job and activity filters the Personas tab's links set. Each chip's
+ * link keeps every other filter. The default Active status has none, nor do Search and
+ * Shipped as Released, which show their state on the bar.
+ */
+function filterChips({ filter, personas, activities, preservedParams }: {
+  filter: BoardFilter;
+  personas: readonly PersonaLabel[];
+  activities: readonly StoryMapLabel[];
+  preservedParams?: Readonly<Record<string, string>>;
+}): FilterChip[] {
+  const without = (change: Partial<BoardFilter>, persona = filter.persona ?? []) => `?${boardParams({ ...filter, ...change }, preservedParams, { persona })}`;
+  const chips: FilterChip[] = [];
+  const status = filter.status;
+  if (status && !sameStatuses(status, activeStoryStatuses)) chips.push({ key: "status", label: `Status: ${statusChipLabel(status)}`, href: without({ status: undefined }) });
+  const chosenPersonas = personas.filter(persona => filter.persona?.includes(persona.id));
+  if (chosenPersonas.length && chosenPersonas.length < personas.length) {
+    chips.push({ key: "persona", label: `For: ${personaSummary(chosenPersonas, personas.length)}`, href: without({}, []) });
+  }
+  if (filter.changedWithinDays) {
+    const choice = changedWithinChoices.find(([days]) => days === filter.changedWithinDays);
+    const label = choice ? choice[1].toLowerCase() : `last ${plural(filter.changedWithinDays, "day")}`;
+    chips.push({ key: "changed", label: `Changed: ${label}`, href: without({ changedWithinDays: undefined }) });
+  }
+  const jobs = personas.flatMap(persona => persona.jobs).filter(job => filter.job?.includes(job.id));
+  if (jobs.length) {
+    const [job] = jobs;
+    chips.push(jobs.length === 1 && job
+      ? { key: "job", label: `Job: ${shortText(job.motivation)}`, title: `When ${job.situation}, I want ${job.motivation}, so that ${withoutFinalPunctuation(job.outcome)}.`, href: without({ job: undefined }) }
+      : { key: "job", label: `Jobs: ${jobs.length}`, href: without({ job: undefined }) });
+  }
+  const chosenActivities = activities.filter(activity => filter.activity?.includes(activity.id));
+  if (chosenActivities.length) {
+    chips.push({ key: "activity", label: `${chosenActivities.length === 1 ? "Activity" : "Activities"}: ${listNames(chosenActivities.map(activity => activity.title))}`, href: without({ activity: undefined }) });
+  }
+  return chips;
+}
+
+/** The “When stories changed” choices, as radio buttons in the Filters menu. */
+function ChangedOptions({ days }: { days?: number }) {
+  const chosen = days ? `${days}d` : "";
+  return [["", "All time"] as const, ...changedWithinChoices.map(([value, label]) => [`${value}d`, label] as const)].map(([value, label]) => (
+    <label key={value} className="esm-menu-option">
+      <input type="radio" name="changed" value={value} defaultChecked={value === chosen} />
+      {label}
+    </label>
+  ));
+}
+
+/**
+ * The internal bar's Filters menu: Status, For and Changed in one panel, applied together. A
+ * `<details>` element opens it and its Apply button submits the form, so it works without
+ * JavaScript. board.js applies the choices when the menu closes. The button counts the chips.
+ */
+function FiltersMenu({ filter, personas, showChanged, stalled, count, clearHref, hintId }: {
+  filter: BoardFilter;
+  personas: readonly PersonaLabel[];
+  showChanged: boolean;
+  stalled: boolean;
+  count: number;
+  clearHref: string;
+  hintId: string;
+}) {
+  return (
+    <details className="esm-menu esm-filters-menu">
+      <summary className="esm-select esm-menu-button" data-esm-focus="filters" aria-describedby={hintId}>
+        Filters
+        {count > 0 && <span className="esm-filter-count"><span className="esm-visually-hidden">, </span>{count}<span className="esm-visually-hidden"> on</span></span>}
+      </summary>
+      <div className="esm-menu-panel esm-filters-panel">
+        <fieldset>
+          <legend>Status</legend>
+          <StatusOptions status={filter.status} internal stalled={stalled} />
+        </fieldset>
+        {personas.length > 0 && (
+          <fieldset>
+            <legend>For</legend>
+            <PersonaOptions personas={personas} chosen={filter.persona ?? []} />
+          </fieldset>
+        )}
+        {showChanged && (
+          <fieldset>
+            <legend>Changed</legend>
+            <ChangedOptions days={filter.changedWithinDays} />
+          </fieldset>
+        )}
+        <p className="esm-filters-foot">
+          <a href={clearHref}>Clear filters</a>
+          <button type="submit" className="esm-button esm-filters-apply">Apply</button>
+        </p>
+      </div>
+    </details>
+  );
+}
+
+/** Under the internal bar: a chip for each filter that is on, the story count and Clear filters. */
+function FilterChips({ chips, shown, total, clearHref }: { chips: readonly FilterChip[]; shown: number; total: number; clearHref: string }) {
+  return (
+    <p className="esm-filter-results esm-filter-chips" role="status">
+      {chips.map(chip => (
+        <a key={chip.key} className="esm-chip" href={chip.href} title={chip.title}>
+          {chip.label}
+          <span aria-hidden="true">×</span>
+          <span className="esm-visually-hidden">, remove</span>
+        </a>
+      ))}
+      <span>{shown === 0 ? "No stories match these filters." : `Showing ${shown} of ${storyCount(total)}.`}</span>
+      <a href={clearHref}>Clear filters</a>
+    </p>
+  );
+}
+
+/** The customer view's summary under its bar: the story count, the chosen activities and Clear filters. */
+function CustomerFilterResults({ filter, shown, activities, preservedParams, clearHref }: {
+  filter: BoardFilter;
+  shown: number;
+  activities: readonly StoryMapLabel[];
+  preservedParams?: Readonly<Record<string, string>>;
+  clearHref: string;
+}) {
+  const chosenActivities = activities.filter(activity => filter.activity?.includes(activity.id));
+  const withoutActivity = `?${boardParams({ ...filter, activity: undefined }, preservedParams)}`;
+  return (
+    <p className="esm-filter-results" role="status">
+      {shown === 0 ? "No stories match these filters." : `Showing ${shown} of ${storyCount(filter.total)}.`}{" "}
+      {chosenActivities.length > 0 && <>
+        {`Stories in ${listNames(chosenActivities.map(activity => activity.title))}. `}
+        <a href={withoutActivity}>Show every activity</a>{" · "}
+      </>}
+      <a href={clearHref}>Clear filters</a>
+    </p>
+  );
+}
+
+/** The filters with no control on the bar, kept by the form: the Personas tab's job and activity links, expanded activities and the version. */
+function KeptFilterInputs({ filter }: { filter: BoardFilter }) {
+  return (
+    <>
+      {(filter.job ?? []).map(job => <input key={job} type="hidden" name="job" value={job} />)}
+      {(filter.activity ?? []).map(activity => <input key={activity} type="hidden" name="activity" value={activity} />)}
+      {filter.expand?.length ? <input type="hidden" name="expand" value={filter.expand.join(",")} /> : null}
+      {filter.version ? <input type="hidden" name="version" value={filter.version} /> : null}
+    </>
+  );
+}
+
+function SearchField({ query }: { query?: string }) {
+  return (
+    <label className="esm-search">
+      <svg className="esm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+        <circle cx="7" cy="7" r="4.6" />
+        <path d="m10.5 10.5 3.5 3.5" />
+      </svg>
+      <input type="search" name="q" placeholder="Search stories" aria-label="Search stories" maxLength={100} defaultValue={query ?? ""} />
+    </label>
+  );
+}
+
+/**
+ * The Story map tab's bar. Internal viewers get Search, one Filters menu and Shipped as
+ * Released, then Version, Expand and Export together at the end of the row, with a chip under
+ * it for each filter that is on. The customer view keeps Search and its Status and For menus.
+ */
 function FilterToolbar({ filter, shown, preservedParams, showChanged, internal, stalledAfterWeeks, exportHref, personas, customerPersonas, activities, hasSteps, versionMenu }: {
-  filter: NonNullable<StoryMapView["filter"]>;
+  filter: BoardFilter;
   /** The Version menu, on internal boards whose history has snapshots. */
   versionMenu?: ReactNode;
   /** True when an activity has steps, so the toolbar offers Expand all and Collapse all. */
@@ -4083,15 +4288,22 @@ function FilterToolbar({ filter, shown, preservedParams, showChanged, internal, 
   /** Only passed for internal views. */
   exportHref?: string;
 }) {
-  const filtering = isFiltering(filter);
   const clearHref = `?${new URLSearchParams(preservedParams ?? {})}`;
-  const jobs = personas.flatMap(persona => persona.jobs.map(job => ({ job, persona })));
-  const chosenJobs = jobs.filter(({ job }) => filter.job?.includes(job.id));
-  const withoutJob = `?${boardParams({ ...filter, job: undefined }, preservedParams)}`;
-  const chosenActivities = activities.filter(activity => filter.activity?.includes(activity.id));
-  const withoutActivity = `?${boardParams({ ...filter, activity: undefined }, preservedParams)}`;
+  const chips = internal ? filterChips({ filter, personas, activities, preservedParams }) : [];
   // Empty unless the optional board.js script runs: it explains that the filters apply as soon as they change.
   const hintId = `${useId()}-filter-hint`;
+  const end = (versionMenu || hasSteps || exportHref) && (
+    <span className="esm-toolbar-end">
+      {versionMenu}
+      {hasSteps && (
+        <span className="esm-expand-links">
+          <a className="esm-button" href={expandHref(filter, preservedParams, "all")}>Expand all</a>
+          <a className="esm-button" href={expandHref(filter, preservedParams, [])}>Collapse all</a>
+        </span>
+      )}
+      {exportHref && <ExportMenu href={exportHref} />}
+    </span>
+  );
   return (
     <>
       <div className="esm-toolbar">
@@ -4102,71 +4314,25 @@ function FilterToolbar({ filter, shown, preservedParams, showChanged, internal, 
           {Object.entries(preservedParams ?? {}).map(([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}
-          <label className="esm-search">
-            <svg className="esm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-              <circle cx="7" cy="7" r="4.6" />
-              <path d="m10.5 10.5 3.5 3.5" />
-            </svg>
-            <input type="search" name="q" placeholder="Search stories" aria-label="Search stories" maxLength={100} defaultValue={filter.query ?? ""} />
-          </label>
+          <SearchField query={filter.query} />
           <span className="esm-visually-hidden" id={hintId} data-esm-filter-hint="" />
-          {/* The job filter has no control of its own: the persona panel's links set it, and the form keeps it. */}
-          {(filter.job ?? []).map(job => <input key={job} type="hidden" name="job" value={job} />)}
-          {/* Nor does the activity filter: the Personas tab's step links set it with the job. */}
-          {(filter.activity ?? []).map(activity => <input key={activity} type="hidden" name="activity" value={activity} />)}
-          {/* Nor do expanded activities: their tiles' links set them, and the form keeps them. */}
-          {filter.expand?.length ? <input type="hidden" name="expand" value={filter.expand.join(",")} /> : null}
-          {/* Nor does the version: the Version menu's links set it. */}
-          {filter.version ? <input type="hidden" name="version" value={filter.version} /> : null}
-          <StatusMenu status={filter.status} internal={internal} stalled={!!stalledAfterWeeks} hintId={hintId} />
-          {personas.length > 0 && <PersonaMenu personas={personas} chosen={filter.persona ?? []} hintId={hintId} />}
-          {customerPersonas.length > 1 && <PersonaMenu personas={customerPersonas} chosen={filter.persona ?? []} hintId={hintId} />}
-          {showChanged && (
-            <select
-              className="esm-select"
-              name="changed"
-              aria-label="Filter by when stories were added or changed status"
-              aria-describedby={hintId}
-              defaultValue={filter.changedWithinDays ? `${filter.changedWithinDays}d` : ""}
-            >
-              <option value="">All time</option>
-              {changedWithinChoices.map(([days, label]) => <option key={days} value={`${days}d`}>{label}</option>)}
-            </select>
-          )}
+          <KeptFilterInputs filter={filter} />
+          {internal
+            ? <FiltersMenu filter={filter} personas={personas} showChanged={showChanged} stalled={!!stalledAfterWeeks} count={chips.length} clearHref={clearHref} hintId={hintId} />
+            : <>
+              <StatusMenu status={filter.status} internal={false} stalled={false} hintId={hintId} />
+              {customerPersonas.length > 1 && <PersonaMenu personas={customerPersonas} chosen={filter.persona ?? []} hintId={hintId} />}
+            </>}
           {internal && <ReleasedSwitch on={!!filter.released} hintId={hintId} />}
+          {/* Without board.js, Apply submits the search and the switch. The Filters menu has its own. */}
           <button type="submit" className="esm-button esm-apply">Apply</button>
-          {versionMenu}
-          {hasSteps && (
-            <span className="esm-expand-links">
-              <a className="esm-button" href={expandHref(filter, preservedParams, "all")}>Expand all</a>
-              <a className="esm-button" href={expandHref(filter, preservedParams, [])}>Collapse all</a>
-            </span>
-          )}
-          {exportHref && <ExportMenu href={exportHref} />}
+          {end}
         </form>
       </div>
-      {/* Blocked and cut stories hidden by the default status filter go unmentioned: the status menu shows them. */}
-      {filtering && (
-        <p className="esm-filter-results" role="status">
-          {shown === 0 ? "No stories match these filters." : `Showing ${shown} of ${storyCount(filter.total)}.`}{" "}
-          {chosenJobs.length > 0 && <>
-            {chosenJobs.length === 1 ? "Stories serving the job " : "Stories serving the jobs "}
-            {chosenJobs.map(({ job, persona }, index) => (
-              <Fragment key={job.id}>
-                {index > 0 && (index === chosenJobs.length - 1 ? " or " : ", ")}
-                “<JobStatement job={job} />” <span className="esm-story-job-persona">({persona.title})</span>
-              </Fragment>
-            ))}
-            {". "}
-            <a href={withoutJob}>Show every job</a>{" · "}
-          </>}
-          {chosenActivities.length > 0 && <>
-            {`Stories in ${listNames(chosenActivities.map(activity => activity.title))}. `}
-            <a href={withoutActivity}>Show every activity</a>{" · "}
-          </>}
-          <a href={clearHref}>Clear filters</a>
-        </p>
-      )}
+      {/* Blocked and cut stories hidden by the default status filter go unmentioned: the Filters menu shows them. */}
+      {internal
+        ? (chips.length > 0 || isFiltering(filter)) && <FilterChips chips={chips} shown={shown} total={filter.total} clearHref={clearHref} />
+        : isFiltering(filter) && <CustomerFilterResults filter={filter} shown={shown} activities={activities} preservedParams={preservedParams} clearHref={clearHref} />}
     </>
   );
 }
