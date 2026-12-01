@@ -2,8 +2,11 @@ import { isStoryMapActionItemType, isStoryMapActionKind, type StoryMapActionFilt
 import { activeStoryStatuses, customerStoryStatuses, isActiveStatus, storyStatuses, type StoryStatusFilter } from "./status.js";
 import { jobStatement } from "./personas.js";
 import { dependencyGraphDepths, dependencyGraphShows, type DependencyGraphDepth, type DependencyGraphShow } from "./dependency-graph.js";
-import { analyticsMeasures, analyticsMilestones, analyticsPeriods, type AnalyticsMeasure, type AnalyticsMilestone, type AnalyticsPeriod } from "./analytics.js";
+import { analyticsMeasures, analyticsMilestones, analyticsPeriods, analyticsViews, type AnalyticsMeasure, type AnalyticsMilestone, type AnalyticsPeriod, type AnalyticsView } from "./analytics.js";
 import type { InternalActivityLabel, InternalStoryCard, StoryMapLabel, StoryMapView } from "./view.js";
+
+/** The values `show` can take: each page's own views. */
+export type StoryMapShow = DependencyGraphShow | AnalyticsView;
 
 /** Windows offered by the board’s “Changed in” filter, in days. */
 export const changedWithinOptions = [1, 7, 14, 30] as const;
@@ -34,8 +37,12 @@ export interface StoryMapFilters {
   view?: StoryMapPage;
   /** How far upstream the Dependencies tab's graph goes: `chain` (the default) or `direct`. */
   depth?: DependencyGraphDepth;
-  /** Whether the Dependencies tab shows a `graph` (the default) or a `list`. */
-  show?: DependencyGraphShow;
+  /**
+   * The open page's view: on the Dependencies tab, a `graph` (the default) or a `list`; on the
+   * Analytics tab, `periods` (Delivered, the default) or `lead` (Lead time). Each page ignores the
+   * other's values. On the Analytics tab, `release` narrows the Lead time view to one release.
+   */
+  show?: StoryMapShow;
   /** The Analytics tab's period: `day` (the default), `week` or `month`, in UTC. */
   period?: AnalyticsPeriod;
   /** When the Analytics tab counts a story as completed: `merged` (the default) or `shipped`. */
@@ -101,7 +108,7 @@ function readStatuses(value: unknown): StoryStatusFilter[] {
 
 /**
  * Reads the board’s `q`, `status`, `changed` (`1d`, `7d`, `14d` or `30d`),
- * `persona`, `job`, `activity` and `view` parameters, the Analytics tab's `period`, `completed` and `chart`,
+ * `persona`, `job`, `activity` and `view` parameters, the Analytics tab's `show`, `period`, `completed` and `chart`,
  * and a permalink's `story` or `release`. `status` can repeat, once for each chosen
  * status or `stalled`, and `status=all` chooses every status. `persona`, `job`
  * and `activity` repeat, once for each ID. `view=personas` opens the Personas
@@ -124,7 +131,9 @@ export function readStoryMapFilters(params: URLSearchParams): StoryMapFilters {
   const completed = analyticsMilestones.find(value => value === params.get("completed"));
   const chart = analyticsMeasures.find(value => value === params.get("chart"));
   const depth = dependencyGraphDepths.find(value => value === params.get("depth"));
-  const show = dependencyGraphShows.find(value => value === params.get("show"));
+  // Each page has its own `show` values, so only the open page's are read, and another page's never leak in.
+  const showValues: readonly string[] = view === "analytics" ? analyticsViews : view === "dependencies" ? dependencyGraphShows : [];
+  const show = showValues.find(value => value === params.get("show")) as StoryMapShow | undefined;
   const actionKind = params.get("action-kind") ?? undefined;
   const actionItemType = params.get("action-item-type") ?? undefined;
   const [actionRelease] = readIds(params.getAll("action-release"));
@@ -285,6 +294,9 @@ export function filterStoryMapView<View extends StoryMapView>(
           period: analyticsPeriods.find(value => value === filters.period) ?? "day",
           completed: analyticsMilestones.find(value => value === filters.completed) ?? "merged",
           chart: analyticsMeasures.find(value => value === filters.chart) ?? "stories",
+          show: analyticsViews.find(value => value === filters.show) ?? "periods",
+          // On the Analytics tab a release narrows the Lead time view instead of opening a panel.
+          ...(linkedRelease ? { release: linkedRelease } : {}),
         },
       } : {}),
       ...(dependenciesPage ? {

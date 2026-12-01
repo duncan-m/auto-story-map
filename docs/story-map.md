@@ -1725,9 +1725,30 @@ The spike has limits, which the tab states:
 - Points, tokens and spend are each story's values in the map today, from its `estimate`, [`tokens` and `estimatedCostUsd`](#record-the-tokens-used-on-a-story), not their values when it was completed.
 - A story with no estimate or no tokens adds nothing to that total, and is never counted as zero. Each period shows how many of its stories have one, such as “1 of 3 estimated”, and a dash when none do.
 - It says when the history starts, and when the file was made from a shallow clone.
-- It shows no scope change, remaining work, burn charts or release filters. The [delivery metrics plan](plans/delivery-metrics.md) adds those.
+- It shows no scope change, remaining work, burn charts or release filters. The [delivery metrics plan](plans/delivery-metrics.md) adds those, and the [Lead time](#measure-lead-time) view narrows to a release.
 
 The tab counts every story, whatever the search and other filters say, and keeps them for the links back to the map. Customers never get it: `view=analytics` and its options change nothing for them, and their view never includes points, tokens or spend.
+
+### Measure lead time
+
+The tab's views are links at the start of its toolbar, on the same row as its menus, which wraps on narrow screens: **Delivered**, the totals above, and **Lead time**, `show=lead`. Each keeps the other's choices, so switching views and back changes nothing. **Lead time** shows how long stories took from entering the map to the chosen milestone, and, for shipped stories, how long they waited from merged to shipped. It has two menus:
+
+- **Release**, `release=<ID>`: only the stories in that release today, or every release.
+- **Completed when**, `completed=merged` or `shipped`, as on **Delivered**.
+
+It shows the median and 85th percentile lead time, the median from merged to shipped, how many stories it could not measure, a chart of how the lead times spread, and each story, longest first. The first 8 stories show, and **Show N more** opens the rest in place. The table is what screen readers read. Only stories in the milestone now are listed, and the note at the foot counts the others, leaving cut stories out.
+
+Lead time is a pure calculation from the map and the history file, with this policy:
+
+- **Entering the map** is the story's first `added` event. A story in the history's first version of the map entered before the history starts, so it is listed as not measured, never guessed. Shallow clones start later, so more stories are not measured.
+- **Added already complete:** a story added to the map already merged, or already shipped in the shipped view, never waited in the map. It is not measured, rather than counted as zero.
+- **Re-openings** count once. The lead time runs to the story's latest completion, so the time it spent reopened is part of it, and the table says it was reopened.
+- **Blocked periods** are part of the lead time, since waiting is what it measures. The table shows how long the story was blocked within it.
+- **Merged to shipped** runs from the story's latest move to merged to its latest move to shipped. A story that went straight to shipped, or was already merged when the history starts, is not measured.
+- **Outliers** stay in. The median and the nearest-rank 85th percentile, the shortest lead time that at least 85% of stories are within, are not pulled by a few long waits. The chart has five bars of equal width, wide enough that four of them reach the 85th percentile, and the last bar holds everything longer.
+- **Not cycle time:** stories rarely reach the default branch as `in-progress`, so the map cannot see when work started. Times are when each change reached the default branch.
+
+Customers never get the view: `show` and `release` change nothing on their Analytics tab, which they do not have.
 
 Each release lane on the internal Story map tab summarises its delivery in place of its story count, such as “3 of 8 merged”, with a bar and what is left, blocked or cut, such as “5 left · 2 blocked”. The counts are the map as it is now, before any filter, so they need no history:
 

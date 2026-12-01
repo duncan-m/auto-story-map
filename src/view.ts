@@ -2,7 +2,7 @@ import { getStoryMapActions, type StoryMapActionFilter, type StoryMapActionGroup
 import { storyMapBrief, type StoryMapBriefOptions } from "./brief.js";
 import { filterStoryMapView, readStoryMapFilters } from "./filter.js";
 import { jobStepCounter, personaColourCount, personaInitials, storyPersonaResolver } from "./personas.js";
-import type { AnalyticsMeasure, AnalyticsMilestone, AnalyticsPeriod } from "./analytics.js";
+import type { AnalyticsMeasure, AnalyticsMilestone, AnalyticsPeriod, AnalyticsView } from "./analytics.js";
 import type { DependencyGraphDepth, DependencyGraphShow } from "./dependency-graph.js";
 import type { StoryChange, StoryHistoryEvent, StoryLastEdit, StoryMapHistory } from "./history.js";
 import { releaseDeliveryOrder, type ReleaseDeliveryOrder } from "./delivery-order.js";
@@ -258,7 +258,15 @@ export interface StoryMapFilterState {
   /** What the Actions tab narrows its list to, keeping only values the view has. Internal views only. */
   actions?: StoryMapActionFilter;
   /** The Analytics tab's choices, with defaults filled in. Present with `view: "analytics"`. */
-  analytics?: { period: AnalyticsPeriod; completed: AnalyticsMilestone; chart: AnalyticsMeasure };
+  analytics?: {
+    period: AnalyticsPeriod;
+    completed: AnalyticsMilestone;
+    chart: AnalyticsMeasure;
+    /** The view: `periods` (Delivered) or `lead` (Lead time). */
+    show: AnalyticsView;
+    /** The release the Lead time view is narrowed to, when it is in the view. */
+    release?: string;
+  };
   /** The story a permalink opened, when it is in the view. It is kept whatever the other filters say. */
   story?: string;
   /** The release a permalink opened, when it is in the view. */

@@ -10,7 +10,8 @@ import { storyMapAnchorId, storyMapPermalink } from "./permalink.js";
 import { filterStoryMapActions, countStoryMapActions, storyMapActionItemTypes, type StoryMapAction, type StoryMapActionFilter, type StoryMapActionGroup } from "./actions.js";
 import type { ReleaseImpact, StoryMapJob } from "./schema.js";
 import { releaseLaneProgress } from "./release-progress.js";
-import { analyticsWindow, storyMapAnalytics, type AnalyticsMeasure, type AnalyticsMilestone, type AnalyticsPeriod, type AnalyticsTotals } from "./analytics.js";
+import { analyticsWindow, storyMapAnalytics, type AnalyticsMeasure, type AnalyticsMilestone, type AnalyticsPeriod, type AnalyticsTotals, type AnalyticsView } from "./analytics.js";
+import { storyMapLeadTimes, type LeadTimeBucket, type LeadTimeGap, type ShipDelayGap, type StoryLeadTime, type StoryMapLeadTimes } from "./lead-time.js";
 import { storyMapAuthor, storyMapCommit, storyMapLicense, storyMapRepositoryUrl, storyMapVersion } from "./version.js";
 import { present } from "./present.js";
 import { CloseButton, popoverTarget } from "./react-parts.js";
@@ -2197,6 +2198,191 @@ function AgentIcon() {
   );
 }
 
+const analyticsViewChoices: readonly [AnalyticsView, string][] = [["periods", "Delivered"], ["lead", "Lead time"]];
+
+const hourMs = 60 * 60 * 1000;
+const dayMs = 24 * hourMs;
+
+/** Durations for the Lead time view: “15 minutes”, “22 hours” or “3.2 days”. */
+function leadTimeFormats(locale: string) {
+  const days = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  // Times are UTC, like the history, such as “23 Nov, 08:52”.
+  const when = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" });
+  return {
+    duration: (ms: number) => {
+      const minutes = Math.round(ms / 60_000);
+      if (minutes < 1) return "under a minute";
+      if (minutes < 60) return plural(minutes, "minute");
+      const hours = Math.round(ms / hourMs);
+      if (hours < 24) return plural(hours, "hour");
+      return `${days.format(ms / dayMs)} days`;
+    },
+    when: (at: string) => when.format(new Date(at)),
+  };
+}
+
+/** A bar's label, such as “Under 1 day”, “1 to 2 days” or “4 days or more”. Bars are whole hours or days wide. */
+function leadTimeBucketLabel(bucket: LeadTimeBucket) {
+  // The last bar starts four widths in, so its width comes from there.
+  const width = bucket.toMs === undefined ? bucket.fromMs / 4 : bucket.toMs - bucket.fromMs;
+  const unit = width % dayMs === 0 ? { ms: dayMs, word: "day" } : { ms: hourMs, word: "hour" };
+  const count = (ms: number) => Math.round(ms / unit.ms);
+  if (bucket.toMs === undefined) return `${plural(count(bucket.fromMs), unit.word)} or more`;
+  if (bucket.fromMs === 0) return `Under ${plural(count(bucket.toMs), unit.word)}`;
+  return `${count(bucket.fromMs)} to ${plural(count(bucket.toMs), unit.word)}`;
+}
+
+const leadGapTile: Readonly<Record<LeadTimeGap, string>> = {
+  "before-history": "entered before the history",
+  "added-complete": "added already complete",
+  "not-in-history": "completed after the history",
+};
+
+const shipGapText: Readonly<Record<ShipDelayGap, string>> = {
+  "no-merged-step": "shipped without a merged step",
+  "before-history": "merged before the history starts",
+  "not-in-history": "not in the history",
+};
+
+/** How many rows each Analytics list shows before its Show more control. */
+const analyticsListRows = 8;
+
+type InternalView = Extract<StoryMapView, { audience: "internal" }>;
+type LeadFormats = ReturnType<typeof leadTimeFormats>;
+
+/** Where the history starts and ends, for the note at the foot of each Analytics view. */
+function historyKnownText(formats: AnalyticsFormats, history: { knownFrom?: string; complete: boolean; generatedAt: string }) {
+  if (!history.knownFrom) return "The history has no changes yet. ";
+  const shallow = history.complete ? "" : ", from a shallow clone, so earlier changes are missing";
+  return `History known from ${formats.date(history.knownFrom)}${shallow}, up to ${formats.dateTime(history.generatedAt)} UTC. `;
+}
+
+/** The Lead time view's one-sentence finding, after “In 0.7.6:”. */
+function leadTimeFinding(result: StoryMapLeadTimes, milestoneWord: string, lead: LeadFormats) {
+  const median = result.lead.medianMs;
+  if (median === undefined) return "no story’s lead time can be measured yet.";
+  const start = result.lead.count === 1
+    ? `its one measured story ${milestoneWord} ${lead.duration(median)} after entering the map`
+    : `half the stories ${milestoneWord} within ${lead.duration(median)} of entering the map`;
+  const ship = result.shipDelay.medianMs;
+  return ship === undefined ? `${start}.` : `${start}, and half shipped within ${lead.duration(ship)} of merging.`;
+}
+
+/** The Not measured tile's note: the one reason, or where to find them. */
+function unmeasuredNote(result: StoryMapLeadTimes, milestoneWord: string) {
+  const reasons = (Object.keys(result.unmeasured) as LeadTimeGap[]).filter(gap => result.unmeasured[gap] > 0);
+  if (reasons.length === 1) return leadGapTile[reasons[0]];
+  return reasons.length ? "reasons in the table" : `every ${milestoneWord} story measured`;
+}
+
+function LeadTimeTiles({ result, milestoneWord, lead }: { result: StoryMapLeadTimes; milestoneWord: string; lead: LeadFormats }) {
+  const duration = (ms: number | undefined) => ms === undefined ? "–" : lead.duration(ms);
+  const { count, withinP85 } = result.lead;
+  const unmeasured = Object.values(result.unmeasured).reduce((sum, value) => sum + value, 0);
+  return (
+    <dl className="esm-analytics-totals">
+      <div className="esm-analytics-total"><dt>Median lead time</dt><dd>{duration(result.lead.medianMs)}<small>{`entered the map to ${milestoneWord}, ${storyCount(count)}`}</small></dd></div>
+      <div className="esm-analytics-total"><dt>85th percentile</dt><dd>{duration(result.lead.p85Ms)}<small>{count ? `${withinP85} of ${storyCount(count)} within it` : "no story measured"}</small></dd></div>
+      <div className="esm-analytics-total"><dt>Merged to shipped</dt><dd>{duration(result.shipDelay.medianMs)}<small>{result.shipDelay.count ? `median, ${storyCount(result.shipDelay.count)}` : "no shipped story measured"}</small></dd></div>
+      <div className="esm-analytics-total"><dt>Not measured</dt><dd>{unmeasured}<small>{unmeasuredNote(result, milestoneWord)}</small></dd></div>
+    </dl>
+  );
+}
+
+/** The distribution of lead times. The table lists every story, so screen readers skip it. */
+function LeadTimeChart({ buckets }: { buckets: readonly LeadTimeBucket[] }) {
+  if (!buckets.length) return null;
+  const highest = Math.max(...buckets.map(bucket => bucket.count));
+  const columns = { "--esm-analytics-columns": buckets.length } as CSSProperties;
+  return (
+    <>
+      <div className="esm-analytics-chart" aria-hidden="true" style={columns}>
+        {buckets.map(bucket => (
+          <div className="esm-analytics-bar" key={bucket.fromMs}>
+            <span>{bucket.count}</span>
+            <span style={{ height: `${(bucket.count / highest) * 100}%` }} />
+          </div>
+        ))}
+      </div>
+      <div className="esm-analytics-axis" aria-hidden="true" style={columns}>
+        {buckets.map(bucket => <span key={bucket.fromMs}>{leadTimeBucketLabel(bucket)}</span>)}
+      </div>
+    </>
+  );
+}
+
+/** When the story entered the map and reached the milestone, or why the history does not say. */
+function LeadTimeDates({ story, milestoneWord, lead }: { story: StoryLeadTime; milestoneWord: string; lead: LeadFormats }) {
+  if (story.leadGap === "added-complete") {
+    return <td colSpan={2} className="esm-analytics-note">{`Added to the map already ${milestoneWord}, on ${lead.when(story.completedAt ?? "")}`}</td>;
+  }
+  return (
+    <>
+      <td>{story.enteredAt ? lead.when(story.enteredAt) : "Before the history starts"}</td>
+      <td>{story.completedAt ? lead.when(story.completedAt) : "Not in the history"}</td>
+    </>
+  );
+}
+
+function LeadTimeRow({ story, milestoneWord, lead, href }: { story: StoryLeadTime; milestoneWord: string; lead: LeadFormats; href?: string }) {
+  const name = <><span className="esm-card-id">{story.id}</span>{story.title}</>;
+  const none = (text: string) => <span className="esm-analytics-none">{text}</span>;
+  return (
+    <tr className={story.leadMs === undefined ? "esm-empty" : undefined}>
+      <th scope="row" className="esm-analytics-story">{href ? <a href={href}>{name}</a> : name}</th>
+      <LeadTimeDates story={story} milestoneWord={milestoneWord} lead={lead} />
+      <td>
+        {story.leadMs === undefined ? none("not measured") : lead.duration(story.leadMs)}
+        {story.blockedMs !== undefined && <span className="esm-analytics-cov">{`includes ${lead.duration(story.blockedMs)} blocked`}</span>}
+        {story.reopened && <span className="esm-analytics-cov">reopened, to its latest completion</span>}
+      </td>
+      <td>{story.shipDelayMs !== undefined ? lead.duration(story.shipDelayMs) : none(story.shipDelayGap ? shipGapText[story.shipDelayGap] : "not shipped yet")}</td>
+    </tr>
+  );
+}
+
+/** Each story's lead time: the first 8 rows, then the rest behind Show more, with the headers repeated for screen readers. */
+function LeadTimeTable({ result, scope, milestoneWord, lead, captionId, storyHref }: {
+  result: StoryMapLeadTimes;
+  scope: string;
+  milestoneWord: string;
+  lead: LeadFormats;
+  captionId: string;
+  storyHref: (id: string) => string | undefined;
+}) {
+  if (!result.stories.length) return null;
+  const columns = ["Story", "Entered the map", milestoneWord === "merged" ? "Merged or shipped" : "Shipped", "Lead time", "Merged to shipped"];
+  const head = (hidden: boolean) => <thead className={hidden ? "esm-visually-hidden" : undefined}><tr>{columns.map(column => <th scope="col" key={column}>{column}</th>)}</tr></thead>;
+  const colgroup = <colgroup>{["40%", "15%", "15%", "14%", "16%"].map((width, index) => <col key={index} style={{ width }} />)}</colgroup>;
+  const rows = (stories: readonly StoryLeadTime[]) => stories.map(story => {
+    const href = storyHref(story.id);
+    return <LeadTimeRow key={story.id} story={story} milestoneWord={milestoneWord} lead={lead} {...(href ? { href } : {})} />;
+  });
+  const rest = result.stories.slice(analyticsListRows);
+  return (
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: the table scrolls sideways, so keyboard users need to focus it to scroll it.
+    <div className="esm-analytics-scroll" role="region" tabIndex={0} aria-labelledby={captionId}>
+      <table className="esm-analytics-table esm-analytics-fixed">
+        {colgroup}
+        <caption className="esm-visually-hidden" id={captionId}>{`Lead time for each story ${milestoneWord} in ${scope}, longest first`}</caption>
+        {head(false)}
+        <tbody>{rows(result.stories.slice(0, analyticsListRows))}</tbody>
+      </table>
+      {rest.length > 0 && (
+        <details className="esm-brief-details esm-analytics-more">
+          <summary>{`Show ${rest.length} more ${rest.length === 1 ? "story" : "stories"}`}</summary>
+          <table className="esm-analytics-table esm-analytics-fixed">
+            {colgroup}
+            <caption className="esm-visually-hidden">{`Lead time for stories ${analyticsListRows + 1} to ${result.stories.length} in ${scope}, continued`}</caption>
+            {head(true)}
+            <tbody>{rows(rest)}</tbody>
+          </table>
+        </details>
+      )}
+    </div>
+  );
+}
+
 /** The Dependencies tab's release, graph and choices, worked out once for the page and the story panels it opens. */
 interface DependenciesScope {
   release?: InternalReleaseLabel;
@@ -2426,42 +2612,119 @@ function DependenciesPage({ map, scope, filter, preservedParams, storyPanelIds, 
 }
 
 /**
- * The Analytics tab: the stories, points, tokens and spend completed in each UTC day, week or
- * month, with totals for the window, a bar chart of one measure and the table as its accessible
- * data. Its options are a form, so they work without JavaScript, and board.js applies them as soon
- * as they change. Internal viewers only.
+ * The Lead time view (`show=lead`): how long stories took from entering the map to the chosen
+ * milestone, and from merged to shipped, with the median, 85th percentile, a distribution and
+ * each story. Stories with no observable wait are listed as not measured, never as zero.
  */
-function AnalyticsPage({ map, filter, preservedParams, settings, baseId }: {
-  map: Extract<StoryMapView, { audience: "internal" }>;
-  filter: NonNullable<StoryMapView["filter"]>;
-  preservedParams?: Readonly<Record<string, string>>;
+function LeadTimeView({ map, completed, release, settings, baseId, storyHref }: {
+  map: InternalView & { history: NonNullable<InternalView["history"]> };
+  completed: AnalyticsMilestone;
+  release?: InternalReleaseLabel;
   settings: DateSettings;
   baseId: string;
+  storyHref: (id: string) => string | undefined;
 }) {
-  const hintId = `${baseId}-analytics-hint`;
-  const { period, completed, chart } = filter.analytics ?? { period: "day", completed: "merged", chart: "stories" };
-  // The form keeps the board's other parameters, so the tabs still lead back to the same map.
-  const params = boardParams(filter, preservedParams);
-  params.set("view", "analytics");
-  const select = (name: string, label: string, value: string, choices: readonly (readonly [string, string])[]) => (
+  const result = storyMapLeadTimes({ stories: map.stories, history: map.history }, { milestone: completed, ...(release ? { release: release.id } : {}) });
+  const lead = leadTimeFormats(settings.locale);
+  const scope = release ? releaseShortName(release.title) : "all releases";
+  const milestoneWord = completed;
+  const waiting = result.notComplete;
+  const notComplete = waiting
+    ? ` ${plural(waiting, "story", "stories")} in ${scope} ${waiting === 1 ? "is" : "are"} not ${milestoneWord} yet, so ${waiting === 1 ? "it is" : "they are"} not listed.`
+    : "";
+  return (
+    <div className="esm-analytics esm-analytics-part">
+      <h3>Lead time</h3>
+      <p className="esm-analytics-intro">{`Lead time runs from a story entering the map to ${milestoneWord}, and merged to shipped is the wait to release. Bars further left mean work moves faster.`}</p>
+      <p className="esm-analytics-finding"><strong>{`In ${scope}:`}</strong>{` ${leadTimeFinding(result, milestoneWord, lead)}`}</p>
+      <LeadTimeTiles result={result} milestoneWord={milestoneWord} lead={lead} />
+      <LeadTimeChart buckets={result.buckets} />
+      <LeadTimeTable result={result} scope={scope} milestoneWord={milestoneWord} lead={lead} captionId={`${baseId}-lead-caption`} storyHref={storyHref} />
+      <p className="esm-analytics-coverage">
+        {historyKnownText(analyticsFormats(settings.locale), result)}Times are when each change reached the default branch. Lead time includes any time a story was blocked or reopened. A story that entered the map before the history starts, or was added already {milestoneWord}, is listed as not measured, never guessed.{notComplete}
+      </p>
+    </div>
+  );
+}
+
+type AnalyticsChoices = NonNullable<NonNullable<StoryMapView["filter"]>["analytics"]>;
+
+/**
+ * The Analytics tab's view tabs and its options form. Each view keeps the others' choices, as
+ * links and as hidden fields, so switching views and back changes nothing.
+ */
+function AnalyticsToolbar({ map, choices, params, hintId }: { map: InternalView; choices: AnalyticsChoices; params: URLSearchParams; hintId: string }) {
+  const { period, completed, chart, show, release } = choices;
+  const kept: [string, string | undefined][] = [["period", period], ["completed", completed], ["chart", chart], ["release", release]];
+  const viewHref = (view: AnalyticsView) => {
+    const copy = new URLSearchParams(params);
+    if (view !== "periods") copy.set("show", view);
+    for (const [name, value] of kept) if (value) copy.set(name, value);
+    return `?${copy}`;
+  };
+  const hidden = new URLSearchParams(params);
+  if (show !== "periods") hidden.set("show", show);
+  // The view's own menus send their values, so only the others' go as hidden fields.
+  const own = show === "lead" ? ["completed", "release"] : ["period", "completed", "chart"];
+  for (const [name, value] of kept) if (value && !own.includes(name)) hidden.set(name, value);
+  const select = (name: string, label: string, value: string, options: readonly (readonly [string, string])[]) => (
     <select className="esm-select" name={name} aria-label={label} aria-describedby={hintId} defaultValue={value}>
-      {choices.map(([choice, text]) => <option key={choice} value={choice}>{text}</option>)}
+      {options.map(([choice, text]) => <option key={choice} value={choice}>{text}</option>)}
     </select>
   );
-  const toolbar = (
+  const releaseChoices: [string, string][] = [["", "All releases"], ...map.releases.map((item): [string, string] => [item.id, item.title])];
+  // The view tabs and the menus share one row, which wraps on narrow screens. The tabs and the
+  // menus' labels and values say what the view shows, so there is no separate heading here.
+  return (
     <div className="esm-toolbar esm-analytics-toolbar">
-      <p className="esm-toolbar-label">Delivered<span className="esm-toolbar-count">{analyticsWindowText[period]}</span></p>
+      <nav className="esm-analytics-views" aria-label="Analytics views">
+        {analyticsViewChoices.map(([value, label]) => (
+          <a key={value} className="esm-analytics-view" href={viewHref(value)} aria-current={value === show ? "page" : undefined}>{label}</a>
+        ))}
+      </nav>
       <form className="esm-filters" method="get" aria-label="Analytics options">
-        {[...params].map(([name, value], index) => <input key={`${name}-${index}`} type="hidden" name={name} value={value} />)}
+        {[...hidden].map(([name, value], index) => <input key={`${name}-${index}`} type="hidden" name={name} value={value} />)}
         <span className="esm-visually-hidden" id={hintId} data-esm-filter-hint="" />
-        {select("period", "Period", period, analyticsPeriodChoices)}
-        {select("completed", "Completed when", completed, analyticsMilestoneChoices)}
-        {select("chart", "Chart", chart, analyticsMeasureChoices)}
+        {show === "lead" ? <>
+          {select("release", "Release", release ?? "", releaseChoices)}
+          {select("completed", "Completed when", completed, analyticsMilestoneChoices)}
+        </> : <>
+          {select("period", "Period", period, analyticsPeriodChoices)}
+          {select("completed", "Completed when", completed, analyticsMilestoneChoices)}
+          {select("chart", "Chart", chart, analyticsMeasureChoices)}
+        </>}
         <button type="submit" className="esm-button esm-apply">Apply</button>
       </form>
     </div>
   );
+}
+
+/**
+ * The Analytics tab: the stories, points, tokens and spend completed in each UTC day, week or
+ * month, with totals for the window, a bar chart of one measure and the table as its accessible
+ * data, or the Lead time view. Its options are a form, so they work without JavaScript, and
+ * board.js applies them as soon as they change. Internal viewers only.
+ */
+function AnalyticsPage({ map, filter, preservedParams, settings, baseId, storyHref }: {
+  map: InternalView;
+  filter: NonNullable<StoryMapView["filter"]>;
+  preservedParams?: Readonly<Record<string, string>>;
+  settings: DateSettings;
+  baseId: string;
+  /** A story's permalink, for the Lead time view's links. Undefined when the board has no valid base. */
+  storyHref: (id: string) => string | undefined;
+}) {
+  const choices: AnalyticsChoices = filter.analytics ?? { period: "day", completed: "merged", chart: "stories", show: "periods" };
+  const { period, completed, chart, show, release } = choices;
+  // The form keeps the board's other parameters, so the tabs still lead back to the same map.
+  const params = boardParams(filter, preservedParams);
+  params.set("view", "analytics");
+  const toolbar = <AnalyticsToolbar map={map} choices={choices} params={params} hintId={`${baseId}-analytics-hint`} />;
   if (!map.history) return <>{toolbar}<AnalyticsSetup baseId={baseId} /></>;
+  if (show === "lead") {
+    const releaseLabel = map.releases.find(item => item.id === release);
+    return <>{toolbar}<LeadTimeView map={{ ...map, history: map.history }} completed={completed} {...(releaseLabel ? { release: releaseLabel } : {})} settings={settings} baseId={baseId} storyHref={storyHref} /></>;
+  }
 
   const analytics = storyMapAnalytics({ stories: map.stories, history: map.history }, { period, milestone: completed, now: settings.now });
   const formats = analyticsFormats(settings.locale);
@@ -2469,9 +2732,7 @@ function AnalyticsPage({ map, filter, preservedParams, settings, baseId }: {
   const values = buckets.map(bucket => analyticsValue(bucket, chart));
   const highest = Math.max(0, ...values.map(value => value ?? 0));
   const milestoneText = completed === "merged" ? "merged or shipped" : "shipped";
-  const known = analytics.knownFrom
-    ? `History known from ${formats.date(analytics.knownFrom)}${analytics.complete ? "" : ", from a shallow clone, so earlier changes are missing"}, up to ${formats.dateTime(analytics.generatedAt)} UTC. `
-    : "The history has no changes yet. ";
+  const known = historyKnownText(formats, analytics);
   const undated = analytics.undated
     ? ` ${plural(analytics.undated, "story", "stories")} ${milestoneText} ${analytics.undated === 1 ? "is" : "are"} not counted, because the history does not say when: ${analytics.undated === 1 ? "it was" : "they were"} complete before it starts, or became complete after it was made or in a version it could not read.`
     : "";
@@ -2492,7 +2753,7 @@ function AnalyticsPage({ map, filter, preservedParams, settings, baseId }: {
       {toolbar}
       <div className="esm-analytics">
         <p className="esm-analytics-coverage">
-          {known}Points, tokens and spend are each story’s values today, not when it was completed. Stories without an estimate or recorded tokens are left out of those totals, not counted as zero.{undated}
+          {`The ${analyticsWindowText[period]}, in UTC. `}{known}Points, tokens and spend are each story’s values today, not when it was completed. Stories without an estimate or recorded tokens are left out of those totals, not counted as zero.{undated}
         </p>
         <dl className="esm-analytics-totals">
           <div className="esm-analytics-total"><dt>Stories</dt><dd>{totals.stories}<small>{milestoneText}</small></dd></div>
@@ -3720,7 +3981,7 @@ export function StoryMapBoard({
         {dependencies && tabs && map.audience === "internal" && (
           <DependenciesPage map={map} scope={dependencies} filter={tabs} preservedParams={preservedParams} storyPanelIds={panelIdsByStory} baseId={baseId} />
         )}
-        {analyticsTab && map.audience === "internal" && <AnalyticsPage map={map} filter={tabs} preservedParams={preservedParams} settings={settings} baseId={baseId} />}
+        {analyticsTab && map.audience === "internal" && <AnalyticsPage map={map} filter={tabs} preservedParams={preservedParams} settings={settings} baseId={baseId} storyHref={id => permalink({ story: id })} />}
         {actionsTab && map.audience === "internal" && (
           <ActionsPage
             groups={actionGroups}

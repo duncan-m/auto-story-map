@@ -2430,9 +2430,11 @@ stories:
     title: Measure lead time
     activity: track
     release: v0-8-4
-    status: planned
+    status: merged
     estimate: 5
     priority: could
+    tokens: 13121453
+    estimatedCostUsd: 5.58
     dependsOn:
       - ESM-130
     jobs:
