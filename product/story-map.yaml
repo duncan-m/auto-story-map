@@ -2366,9 +2366,11 @@ stories:
     title: Show burn-up and burn-down in Analytics
     activity: track
     release: v0-8-3
-    status: planned
+    status: merged
     estimate: 8
     priority: should
+    tokens: 34170964
+    estimatedCostUsd: 12.01
     dependsOn:
       - ESM-131
       - ESM-174
@@ -2387,9 +2389,11 @@ stories:
     title: Report throughput and velocity
     activity: track
     release: v0-8-3
-    status: planned
+    status: merged
     estimate: 3
     priority: could
+    tokens: 2113132
+    estimatedCostUsd: 1.53
     dependsOn:
       - ESM-131
       - ESM-174

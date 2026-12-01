@@ -10,7 +10,9 @@ import { storyMapAnchorId, storyMapPermalink } from "./permalink.js";
 import { filterStoryMapActions, countStoryMapActions, storyMapActionItemTypes, type StoryMapAction, type StoryMapActionFilter, type StoryMapActionGroup } from "./actions.js";
 import type { ReleaseImpact, StoryMapJob } from "./schema.js";
 import { releaseLaneProgress } from "./release-progress.js";
-import { analyticsWindow, storyMapAnalytics, type AnalyticsMeasure, type AnalyticsMilestone, type AnalyticsPeriod, type AnalyticsTotals, type AnalyticsView } from "./analytics.js";
+import { analyticsWindow, storyMapAnalytics, type AnalyticsBucket, type AnalyticsBurn, type AnalyticsMeasure, type AnalyticsMilestone, type AnalyticsPeriod, type AnalyticsTotals, type AnalyticsUnits, type AnalyticsView, type AnalyticsWeeks, type StoryMapAnalytics } from "./analytics.js";
+import { defaultBurnRelease, releaseBurn } from "./burn.js";
+import { ReleaseProgressView } from "./react-burn.js";
 import { storyMapLeadTimes, type LeadTimeBucket, type LeadTimeGap, type ShipDelayGap, type StoryLeadTime, type StoryMapLeadTimes } from "./lead-time.js";
 import { storyMapAuthor, storyMapCommit, storyMapLicense, storyMapRepositoryUrl, storyMapVersion } from "./version.js";
 import { present } from "./present.js";
@@ -2051,16 +2053,19 @@ function BoardTabs({ current, filter, preservedParams, stories, personas, action
 const analyticsPeriodChoices: readonly [AnalyticsPeriod, string][] = [["day", "Day"], ["week", "Week"], ["month", "Month"]];
 const analyticsMilestoneChoices: readonly [AnalyticsMilestone, string][] = [["merged", "Merged"], ["shipped", "Shipped"]];
 const analyticsMeasureChoices: readonly [AnalyticsMeasure, string][] = [["stories", "Chart stories"], ["points", "Chart points"], ["tokens", "Chart tokens"], ["spend", "Chart spend"]];
-const analyticsWindowText: Readonly<Record<AnalyticsPeriod, string>> = {
-  day: `last ${analyticsWindow.day} days`,
-  week: `last ${analyticsWindow.week} weeks`,
-  month: `last ${analyticsWindow.month} months`,
-};
+const analyticsBurnChoices: readonly [AnalyticsBurn, string][] = [["up", "Burn-up"], ["down", "Burn-down"]];
+const analyticsUnitChoices: readonly [AnalyticsUnits, string][] = [["stories", "Stories"], ["points", "Points"]];
+const analyticsWeekChoiceLabels: readonly [string, string][] = [["8", "Last 8 weeks"], ["12", "Last 12 weeks"]];
+/** The Delivered view's window, such as “last 8 days” or, by week, “last 12 weeks”. */
+function analyticsWindowText(period: AnalyticsPeriod, weeks: AnalyticsWeeks = 8) {
+  return period === "week" ? `last ${weeks} weeks` : period === "day" ? `last ${analyticsWindow.day} days` : `last ${analyticsWindow.month} months`;
+}
 const analyticsPeriodHeading: Readonly<Record<AnalyticsPeriod, string>> = { day: "Day (UTC)", week: "Week (UTC)", month: "Month (UTC)" };
 
 /** Number formats for the Analytics tab: points, compact tokens such as “109.7M”, and US dollars. */
 function analyticsFormats(locale: string) {
   const points = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+  const rate = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const tokens = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
   const spend = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", currencyDisplay: "narrowSymbol" });
   // Each period is a UTC day, week or month, so its labels are in UTC whatever the board's time zone.
@@ -2076,6 +2081,8 @@ function analyticsFormats(locale: string) {
     date: (at: string) => date.format(new Date(at)),
     dateTime: (at: string) => dateTime.format(new Date(at)),
     points: (value: number) => points.format(value),
+    /** An average, such as velocity's points a week, to one decimal place. */
+    rate: (value: number) => rate.format(value),
     tokens: (value: number) => tokens.format(value),
     spend: (value: number) => spend.format(value),
     /** The bar chart's axis label, such as “Fri 20”, “23 Nov” or “Nov”. */
@@ -2093,11 +2100,14 @@ function analyticsFormats(locale: string) {
 
 type AnalyticsFormats = ReturnType<typeof analyticsFormats>;
 
-/** The value of one measure, or undefined when stories were completed but none has it recorded. */
+/**
+ * The value of one measure, or undefined when stories were completed but none has it recorded.
+ * Points are velocity: each story's estimate when it was completed.
+ */
 function analyticsValue(totals: AnalyticsTotals, measure: AnalyticsMeasure) {
   if (measure === "stories") return totals.stories;
   const [value, recorded] = measure === "points"
-    ? [totals.points, totals.estimated]
+    ? [totals.pointsAtTheTime, totals.estimatedAtTheTime]
     : measure === "tokens" ? [totals.tokens, totals.tokensRecorded] : [totals.spendUsd, totals.spendRecorded];
   return totals.stories > 0 && recorded === 0 ? undefined : value;
 }
@@ -2113,7 +2123,7 @@ function formatAnalyticsValue(value: number | undefined, measure: AnalyticsMeasu
  * `coverage` false leaves out the count, for spend when tokens already show it.
  */
 function AnalyticsCell({ totals, measure, formats, coverage = true }: { totals: AnalyticsTotals; measure: Exclude<AnalyticsMeasure, "stories">; formats: AnalyticsFormats; coverage?: boolean }) {
-  const recorded = measure === "points" ? totals.estimated : measure === "tokens" ? totals.tokensRecorded : totals.spendRecorded;
+  const recorded = measure === "points" ? totals.estimatedAtTheTime : measure === "tokens" ? totals.tokensRecorded : totals.spendRecorded;
   const value = analyticsValue(totals, measure);
   const word = measure === "points" ? "estimated" : "recorded";
   return (
@@ -2122,6 +2132,7 @@ function AnalyticsCell({ totals, measure, formats, coverage = true }: { totals: 
         ? <><span aria-hidden="true">—</span>{!coverage && <span className="esm-visually-hidden">None recorded</span>}</>
         : formatAnalyticsValue(value, measure, formats)}
       {coverage && recorded < totals.stories && <span className="esm-analytics-cov">{`${recorded} of ${totals.stories} ${word}`}</span>}
+      {measure === "points" && totals.estimatedLater > 0 && <span className="esm-analytics-cov">{`${totals.estimatedLater} more estimated later`}</span>}
     </td>
   );
 }
@@ -2160,10 +2171,7 @@ function actionsHref(filter: NonNullable<StoryMapView["filter"]>, preservedParam
   return `?${params}`;
 }
 
-/**
- * A release lane's link to its progress in Analytics, with the milestone its summary names. The
- * Release progress view (`show=release`) is ESM-132's. Until it lands, Analytics opens on Delivered.
- */
+/** A release lane's link to its progress in Analytics, the Release progress view, with the milestone its summary names. */
 function laneProgressHref(filter: NonNullable<StoryMapView["filter"]>, preservedParams: Readonly<Record<string, string>> | undefined, release: InternalReleaseLabel) {
   const params = boardParams(filter, preservedParams);
   params.set("view", "analytics");
@@ -2202,7 +2210,7 @@ function AgentIcon() {
   );
 }
 
-const analyticsViewChoices: readonly [AnalyticsView, string][] = [["periods", "Delivered"], ["lead", "Lead time"]];
+const analyticsViewChoices: readonly [AnalyticsView, string][] = [["periods", "Delivered"], ["release", "Release progress"], ["lead", "Lead time"]];
 
 const hourMs = 60 * 60 * 1000;
 const dayMs = 24 * hourMs;
@@ -2782,13 +2790,37 @@ function LeadTimeView({ map, completed, release, settings, baseId, storyHref }: 
 
 type AnalyticsChoices = NonNullable<NonNullable<StoryMapView["filter"]>["analytics"]>;
 
+/** Release progress's release list, starting with the release it opens on, then the rest in map order. */
+function inProgressFirst(choices: readonly [string, string][], first: string | undefined) {
+  const found = choices.find(([id]) => id === first);
+  return found ? [found, ...choices.filter(choice => choice !== found)] : [...choices];
+}
+
+/** Each view's menus, in order. Delivered offers a window only by week. */
+function ownAnalyticsMenus(show: AnalyticsView, period: AnalyticsPeriod) {
+  if (show === "lead") return ["release", "completed"];
+  if (show === "release") return ["release", "burn", "units", "window", "completed"];
+  return ["period", ...(period === "week" ? ["window"] : []), "completed", "chart"];
+}
+
 /**
  * The Analytics tab's view tabs and its options form. Each view keeps the others' choices, as
  * links and as hidden fields, so switching views and back changes nothing.
  */
-function AnalyticsToolbar({ map, choices, params, hintId }: { map: InternalView; choices: AnalyticsChoices; params: URLSearchParams; hintId: string }) {
-  const { period, completed, chart, show, release } = choices;
-  const kept: [string, string | undefined][] = [["period", period], ["completed", completed], ["chart", chart], ["release", release]];
+function AnalyticsToolbar({ map, choices, params, hintId, releaseShown }: {
+  map: InternalView;
+  choices: AnalyticsChoices;
+  params: URLSearchParams;
+  hintId: string;
+  /** The release Release progress shows, chosen or by default. */
+  releaseShown?: string;
+}) {
+  const { period, completed, chart, show, release, burn, units, weeks } = choices;
+  // Release progress's choices only go in links when they are not the defaults, to keep links short.
+  const kept: [string, string | undefined][] = [
+    ["period", period], ["completed", completed], ["chart", chart], ["release", release],
+    ["burn", burn === "up" ? undefined : burn], ["units", units === "stories" ? undefined : units], ["window", weeks === 8 ? undefined : String(weeks)],
+  ];
   const viewHref = (view: AnalyticsView) => {
     const copy = new URLSearchParams(params);
     if (view !== "periods") copy.set("show", view);
@@ -2798,14 +2830,24 @@ function AnalyticsToolbar({ map, choices, params, hintId }: { map: InternalView;
   const hidden = new URLSearchParams(params);
   if (show !== "periods") hidden.set("show", show);
   // The view's own menus send their values, so only the others' go as hidden fields.
-  const own = show === "lead" ? ["completed", "release"] : ["period", "completed", "chart"];
+  const own = ownAnalyticsMenus(show, period);
   for (const [name, value] of kept) if (value && !own.includes(name)) hidden.set(name, value);
   const select = (name: string, label: string, value: string, options: readonly (readonly [string, string])[]) => (
     <select className="esm-select" name={name} aria-label={label} aria-describedby={hintId} defaultValue={value}>
       {options.map(([choice, text]) => <option key={choice} value={choice}>{text}</option>)}
     </select>
   );
-  const releaseChoices: [string, string][] = [["", "All releases"], ...map.releases.map((item): [string, string] => [item.id, item.title])];
+  const releaseChoices: [string, string][] = map.releases.map(item => [item.id, item.title]);
+  const menus: Record<string, [string, string, readonly (readonly [string, string])[]]> = {
+    // Lead time can cover every release; Release progress always shows one.
+    release: show === "lead" ? ["Release", release ?? "", [["", "All releases"], ...releaseChoices]] : ["Release", releaseShown ?? "", inProgressFirst(releaseChoices, defaultBurnRelease(map.releases))],
+    burn: ["Chart", burn, analyticsBurnChoices],
+    units: ["Units", units, analyticsUnitChoices],
+    window: ["Window", String(weeks), analyticsWeekChoiceLabels],
+    period: ["Period", period, analyticsPeriodChoices],
+    completed: ["Completed when", completed, analyticsMilestoneChoices],
+    chart: ["Chart", chart, analyticsMeasureChoices],
+  };
   // The view tabs and the menus share one row, which wraps on narrow screens. The tabs and the
   // menus' labels and values say what the view shows, so there is no separate heading here.
   return (
@@ -2818,25 +2860,220 @@ function AnalyticsToolbar({ map, choices, params, hintId }: { map: InternalView;
       <form className="esm-filters" method="get" aria-label="Analytics options">
         {[...hidden].map(([name, value], index) => <input key={`${name}-${index}`} type="hidden" name={name} value={value} />)}
         <span className="esm-visually-hidden" id={hintId} data-esm-filter-hint="" />
-        {show === "lead" ? <>
-          {select("release", "Release", release ?? "", releaseChoices)}
-          {select("completed", "Completed when", completed, analyticsMilestoneChoices)}
-        </> : <>
-          {select("period", "Period", period, analyticsPeriodChoices)}
-          {select("completed", "Completed when", completed, analyticsMilestoneChoices)}
-          {select("chart", "Chart", chart, analyticsMeasureChoices)}
-        </>}
+        {own.map(name => {
+          const [label, value, options] = menus[name];
+          return <Fragment key={name}>{select(name, label, value, options)}</Fragment>;
+        })}
         <button type="submit" className="esm-button esm-apply">Apply</button>
       </form>
     </div>
   );
 }
 
+/** The Delivered view's one-sentence finding, after “In the last 8 weeks:”. */
+function deliveredFinding(analytics: StoryMapAnalytics, milestoneText: string, formats: AnalyticsFormats) {
+  const { totals, buckets, period } = analytics;
+  if (!totals.stories) return `no stories were ${milestoneText}.`;
+  const busiest = buckets.reduce((best, bucket) => (bucket.stories > best.stories ? bucket : best));
+  const where = period === "week" ? `the week of ${formats.axis(busiest.start, "week")}` : period === "day" ? formats.row(busiest.start, "day") : formats.row(busiest.start, "month");
+  const most = busiest.stories === totals.stories ? `all of them in ${where}` : `${busiest.stories} of them in ${where}`;
+  return `${plural(totals.stories, "story was", "stories were")} ${milestoneText}, ${most}.`;
+}
+
 /**
- * The Analytics tab: the stories, points, tokens and spend completed in each UTC day, week or
- * month, with totals for the window, a bar chart of one measure and the table as its accessible
- * data, or the Lead time view. Its options are a form, so they work without JavaScript, and
- * board.js applies them as soon as they change. Internal viewers only.
+ * The velocity tile: points at the time a period, over the periods the history covers, with a
+ * partly covered period counted as its share.
+ */
+function VelocityTile({ analytics, formats }: { analytics: StoryMapAnalytics; formats: AnalyticsFormats }) {
+  const { rate, period } = analytics;
+  const value = rate && rate.estimated > 0 ? formats.rate(rate.points) : "—";
+  const periods = rate && formats.rate(rate.periods);
+  const over = `over the ${periods} ${period}${periods === "1" ? "" : "s"} the history covers`;
+  const text = !rate ? `nothing in the history yet` : rate.estimated === 0 ? `no estimates, ${over}` : `points a ${period}, ${over}`;
+  return <div className="esm-analytics-total"><dt>Velocity</dt><dd>{value}<small>{text}</small></dd></div>;
+}
+
+/** The muted line under the Delivered tiles: what velocity, tokens and spend cover. */
+function deliveredCoverage(totals: AnalyticsTotals, milestone: AnalyticsMilestone) {
+  if (!totals.stories) return null;
+  const parts = [
+    totals.estimatedAtTheTime < totals.stories
+      ? `Velocity counts the ${totals.estimatedAtTheTime} of ${storyCount(totals.stories)} that had an estimate when ${totals.stories === 1 ? "it was" : "they were"} ${milestone}.`
+      : "Velocity counts every story, at its estimate when it was completed.",
+  ];
+  if (totals.estimatedLater) parts.push(`${plural(totals.estimatedLater, "more was", "more were")} estimated later, so ${totals.estimatedLater === 1 ? "it is" : "they are"} not in velocity.`);
+  if (totals.tokensRecorded < totals.stories) parts.push(`Tokens are recorded for ${totals.tokensRecorded} of ${totals.stories}.`);
+  return parts.join(" ");
+}
+
+/**
+ * What a period's label adds: “from Fri 20” for the period the history starts in, “to Wed 25” for
+ * the one the file was made in, and “so far” for the current one. `day` formats the date.
+ */
+function bucketNote(bucket: AnalyticsBucket, analytics: StoryMapAnalytics, day: (at: string) => string) {
+  if (bucket.coverage === "so-far") return "so far";
+  if (bucket.coverage !== "partial") return undefined;
+  const { knownFrom, generatedAt } = analytics;
+  if (knownFrom && Date.parse(bucket.start) < Date.parse(knownFrom)) return `from ${day(knownFrom)}`;
+  return `to ${day(generatedAt)}`;
+}
+
+const isUnknownBucket = (bucket: AnalyticsBucket) => bucket.coverage === "before-history" || bucket.coverage === "after-history";
+
+/** The table's rows: one a period, with each run of periods the history does not cover grouped in one. */
+function bucketRows(buckets: readonly AnalyticsBucket[]) {
+  const rows: (AnalyticsBucket | AnalyticsBucket[])[] = [];
+  for (const bucket of buckets) {
+    const last = rows[rows.length - 1];
+    if (!isUnknownBucket(bucket)) rows.push(bucket);
+    else if (Array.isArray(last) && last[0].coverage === bucket.coverage) last.push(bucket);
+    else rows.push([bucket]);
+  }
+  return rows;
+}
+
+/** The Delivered table: one row a period, the periods before the history grouped in one, and the window's totals. */
+function DeliveredTable({ analytics, formats, captionId, caption }: { analytics: StoryMapAnalytics; formats: AnalyticsFormats; captionId: string; caption: string }) {
+  const { buckets, totals, period } = analytics;
+  // The spend column only counts its own coverage when it differs from the tokens column beside it.
+  const row = (item: AnalyticsTotals, note?: string) => (
+    <>
+      <td>{item.stories}{note && <span className="esm-analytics-cov">{note}</span>}</td>
+      <AnalyticsCell totals={item} measure="points" formats={formats} />
+      <AnalyticsCell totals={item} measure="tokens" formats={formats} />
+      <AnalyticsCell totals={item} measure="spend" formats={formats} coverage={item.spendDiffers > 0} />
+    </>
+  );
+  return (
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: the table scrolls sideways, so keyboard users need to focus it to scroll it.
+    <div className="esm-analytics-scroll" role="region" tabIndex={0} aria-labelledby={captionId}>
+      <table className="esm-analytics-table">
+        <caption className="esm-visually-hidden" id={captionId}>{caption}</caption>
+        <thead><tr><th scope="col">{analyticsPeriodHeading[period]}</th><th scope="col">Stories</th><th scope="col">Points at the time</th><th scope="col">Tokens</th><th scope="col">Spend</th></tr></thead>
+        <tbody>
+          {bucketRows(buckets).map(item => {
+            if (Array.isArray(item)) {
+              const [first] = item;
+              const last = item[item.length - 1];
+              return (
+                <tr key={first.start} className="esm-unknown">
+                  <th scope="row">{item.length === 1 ? formats.row(first.start, period) : `${formats.row(first.start, period)} to ${formats.row(last.start, period)}, ${plural(item.length, period)}`}</th>
+                  <td colSpan={4}>{first.coverage === "after-history" ? "Not known: after the history file was made" : "Not known: before the history starts"}</td>
+                </tr>
+              );
+            }
+            const bucket = item;
+            const note = bucketNote(bucket, analytics, at => formats.row(at, "day"));
+            return (
+              <tr key={bucket.start} className={bucket.stories ? undefined : "esm-empty"}>
+                <th scope="row">{formats.row(bucket.start, period)}</th>
+                {row(bucket, note)}
+              </tr>
+            );
+          })}
+        </tbody>
+        <tfoot><tr><th scope="row">{plural(buckets.length, period)}</th>{row(totals)}</tr></tfoot>
+      </table>
+    </div>
+  );
+}
+
+/** Stories complete now whose completion the history does not date. */
+function undatedNote(count: number, milestoneText: string) {
+  if (!count) return "";
+  return ` ${plural(count, "story", "stories")} ${milestoneText} ${count === 1 ? "is" : "are"} not counted, because the history does not say when: ${count === 1 ? "it was" : "they were"} complete before it starts, or became complete after it was made or in a version it could not read.`;
+}
+
+/** The Delivered view's description, and the notes at its foot about what the history does not cover. */
+function deliveredNotes(analytics: StoryMapAnalytics, milestoneText: string) {
+  const { buckets, period, milestone } = analytics;
+  const unknown = buckets.filter(bucket => bucket.coverage === "before-history").length;
+  const stale = buckets.filter(bucket => bucket.coverage === "after-history").length;
+  const undated = undatedNote(analytics.undated, milestoneText);
+  const unknownText = [
+    unknown ? ` The ${plural(unknown, period)} before the history starts ${unknown === 1 ? "is" : "are"} not known, and not shown as zero.` : "",
+    stale ? ` The ${plural(stale, period)} after the history file was made ${stale === 1 ? "is" : "are"} not known either: make the file again to see ${stale === 1 ? "it" : "them"}.` : "",
+  ].join("");
+  const pointsText = analytics.valuesAtTheTime
+    ? `Points are each story’s agreed estimate when it was ${milestone}. Tokens and spend are each story’s values today.`
+    : "Points, tokens and spend are each story’s values today, because this history file was written before 0.8.3.";
+  const hatched = unknown || stale ? ` Hatched ${period}s are outside the history, so they are unknown, not zero.` : "";
+  const intro = `Each bar is the stories ${milestone} each ${period}, or one of their measures, and points are the estimates they had then.${hatched}`;
+  return { unknownText, undated, pointsText, intro };
+}
+
+/**
+ * The Delivered view (`show=periods`): the stories, velocity, tokens and spend completed in each
+ * UTC day, week or month, with totals for the window, a bar chart of one measure and the table
+ * as its accessible data. Periods before the history starts are not known, never zero.
+ */
+function DeliveredView({ map, choices, settings, baseId }: {
+  map: InternalView & { history: NonNullable<InternalView["history"]> };
+  choices: AnalyticsChoices;
+  settings: DateSettings;
+  baseId: string;
+}) {
+  const { period, completed, chart, weeks } = choices;
+  const analytics = storyMapAnalytics({ stories: map.stories, history: map.history }, { period, milestone: completed, weeks, now: settings.now });
+  const formats = analyticsFormats(settings.locale);
+  const { totals, buckets } = analytics;
+  const windowText = analyticsWindowText(period, weeks);
+  const values = buckets.map(bucket => analyticsValue(bucket, chart));
+  const highest = Math.max(0, ...values.map(value => value ?? 0));
+  const milestoneText = completed === "merged" ? "merged or shipped" : "shipped";
+  const known = historyKnownText(formats, analytics);
+  const { unknownText, undated, pointsText, intro } = deliveredNotes(analytics, milestoneText);
+  const partial = (recorded: number) => totals.stories > 0 && recorded < totals.stories;
+  const coverage = deliveredCoverage(totals, completed);
+  const columns = { "--esm-analytics-columns": buckets.length } as CSSProperties;
+
+  return (
+    <div className="esm-analytics esm-analytics-part">
+      <h3>Delivered</h3>
+      <p className="esm-analytics-intro">{intro}</p>
+      <p className="esm-analytics-finding"><strong>{`In the ${windowText}:`}</strong>{` ${deliveredFinding(analytics, milestoneText, formats)}`}</p>
+      <dl className="esm-analytics-totals">
+        <div className="esm-analytics-total"><dt>Stories</dt><dd>{totals.stories}<small>{milestoneText}</small></dd></div>
+        <VelocityTile analytics={analytics} formats={formats} />
+        <div className="esm-analytics-total">
+          <dt>Tokens</dt>
+          <dd>{formatAnalyticsValue(analyticsValue(totals, "tokens"), "tokens", formats)}{partial(totals.tokensRecorded) && <small>{`recorded for ${totals.tokensRecorded} of ${totals.stories}`}</small>}</dd>
+        </div>
+        <div className="esm-analytics-total">
+          <dt>Spend</dt>
+          <dd>{formatAnalyticsValue(analyticsValue(totals, "spend"), "spend", formats)}<small>{partial(totals.spendRecorded) ? `estimated, recorded for ${totals.spendRecorded} of ${totals.stories}` : "estimated, at API list prices"}</small></dd>
+        </div>
+      </dl>
+      {coverage && <p className="esm-analytics-points">{coverage}</p>}
+      {/* The table below holds the same numbers, so screen readers skip the chart. */}
+      <div className="esm-analytics-chart" aria-hidden="true" style={columns}>
+        {buckets.map((bucket, index) => (isUnknownBucket(bucket)
+          ? <div className="esm-analytics-bar esm-unknown" key={bucket.start}><span>not known</span><span /></div>
+          : (
+            <div className="esm-analytics-bar" key={bucket.start}>
+              <span>{formatAnalyticsValue(values[index], chart, formats)}</span>
+              <span style={{ height: highest ? `${((values[index] ?? 0) / highest) * 100}%` : 0 }} />
+            </div>
+          )))}
+      </div>
+      <div className="esm-analytics-axis" aria-hidden="true" style={columns}>
+        {buckets.map(bucket => {
+          const note = bucketNote(bucket, analytics, at => formats.axis(at, "day"));
+          return <span key={bucket.start}>{formats.axis(bucket.start, period)}{note && <small>{note}</small>}</span>;
+        })}
+      </div>
+      <DeliveredTable analytics={analytics} formats={formats} captionId={`${baseId}-analytics-caption`} caption={`Stories, points at the time, tokens and spend ${milestoneText} each ${period}, ${windowText}`} />
+      <p className="esm-analytics-coverage">
+        {`The ${windowText}, in UTC. `}{known}{pointsText} Stories without an estimate or recorded tokens are left out of those totals, not counted as zero.{unknownText}{undated}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * The Analytics tab: the Delivered, Release progress and Lead time views, under one row of view
+ * tabs and menus. Its options are a form, so they work without JavaScript, and board.js applies
+ * them as soon as they change. Internal viewers only.
  */
 function AnalyticsPage({ map, filter, preservedParams, settings, baseId, storyHref }: {
   map: InternalView;
@@ -2847,93 +3084,26 @@ function AnalyticsPage({ map, filter, preservedParams, settings, baseId, storyHr
   /** A story's permalink, for the Lead time view's links. Undefined when the board has no valid base. */
   storyHref: (id: string) => string | undefined;
 }) {
-  const choices: AnalyticsChoices = filter.analytics ?? { period: "day", completed: "merged", chart: "stories", show: "periods" };
-  const { period, completed, chart, show, release } = choices;
+  const choices: AnalyticsChoices = filter.analytics ?? { period: "day", completed: "merged", chart: "stories", show: "periods", burn: "up", units: "stories", weeks: 8 };
+  const { completed, show, release } = choices;
   // The form keeps the board's other parameters, so the tabs still lead back to the same map.
   const params = boardParams(filter, preservedParams);
   params.set("view", "analytics");
-  const toolbar = <AnalyticsToolbar map={map} choices={choices} params={params} hintId={`${baseId}-analytics-hint`} />;
+  // Release progress always shows one release: the chosen one, or the one in progress.
+  const burnRelease = show === "release" ? map.releases.find(item => item.id === (release ?? defaultBurnRelease(map.releases))) : undefined;
+  const toolbar = <AnalyticsToolbar map={map} choices={choices} params={params} hintId={`${baseId}-analytics-hint`} {...(burnRelease ? { releaseShown: burnRelease.id } : {})} />;
   if (!map.history) return <>{toolbar}<AnalyticsSetup baseId={baseId} /></>;
+  const withHistory = { ...map, history: map.history };
   if (show === "lead") {
     const releaseLabel = map.releases.find(item => item.id === release);
-    return <>{toolbar}<LeadTimeView map={{ ...map, history: map.history }} completed={completed} {...(releaseLabel ? { release: releaseLabel } : {})} settings={settings} baseId={baseId} storyHref={storyHref} /></>;
+    return <>{toolbar}<LeadTimeView map={withHistory} completed={completed} {...(releaseLabel ? { release: releaseLabel } : {})} settings={settings} baseId={baseId} storyHref={storyHref} /></>;
   }
-
-  const analytics = storyMapAnalytics({ stories: map.stories, history: map.history }, { period, milestone: completed, now: settings.now });
-  const formats = analyticsFormats(settings.locale);
-  const { totals, buckets } = analytics;
-  const values = buckets.map(bucket => analyticsValue(bucket, chart));
-  const highest = Math.max(0, ...values.map(value => value ?? 0));
-  const milestoneText = completed === "merged" ? "merged or shipped" : "shipped";
-  const known = historyKnownText(formats, analytics);
-  const undated = analytics.undated
-    ? ` ${plural(analytics.undated, "story", "stories")} ${milestoneText} ${analytics.undated === 1 ? "is" : "are"} not counted, because the history does not say when: ${analytics.undated === 1 ? "it was" : "they were"} complete before it starts, or became complete after it was made or in a version it could not read.`
-    : "";
-  // The spend column only counts its own coverage when it differs from the tokens column beside it.
-  const spendCoverage = (item: AnalyticsTotals) => item.spendDiffers > 0;
-  const partial = (recorded: number) => totals.stories > 0 && recorded < totals.stories;
-  const row = (item: AnalyticsTotals) => (
-    <>
-      <td>{item.stories}</td>
-      <AnalyticsCell totals={item} measure="points" formats={formats} />
-      <AnalyticsCell totals={item} measure="tokens" formats={formats} />
-      <AnalyticsCell totals={item} measure="spend" formats={formats} coverage={spendCoverage(item)} />
-    </>
-  );
-
-  return (
-    <>
-      {toolbar}
-      <div className="esm-analytics">
-        <p className="esm-analytics-coverage">
-          {`The ${analyticsWindowText[period]}, in UTC. `}{known}Points, tokens and spend are each story’s values today, not when it was completed. Stories without an estimate or recorded tokens are left out of those totals, not counted as zero.{undated}
-        </p>
-        <dl className="esm-analytics-totals">
-          <div className="esm-analytics-total"><dt>Stories</dt><dd>{totals.stories}<small>{milestoneText}</small></dd></div>
-          <div className="esm-analytics-total">
-            <dt>Points</dt>
-            <dd>{formatAnalyticsValue(analyticsValue(totals, "points"), "points", formats)}{partial(totals.estimated) && <small>{`${totals.estimated} of ${storyCount(totals.stories)} estimated`}</small>}</dd>
-          </div>
-          <div className="esm-analytics-total">
-            <dt>Tokens</dt>
-            <dd>{formatAnalyticsValue(analyticsValue(totals, "tokens"), "tokens", formats)}{partial(totals.tokensRecorded) && <small>{`recorded for ${totals.tokensRecorded} of ${totals.stories}`}</small>}</dd>
-          </div>
-          <div className="esm-analytics-total">
-            <dt>Spend</dt>
-            <dd>{formatAnalyticsValue(analyticsValue(totals, "spend"), "spend", formats)}<small>{partial(totals.spendRecorded) ? `estimated, recorded for ${totals.spendRecorded} of ${totals.stories}` : "estimated, at API list prices"}</small></dd>
-          </div>
-        </dl>
-        {/* The table below holds the same numbers, so screen readers skip the chart. */}
-        <div className="esm-analytics-chart" aria-hidden="true" style={{ "--esm-analytics-columns": buckets.length } as CSSProperties}>
-          {buckets.map((bucket, index) => (
-            <div className="esm-analytics-bar" key={bucket.start}>
-              <span>{formatAnalyticsValue(values[index], chart, formats)}</span>
-              <span style={{ height: highest ? `${((values[index] ?? 0) / highest) * 100}%` : 0 }} />
-            </div>
-          ))}
-        </div>
-        <div className="esm-analytics-axis" aria-hidden="true" style={{ "--esm-analytics-columns": buckets.length } as CSSProperties}>
-          {buckets.map(bucket => <span key={bucket.start}>{formats.axis(bucket.start, period)}</span>)}
-        </div>
-        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the table scrolls sideways, so keyboard users need to focus it to scroll it. */}
-        <div className="esm-analytics-scroll" role="region" tabIndex={0} aria-labelledby={`${baseId}-analytics-caption`}>
-          <table className="esm-analytics-table">
-            <caption className="esm-visually-hidden" id={`${baseId}-analytics-caption`}>{`Stories, points, tokens and spend ${milestoneText} each ${period}, ${analyticsWindowText[period]}`}</caption>
-            <thead><tr><th scope="col">{analyticsPeriodHeading[period]}</th><th scope="col">Stories</th><th scope="col">Points</th><th scope="col">Tokens</th><th scope="col">Spend</th></tr></thead>
-            <tbody>
-              {buckets.map(bucket => (
-                <tr key={bucket.start} className={bucket.stories ? undefined : "esm-empty"}>
-                  <th scope="row">{formats.row(bucket.start, period)}</th>
-                  {row(bucket)}
-                </tr>
-              ))}
-            </tbody>
-            <tfoot><tr><th scope="row">{`${buckets.length} ${period}s`}</th>{row(totals)}</tr></tfoot>
-          </table>
-        </div>
-      </div>
-    </>
-  );
+  if (show === "release" && burnRelease) {
+    const result = releaseBurn(withHistory, { release: burnRelease.id, milestone: completed, weeks: choices.weeks, now: settings.now, noHistory: !!burnRelease.noHistory });
+    const titles = new Map(map.releases.map(item => [item.id, item.title]));
+    return <>{toolbar}<ReleaseProgressView result={result} release={burnRelease} releaseTitles={titles} units={choices.units} burn={choices.burn} locale={settings.locale} captionId={`${baseId}-burn-caption`} /></>;
+  }
+  return <>{toolbar}<DeliveredView map={withHistory} choices={choices} settings={settings} baseId={baseId} /></>;
 }
 
 /**

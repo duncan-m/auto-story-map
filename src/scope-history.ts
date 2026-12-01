@@ -1,6 +1,7 @@
 import { analyticsCompleteStatuses, type AnalyticsMilestone } from "./analytics.js";
 import type { StoryMapHistory } from "./history.js";
 import type { StoryStatus } from "./status.js";
+import type { StoryHistoryEntry, StoryMapViewHistory } from "./view.js";
 
 /**
  * Historical scope and completion (ESM-131): each story's release, status and estimate as they
@@ -20,6 +21,28 @@ export interface ScopeHistoryStory {
 /** The parts of the history file the calculation reads. */
 export type ScopeHistoryInput = Pick<StoryMapHistory, "events" | "complete" | "generatedAt">
   & Partial<Pick<StoryMapHistory, "scopeEvents" | "firstVersion" | "skippedCount">>;
+
+/**
+ * Rebuilds the parts of the history file the calculation reads from an internal view: the status
+ * events from each story's `history`, and the rest from the view's `history`. Stories deleted from
+ * the map are not in the view, and the calculation leaves them out anyway.
+ */
+export function scopeHistoryOfView(view: {
+  stories: readonly { id: string; history?: readonly StoryHistoryEntry[] }[];
+  history: StoryMapViewHistory;
+}): ScopeHistoryInput {
+  // Each story's history is newest first, so reversing it gives the file's order back.
+  const events = view.stories.flatMap(story => [...(story.history ?? [])].reverse().map(entry => ({ storyId: story.id, ...entry })));
+  const { generatedAt, complete, firstVersion, skippedCount, scopeEvents } = view.history;
+  return {
+    events,
+    generatedAt,
+    complete,
+    ...(firstVersion ? { firstVersion } : {}),
+    ...(skippedCount ? { skippedCount } : {}),
+    ...(scopeEvents ? { scopeEvents } : {}),
+  };
+}
 
 /** A story's place in the map at one time. */
 export interface StoryScopeState {
