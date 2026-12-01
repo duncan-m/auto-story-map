@@ -227,12 +227,13 @@ test("ESM-135: the board's Lead time view shows the tiles, distribution and each
   }));
 
   const html = render("view=analytics&show=lead&release=builder-mvp&period=week");
-  assert.match(html, /<nav class="esm-analytics-views" aria-label="Analytics views"><a class="esm-analytics-view" href="\?view=analytics&amp;period=week&amp;completed=merged&amp;chart=stories&amp;release=builder-mvp">Delivered<\/a><a class="esm-analytics-view" href="\?view=analytics&amp;show=release&amp;period=week&amp;completed=merged&amp;chart=stories&amp;release=builder-mvp">Release progress<\/a><a class="esm-analytics-view" href="\?view=analytics&amp;show=scope&amp;period=week&amp;completed=merged&amp;chart=stories&amp;release=builder-mvp">Scope<\/a><a class="esm-analytics-view" href="\?view=analytics&amp;show=lead&amp;period=week&amp;completed=merged&amp;chart=stories&amp;release=builder-mvp" aria-current="page">Lead time<\/a><a class="esm-analytics-view" href="\?view=analytics&amp;show=flow&amp;period=week&amp;completed=merged&amp;chart=stories&amp;release=builder-mvp">Flow<\/a><\/nav>/);
+  // ESM-224: four views, and the old period becomes the Time choice the links keep.
+  assert.match(html, /<nav class="esm-analytics-views" aria-label="Analytics views"><a class="esm-analytics-view" href="\?view=analytics&amp;release=builder-mvp&amp;time=8w">Delivered<\/a><a class="esm-analytics-view" href="\?view=analytics&amp;show=release&amp;release=builder-mvp&amp;time=8w">Release progress<\/a><a class="esm-analytics-view" href="\?view=analytics&amp;show=lead&amp;release=builder-mvp&amp;time=8w" aria-current="page">Lead time<\/a><a class="esm-analytics-view" href="\?view=analytics&amp;show=flow&amp;release=builder-mvp&amp;time=8w">Flow<\/a><\/nav>/);
   // The view tabs and the menus share one row, with no heading repeating the menus' values.
   assert.match(html, /<div class="esm-toolbar esm-analytics-toolbar"><nav class="esm-analytics-views" aria-label="Analytics views">.*?<\/nav><form class="esm-filters" aria-label="Analytics options"/);
   assert.doesNotMatch(html, /esm-toolbar-label|merged view/);
   // The form sends the view and keeps the Delivered view's choices.
-  assert.match(html, /<input type="hidden" name="view" value="analytics"\/><input type="hidden" name="show" value="lead"\/><input type="hidden" name="period" value="week"\/><input type="hidden" name="chart" value="stories"\/>/);
+  assert.match(html, /<input type="hidden" name="view" value="analytics"\/><input type="hidden" name="show" value="lead"\/><input type="hidden" name="time" value="8w"\/><span/);
   assert.match(html, /<select class="esm-select" name="release" aria-label="Release"[^>]*><option value="">All releases<\/option><option value="builder-mvp" selected="">Builder workflow<\/option>/);
   assert.match(html, /<h3>Lead time<\/h3>/);
   assert.match(html, /<p class="esm-analytics-finding"><strong>In Builder workflow:<\/strong> half the stories merged within 2\.2 days of entering the map, and half shipped within 22 hours of merging\.<\/p>/);

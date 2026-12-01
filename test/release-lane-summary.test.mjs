@@ -62,9 +62,9 @@ test("ESM-134: each internal lane summarises its delivery and links to the relea
   const view = getStoryMapPage(map, engineer, { searchParams: new URLSearchParams(), now });
   const html = render(view);
   assert.deepEqual(lanes(html).map(lane => lane.href), [
-    "?view=analytics&show=release&release=builder-mvp&completed=merged",
+    "?view=analytics&show=release&release=builder-mvp",
     "?view=analytics&show=release&release=finance-follow-up&completed=shipped",
-    "?view=analytics&show=release&release=reconciliation-internal&completed=merged",
+    "?view=analytics&show=release&release=reconciliation-internal",
   ]);
   const [mvp, follow, reconciliation] = lanes(html).map(lane => lane.text);
   assert.match(mvp, /^\|2 of 4\| merged\|2 left\| · \|1 blocked\|/);
@@ -82,7 +82,7 @@ test("ESM-134: the counts are the whole map's, whatever the filters show, and th
   const view = getStoryMapPage(map, engineer, { searchParams: new URLSearchParams("q=S-1"), now });
   const html = render(view);
   const [mvp] = lanes(html);
-  assert.equal(mvp.href, "?q=S-1&view=analytics&show=release&release=builder-mvp&completed=merged");
+  assert.equal(mvp.href, "?q=S-1&view=analytics&show=release&release=builder-mvp");
   assert.match(mvp.text, /2 of 4 stories merged/);
 });
 

@@ -10,12 +10,12 @@ import { storyMapAnchorId, storyMapPermalink } from "./permalink.js";
 import { filterStoryMapActions, countStoryMapActions, storyMapActionItemTypes, type StoryMapAction, type StoryMapActionFilter, type StoryMapActionGroup } from "./actions.js";
 import type { ReleaseImpact, StoryMapJob } from "./schema.js";
 import { releaseLaneProgress } from "./release-progress.js";
-import { analyticsWindow, storyMapAnalytics, type AnalyticsBucket, type AnalyticsBurn, type AnalyticsMeasure, type AnalyticsMilestone, type AnalyticsPeriod, type AnalyticsTotals, type AnalyticsUnits, type AnalyticsView, type AnalyticsWeeks, type StoryMapAnalytics } from "./analytics.js";
+import { analyticsTimeOf, analyticsWindow, storyMapAnalytics, type AnalyticsBucket, type AnalyticsBurn, type AnalyticsMeasure, type AnalyticsMilestone, type AnalyticsPeriod, type AnalyticsTime, type AnalyticsTotals, type AnalyticsUnits, type AnalyticsView, type AnalyticsWeeks, type StoryMapAnalytics } from "./analytics.js";
 import { defaultBurnRelease, releaseBurn } from "./burn.js";
 import { ReleaseProgressView } from "./react-burn.js";
 import { baselineGapText, baselineScopeText, baselineSinceText } from "./release-baseline.js";
 import { storyMapFlow } from "./flow.js";
-import { FlowView, ScopeView, type DeliveryViewContext } from "./react-delivery.js";
+import { FlowView, type DeliveryViewContext } from "./react-delivery.js";
 import { storyMapLeadTimes, type LeadTimeBucket, type LeadTimeGap, type ShipDelayGap, type StoryLeadTime, type StoryMapLeadTimes } from "./lead-time.js";
 import { storyMapAuthor, storyMapCommit, storyMapLicense, storyMapRepositoryUrl, storyMapVersion } from "./version.js";
 import { present } from "./present.js";
@@ -1472,15 +1472,15 @@ function paragraphs(text: string) {
 
 /**
  * The release panel's baseline line (ESM-136): the baseline date, the scope then and the net
- * change since, linking to the Analytics tab's Scope view, or how to set a baseline.
+ * change since, linking to Release progress in the Analytics tab, which draws it, or how to set a baseline.
  */
-function ReleaseBaselineLine({ release, locale, scopeHref }: { release: InternalReleaseLabel; locale: string; scopeHref?: string }) {
+function ReleaseBaselineLine({ release, locale, progressHref }: { release: InternalReleaseLabel; locale: string; progressHref?: string }) {
   const baseline = release.baseline;
   if (!baseline) {
     return <p className="esm-release-baseline esm-release-baseline-none">No baseline. When the team agrees this release's scope, a person sets one in a pull request with <code>{`story-map release-baseline ${release.id}`}</code>.</p>;
   }
   const date = analyticsFormats(locale).date;
-  const link = scopeHref && <> <a href={scopeHref}>Open the Scope view in Analytics</a></>;
+  const link = progressHref && <> <a href={progressHref}>Open Release progress in Analytics</a></>;
   if (!baseline.scope || !baseline.totals) {
     return <p className="esm-release-baseline"><strong>{`Baseline ${date(`${baseline.date}T00:00:00Z`)}:`}</strong>{` ${baselineGapText(baseline, date)}`}{link}</p>;
   }
@@ -1492,12 +1492,12 @@ function ReleaseBaselineLine({ release, locale, scopeHref }: { release: Internal
   );
 }
 
-function ReleaseDetail({ release, panelId, permalink, stories, storyPanelIds, storyPanelIdsById, releaseTitles, filtered, webAgents, repository, actions, locale, scopeHref }: {
+function ReleaseDetail({ release, panelId, permalink, stories, storyPanelIds, storyPanelIdsById, releaseTitles, filtered, webAgents, repository, actions, locale, progressHref }: {
   release: InternalReleaseLabel;
   /** The board's locale, for the baseline's date. */
   locale: string;
-  /** The Analytics tab's Scope view for the release. Undefined when the board has no tabs. */
-  scopeHref?: string;
+  /** The release in the Analytics tab's Release progress view. Undefined when the board has no tabs. */
+  progressHref?: string;
   /** Each story's panel ID, by story ID, for the suggested order. */
   storyPanelIdsById: ReadonlyMap<string, string>;
   releaseTitles: ReadonlyMap<string, string>;
@@ -1569,7 +1569,7 @@ function ReleaseDetail({ release, panelId, permalink, stories, storyPanelIds, st
         <h4 id={`${panelId}-stories`}>Stories</h4>
         <p className="esm-release-progress">{releaseProgress(release.storyCounts)}</p>
         {release.estimates && <p className="esm-release-estimate-note">{releaseEstimateNote(release.estimates)}</p>}
-        <ReleaseBaselineLine release={release} locale={locale} {...(scopeHref ? { scopeHref } : {})} />
+        <ReleaseBaselineLine release={release} locale={locale} {...(progressHref ? { progressHref } : {})} />
         {groups.map(group => (
           <div className="esm-release-group" key={group.status}>
             <h5><Status status={group.status} /></h5>
@@ -2076,12 +2076,10 @@ function BoardTabs({ current, filter, preservedParams, stories, personas, action
   );
 }
 
-const analyticsPeriodChoices: readonly [AnalyticsPeriod, string][] = [["day", "Day"], ["week", "Week"], ["month", "Month"]];
-const analyticsMilestoneChoices: readonly [AnalyticsMilestone, string][] = [["merged", "Merged"], ["shipped", "Shipped"]];
-const analyticsMeasureChoices: readonly [AnalyticsMeasure, string][] = [["stories", "Chart stories"], ["points", "Chart points"], ["tokens", "Chart tokens"], ["spend", "Chart spend"]];
-const analyticsBurnChoices: readonly [AnalyticsBurn, string][] = [["up", "Burn-up"], ["down", "Burn-down"]];
-const analyticsUnitChoices: readonly [AnalyticsUnits, string][] = [["stories", "Stories"], ["points", "Points"]];
-const analyticsWeekChoiceLabels: readonly [string, string][] = [["8", "Last 8 weeks"], ["12", "Last 12 weeks"]];
+const analyticsMeasureChoices: readonly [AnalyticsMeasure, string][] = [["stories", "Stories"], ["points", "Points"], ["tokens", "Tokens"], ["spend", "Spend"]];
+const analyticsTimeChoices: readonly [AnalyticsTime, string][] = [
+  ["8d", `Last ${analyticsWindow.day} days, by day`], ["8w", "Last 8 weeks, by week"], ["12w", "Last 12 weeks, by week"], ["6m", `Last ${analyticsWindow.month} months, by month`],
+];
 /** The Delivered view's window, such as “last 8 days” or, by week, “last 12 weeks”. */
 function analyticsWindowText(period: AnalyticsPeriod, weeks: AnalyticsWeeks = 8) {
   return period === "week" ? `last ${weeks} weeks` : period === "day" ? `last ${analyticsWindow.day} days` : `last ${analyticsWindow.month} months`;
@@ -2203,11 +2201,11 @@ function laneProgressHref(filter: NonNullable<StoryMapView["filter"]>, preserved
   params.set("view", "analytics");
   params.set("show", "release");
   params.set("release", release.id);
-  params.set("completed", releaseLaneProgress(release.storyCounts)?.milestone ?? "merged");
+  if (releaseLaneProgress(release.storyCounts)?.milestone === "shipped") params.set("completed", "shipped");
   return `?${params}`;
 }
 
-/** An Analytics view for one release, such as the Scope view a release panel links to. */
+/** An Analytics view for one release, such as the Release progress view a release panel links to. */
 function analyticsViewHref(filter: NonNullable<StoryMapView["filter"]>, preservedParams: Readonly<Record<string, string>> | undefined, show: AnalyticsView, release: string) {
   const params = boardParams(filter, preservedParams);
   params.set("view", "analytics");
@@ -2245,18 +2243,8 @@ function AgentIcon() {
   );
 }
 
-const analyticsViewChoices: readonly [AnalyticsView, string][] = [["periods", "Delivered"], ["release", "Release progress"], ["scope", "Scope"], ["lead", "Lead time"], ["flow", "Flow"]];
-
-/**
- * The release the Scope view shows: the chosen one, or else the first with a baseline, the first
- * with work in progress, or the first release. The Scope view always shows one release.
- */
-function scopeViewRelease(map: InternalView, chosen: string | undefined) {
-  return map.releases.find(item => item.id === chosen)
-    ?? map.releases.find(item => item.baseline)
-    ?? map.releases.find(item => item.storyCounts["in-progress"] > 0)
-    ?? map.releases[0];
-}
+// Scope since baseline is part of Release progress (ESM-224), so it has no tab.
+const analyticsViewChoices: readonly [AnalyticsView, string][] = [["periods", "Delivered"], ["release", "Release progress"], ["lead", "Lead time"], ["flow", "Flow"]];
 
 const hourMs = 60 * 60 * 1000;
 const dayMs = 24 * hourMs;
@@ -2823,17 +2811,66 @@ function inProgressFirst(choices: readonly [string, string][], first: string | u
   return found ? [found, ...choices.filter(choice => choice !== found)] : [...choices];
 }
 
-/** Each view's menus, in order. Delivered offers a window only by week. */
-function ownAnalyticsMenus(show: AnalyticsView, period: AnalyticsPeriod) {
+type AnalyticsControl = "release" | "measure" | "time" | "completed";
+
+/** Each view's controls on the bar, always in this order (ESM-224): Release, Measure, Time and the Shipped only switch. */
+function ownAnalyticsControls(show: AnalyticsView): readonly AnalyticsControl[] {
+  if (show === "release") return ["release", "measure", "time", "completed"];
   if (show === "lead") return ["release", "completed"];
-  if (show === "scope" || show === "flow") return ["release"];
-  if (show === "release") return ["release", "burn", "units", "window", "completed"];
-  return ["period", ...(period === "week" ? ["window"] : []), "completed", "chart"];
+  if (show === "flow") return ["release", "time"];
+  return ["measure", "time", "completed"];
+}
+
+const countsStoriesOrPoints = (measure: AnalyticsMeasure): measure is AnalyticsUnits => measure === "stories" || measure === "points";
+
+/**
+ * The measure and time a link keeps for every view: what the open view shows, or, when it can't
+ * show the choice another view made, that choice, such as Tokens or Last 6 months for Delivered.
+ */
+function sharedAnalyticsChoices({ show, chart, units, period, weeks }: AnalyticsChoices): { measure: AnalyticsMeasure; time: AnalyticsTime } {
+  const measure = show === "periods" ? chart
+    : show === "release" ? (units === "stories" && !countsStoriesOrPoints(chart) ? chart : units)
+    : chart === "stories" ? units : chart;
+  // An older Release progress link can choose 12 weeks without a period, so it keeps them.
+  const time = show !== "periods" && period === "day" && weeks === 12 ? "12w" : analyticsTimeOf(period, weeks);
+  return { measure, time };
+}
+
+/** The choices an Analytics link keeps, each left out when it is the default, to keep links short. */
+function keptAnalyticsChoices(choices: AnalyticsChoices): readonly [AnalyticsControl | "burn", string | undefined][] {
+  const { measure, time } = sharedAnalyticsChoices(choices);
+  return [
+    ["release", choices.release],
+    ["measure", measure === "stories" ? undefined : measure],
+    ["time", time === "8d" ? undefined : time],
+    ["completed", choices.completed === "shipped" ? "shipped" : undefined],
+    ["burn", choices.burn === "up" ? undefined : choices.burn],
+  ];
+}
+
+/** A link to an Analytics view, or to Release progress drawn the other way, keeping every other choice. */
+function analyticsChoiceHref(params: URLSearchParams, choices: AnalyticsChoices, view: AnalyticsView, burn: AnalyticsBurn = choices.burn) {
+  const copy = new URLSearchParams(params);
+  if (view !== "periods") copy.set("show", view);
+  for (const [name, value] of keptAnalyticsChoices({ ...choices, burn })) if (value) copy.set(name, value);
+  return `?${copy}`;
+}
+
+/** The Analytics bar's Shipped only switch: off counts a story when it merges, on when it ships. */
+function ShippedOnlySwitch({ on, hintId }: { on: boolean; hintId: string }) {
+  return (
+    <label className="esm-released-switch">
+      Shipped only
+      {/* biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox gives the switch its checked state, and a fixed aria-checked would go stale when it flips. HTML-ARIA says not to set it on a checkbox. */}
+      <input type="checkbox" role="switch" name="completed" value="shipped" defaultChecked={on} aria-describedby={hintId} />
+    </label>
+  );
 }
 
 /**
- * The Analytics tab's view tabs and its options form. Each view keeps the others' choices, as
- * links and as hidden fields, so switching views and back changes nothing.
+ * The Analytics tab's one bar (ESM-224): the view tabs, then the Release, Measure and Time menus
+ * the view uses, then the Shipped only switch. Each view keeps the others' choices, as links and as
+ * hidden fields, so switching views and back changes nothing.
  */
 function AnalyticsToolbar({ map, choices, params, hintId, releaseShown }: {
   map: InternalView;
@@ -2843,74 +2880,67 @@ function AnalyticsToolbar({ map, choices, params, hintId, releaseShown }: {
   /** The release Release progress shows, chosen or by default. */
   releaseShown?: string;
 }) {
-  const { period, completed, chart, show, release, burn, units, weeks } = choices;
-  // Release progress's choices only go in links when they are not the defaults, to keep links short.
-  const kept: [string, string | undefined][] = [
-    ["period", period], ["completed", completed], ["chart", chart], ["release", release],
-    ["burn", burn === "up" ? undefined : burn], ["units", units === "stories" ? undefined : units], ["window", weeks === 8 ? undefined : String(weeks)],
-  ];
-  const viewHref = (view: AnalyticsView) => {
-    const copy = new URLSearchParams(params);
-    if (view !== "periods") copy.set("show", view);
-    for (const [name, value] of kept) if (value) copy.set(name, value);
-    return `?${copy}`;
-  };
+  const { show, release, chart, units, period, weeks, completed } = choices;
   const hidden = new URLSearchParams(params);
   if (show !== "periods") hidden.set("show", show);
-  // The view's own menus send their values, so only the others' go as hidden fields.
-  const own = ownAnalyticsMenus(show, period);
-  for (const [name, value] of kept) if (value && !own.includes(name)) hidden.set(name, value);
+  // The view's own controls send their values, so only the others' go as hidden fields.
+  const own = ownAnalyticsControls(show);
+  for (const [name, value] of keptAnalyticsChoices(choices)) if (value && !(own as readonly string[]).includes(name)) hidden.set(name, value);
   const select = (name: string, label: string, value: string, options: readonly (readonly [string, string])[]) => (
-    <select className="esm-select" name={name} aria-label={label} aria-describedby={hintId} defaultValue={value}>
+    <select key={name} className="esm-select" name={name} aria-label={label} aria-describedby={hintId} defaultValue={value}>
       {options.map(([choice, text]) => <option key={choice} value={choice}>{text}</option>)}
     </select>
   );
   const releaseChoices: [string, string][] = map.releases.map(item => [item.id, item.title]);
-  const menus: Record<string, [string, string, readonly (readonly [string, string])[]]> = {
-    // Lead time and Flow can cover every release; Release progress and Scope always show one.
-    release: show === "lead" || show === "flow" ? ["Release", release ?? "", [["", "All releases"], ...releaseChoices]]
-      // Scope always shows one release: the chosen one, or the first with a baseline.
-      : show === "scope" ? ["Release", scopeViewRelease(map, release)?.id ?? "", releaseChoices]
-      : ["Release", releaseShown ?? "", inProgressFirst(releaseChoices, defaultBurnRelease(map.releases))],
-    burn: ["Chart", burn, analyticsBurnChoices],
-    units: ["Units", units, analyticsUnitChoices],
-    window: ["Window", String(weeks), analyticsWeekChoiceLabels],
-    period: ["Period", period, analyticsPeriodChoices],
-    completed: ["Completed when", completed, analyticsMilestoneChoices],
-    chart: ["Chart", chart, analyticsMeasureChoices],
+  // Where the view shows a fallback, such as Stories for Tokens or 8 weeks for 6 months, that option
+  // sends the choice it stands in for, so changing another control keeps it for the other views.
+  const shared = sharedAnalyticsChoices(choices);
+  const storiesValue = units === "stories" && !countsStoriesOrPoints(shared.measure) ? shared.measure : "stories";
+  const eightWeeksValue = shared.time === "8w" || shared.time === "6m" ? shared.time : "";
+  const controls: Record<AnalyticsControl, () => ReactNode> = {
+    // Lead time and Flow can cover every release; Release progress always shows one.
+    release: () => (show === "release"
+      ? select("release", "Release", releaseShown ?? "", inProgressFirst(releaseChoices, defaultBurnRelease(map.releases)))
+      : select("release", "Release", release ?? "", [["", "All releases"], ...releaseChoices])),
+    // Release progress counts stories or points, so Tokens or Spend leaves it on stories.
+    measure: () => (show === "release"
+      ? select("measure", "Measure", units === "points" ? "points" : storiesValue, [[storiesValue, "Stories"], ["points", "Points"]])
+      : select("measure", "Measure", chart, analyticsMeasureChoices)),
+    time: () => (show === "periods"
+      ? select("time", "Time", analyticsTimeOf(period, weeks), analyticsTimeChoices)
+      : select("time", "Time", weeks === 12 ? "12w" : eightWeeksValue, [[eightWeeksValue, "Last 8 weeks"], ["12w", "Last 12 weeks"]])),
+    completed: () => <ShippedOnlySwitch key="completed" on={completed === "shipped"} hintId={hintId} />,
   };
-  // The view tabs and the menus share one row, which wraps on narrow screens. The tabs and the
-  // menus' labels and values say what the view shows, so there is no separate heading here.
+  // The view tabs and the controls share one row, which wraps on narrow screens. The tabs and the
+  // menus' values say what the view shows, so there is no separate heading here.
   return (
     <div className="esm-toolbar esm-analytics-toolbar">
       <nav className="esm-analytics-views" aria-label="Analytics views">
         {analyticsViewChoices.map(([value, label]) => (
-          <a key={value} className="esm-analytics-view" href={viewHref(value)} aria-current={value === show ? "page" : undefined}>{label}</a>
+          <a key={value} className="esm-analytics-view" href={analyticsChoiceHref(params, choices, value)} aria-current={value === show ? "page" : undefined}>{label}</a>
         ))}
       </nav>
       <form className="esm-filters" method="get" aria-label="Analytics options">
         {[...hidden].map(([name, value], index) => <input key={`${name}-${index}`} type="hidden" name={name} value={value} />)}
         <span className="esm-visually-hidden" id={hintId} data-esm-filter-hint="" />
-        {own.map(name => {
-          const [label, value, options] = menus[name];
-          return <Fragment key={name}>{select(name, label, value, options)}</Fragment>;
-        })}
+        {own.map(name => controls[name]())}
         <button type="submit" className="esm-button esm-apply">Apply</button>
       </form>
     </div>
   );
 }
 
-/** The Analytics tab's Scope (ESM-136), Lead time (ESM-135) and Flow (ESM-138) views, with the board's formats and links. */
-function AnalyticsViewPage({ map, show, completed, release, settings, baseId, storyHref, links }: {
+/** The Analytics tab's Lead time (ESM-135) and Flow (ESM-138) views, with the board's formats and links. */
+function AnalyticsViewPage({ map, show, completed, release, weeks, settings, baseId, storyHref }: {
   map: InternalView & { history: NonNullable<InternalView["history"]> };
-  show: "scope" | "lead" | "flow";
+  show: "lead" | "flow";
   completed: AnalyticsMilestone;
   release?: string;
+  /** The weeks Flow shows. */
+  weeks: AnalyticsWeeks;
   settings: DateSettings;
   baseId: string;
   storyHref: (id: string) => string | undefined;
-  links: RepositoryLinker;
 }) {
   if (show === "lead") {
     const releaseLabel = map.releases.find(item => item.id === release);
@@ -2925,22 +2955,14 @@ function AnalyticsViewPage({ map, show, completed, release, settings, baseId, st
     duration: leadTimeFormats(settings.locale).duration,
     historyNote: knownFrom => historyKnownText(formats, { complete: history.complete, generatedAt: history.generatedAt, ...(knownFrom ? { knownFrom } : {}) }),
     storyHref,
-    pullRequestHref: links.pullRequest,
-    commitHref: links.commit,
     releaseName: id => {
       const found = map.releases.find(item => item.id === id);
       return found ? releaseShortName(found.title) : id;
     },
     baseId,
   };
-  if (show === "scope") {
-    const chosen = scopeViewRelease(map, release);
-    if (!chosen) return <p className="esm-empty">The map has no releases yet.</p>;
-    const titles = new Map(map.stories.map(story => [story.id, story.title]));
-    return <ScopeView release={chosen.id} releaseName={releaseShortName(chosen.title)} {...(chosen.baseline ? { baseline: chosen.baseline } : {})} titles={titles} context={context} now={settings.now.getTime()} />;
-  }
   const releaseLabel = map.releases.find(item => item.id === release);
-  const flow = storyMapFlow({ stories: map.stories, history }, { now: settings.now, ...(releaseLabel ? { release: releaseLabel.id } : {}) });
+  const flow = storyMapFlow({ stories: map.stories, history }, { now: settings.now, days: weeks * 7, ...(releaseLabel ? { release: releaseLabel.id } : {}) });
   return <FlowView flow={flow} scopeName={releaseLabel ? releaseShortName(releaseLabel.title) : "all releases"} context={context} />;
 }
 
@@ -3145,11 +3167,11 @@ function DeliveredView({ map, choices, settings, baseId }: {
 }
 
 /**
- * The Analytics tab: the Delivered, Release progress, Scope, Lead time and Flow views, under one
- * row of view tabs and menus. Its options are a form, so they work without JavaScript, and board.js applies
+ * The Analytics tab: the Delivered, Release progress, Lead time and Flow views, under one
+ * bar of view tabs, menus and a switch. Its options are a form, so they work without JavaScript, and board.js applies
  * them as soon as they change. Internal viewers only.
  */
-function AnalyticsPage({ map, filter, preservedParams, settings, baseId, storyHref, links }: {
+function AnalyticsPage({ map, filter, preservedParams, settings, baseId, storyHref }: {
   map: InternalView;
   filter: NonNullable<StoryMapView["filter"]>;
   preservedParams?: Readonly<Record<string, string>>;
@@ -3157,26 +3179,32 @@ function AnalyticsPage({ map, filter, preservedParams, settings, baseId, storyHr
   baseId: string;
   /** A story's permalink, for the views' links. Undefined when the board has no valid base. */
   storyHref: (id: string) => string | undefined;
-  /** Commit and pull request links, for the Scope view's changes. */
-  links: RepositoryLinker;
 }) {
   const choices: AnalyticsChoices = filter.analytics ?? { period: "day", completed: "merged", chart: "stories", show: "periods", burn: "up", units: "stories", weeks: 8 };
-  const { completed, show, release } = choices;
+  const { completed, release } = choices;
+  // Scope joined Release progress (ESM-224), so a view built from older props opens that.
+  const show = choices.show === "scope" ? "release" : choices.show;
   // The form keeps the board's other parameters, so the tabs still lead back to the same map.
   const params = boardParams(filter, preservedParams);
   params.set("view", "analytics");
   // Release progress always shows one release: the chosen one, or the one in progress.
   const burnRelease = show === "release" ? map.releases.find(item => item.id === (release ?? defaultBurnRelease(map.releases))) : undefined;
-  const toolbar = <AnalyticsToolbar map={map} choices={choices} params={params} hintId={`${baseId}-analytics-hint`} {...(burnRelease ? { releaseShown: burnRelease.id } : {})} />;
+  const toolbar = <AnalyticsToolbar map={map} choices={{ ...choices, show }} params={params} hintId={`${baseId}-analytics-hint`} {...(burnRelease ? { releaseShown: burnRelease.id } : {})} />;
   if (!map.history) return <>{toolbar}<AnalyticsSetup baseId={baseId} /></>;
   const withHistory = { ...map, history: map.history };
-  if (show === "scope" || show === "lead" || show === "flow") {
-    return <>{toolbar}<AnalyticsViewPage map={withHistory} show={show} completed={completed} {...(release ? { release } : {})} settings={settings} baseId={baseId} storyHref={storyHref} links={links} /></>;
+  if (show === "lead" || show === "flow") {
+    return <>{toolbar}<AnalyticsViewPage map={withHistory} show={show} completed={completed} {...(release ? { release } : {})} weeks={choices.weeks} settings={settings} baseId={baseId} storyHref={storyHref} /></>;
   }
   if (show === "release" && burnRelease) {
     const result = releaseBurn(withHistory, { release: burnRelease.id, milestone: completed, weeks: choices.weeks, now: settings.now, noHistory: !!burnRelease.noHistory });
     const titles = new Map(map.releases.map(item => [item.id, item.title]));
-    return <>{toolbar}<ReleaseProgressView result={result} release={burnRelease} releaseTitles={titles} units={choices.units} burn={choices.burn} locale={settings.locale} captionId={`${baseId}-burn-caption`} /></>;
+    const burnHrefs = { up: analyticsChoiceHref(params, { ...choices, show }, "release", "up"), down: analyticsChoiceHref(params, { ...choices, show }, "release", "down") };
+    return (
+      <>
+        {toolbar}
+        <ReleaseProgressView result={result} release={burnRelease} releaseTitles={titles} units={choices.units} burn={choices.burn} burnHrefs={burnHrefs} locale={settings.locale} captionId={`${baseId}-burn-caption`} />
+      </>
+    );
   }
   return <>{toolbar}<DeliveredView map={withHistory} choices={choices} settings={settings} baseId={baseId} /></>;
 }
@@ -3969,7 +3997,6 @@ function personaSummary(chosen: readonly StoryMapLabel[], total: number) {
  * choice when the menu closes. Customer personas have no avatars, so their options show the title alone.
  */
 function PersonaMenu({ personas, chosen, hintId }: { personas: readonly (PersonaLabel | StoryMapLabel)[]; chosen: readonly string[]; hintId: string }) {
-  const picked = new Set(chosen.length ? chosen : personas.map(persona => persona.id));
   return (
     <details className="esm-menu esm-persona-menu">
       <summary className="esm-select esm-menu-button" data-esm-focus="persona" aria-describedby={hintId}>
@@ -3977,16 +4004,22 @@ function PersonaMenu({ personas, chosen, hintId }: { personas: readonly (Persona
       </summary>
       <fieldset className="esm-menu-panel">
         <legend className="esm-visually-hidden">Show stories for these personas</legend>
-        {personas.map(persona => (
-          <label key={persona.id} className="esm-menu-option">
-            <input type="checkbox" name="persona" value={persona.id} defaultChecked={picked.has(persona.id)} />
-            {"initials" in persona && <PersonaAvatar persona={persona} />}
-            {persona.title}
-          </label>
-        ))}
+        <PersonaOptions personas={personas} chosen={chosen} />
       </fieldset>
     </details>
   );
+}
+
+/** A checkbox per persona, all ticked by default, for the persona menu and the Filters menu. */
+function PersonaOptions({ personas, chosen }: { personas: readonly (PersonaLabel | StoryMapLabel)[]; chosen: readonly string[] }) {
+  const picked = new Set(chosen.length ? chosen : personas.map(persona => persona.id));
+  return personas.map(persona => (
+    <label key={persona.id} className="esm-menu-option">
+      <input type="checkbox" name="persona" value={persona.id} defaultChecked={picked.has(persona.id)} />
+      {"initials" in persona && <PersonaAvatar persona={persona} />}
+      {persona.title}
+    </label>
+  ));
 }
 
 const statusFilterLabels: Record<StoryStatusFilter, string> = { ...storyStatusLabels, stalled: "Stalled" };
@@ -4011,8 +4044,6 @@ function StatusMenu({ status, internal, stalled, hintId }: {
   stalled: boolean;
   hintId: string;
 }) {
-  const choices: readonly StoryStatusFilter[] = internal ? [...storyStatuses, ...(stalled ? ["stalled" as const] : [])] : customerStoryStatuses;
-  const chosen = new Set<StoryStatusFilter>(status ?? (internal ? activeStoryStatuses : customerStoryStatuses));
   return (
     <details className="esm-menu esm-status-menu">
       <summary className="esm-select esm-menu-button" data-esm-focus="status" aria-describedby={hintId}>
@@ -4020,23 +4051,225 @@ function StatusMenu({ status, internal, stalled, hintId }: {
       </summary>
       <fieldset className="esm-menu-panel">
         <legend className="esm-visually-hidden">Show stories with these statuses</legend>
-        {choices.map(choice => (
-          <label key={choice} className="esm-menu-option">
-            <input type="checkbox" name="status" value={choice} defaultChecked={chosen.has(choice)} />
-            {statusFilterLabels[choice]}
-          </label>
-        ))}
+        <StatusOptions status={status} internal={internal} stalled={stalled} />
       </fieldset>
     </details>
   );
+}
+
+/** A checkbox per status, plus Stalled when the view flags stalled stories, for the status menu and the Filters menu. */
+function StatusOptions({ status, internal, stalled }: { status: readonly StoryStatusFilter[] | undefined; internal: boolean; stalled: boolean }) {
+  const choices: readonly StoryStatusFilter[] = internal ? [...storyStatuses, ...(stalled ? ["stalled" as const] : [])] : customerStoryStatuses;
+  const chosen = new Set<StoryStatusFilter>(status ?? (internal ? activeStoryStatuses : customerStoryStatuses));
+  return choices.map(choice => (
+    <label key={choice} className="esm-menu-option">
+      <input type="checkbox" name="status" value={choice} defaultChecked={chosen.has(choice)} />
+      {statusFilterLabels[choice]}
+    </label>
+  ));
 }
 
 function hiddenSummary({ blocked, cut }: { blocked: number; cut: number }) {
   return [blocked && `${blocked} blocked`, cut && `${cut} cut`].filter(Boolean).join(" and ");
 }
 
+type BoardFilter = NonNullable<StoryMapView["filter"]>;
+
+/** A filter that is on, as the chip under the internal bar shows it, and the link that removes it. */
+interface FilterChip {
+  key: string;
+  label: string;
+  /** The full wording, when the label is shortened. */
+  title?: string;
+  href: string;
+}
+
+/** Shortens a job's motivation for its chip, keeping whole words. */
+function shortText(text: string, max = 48) {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > 0 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
+/** The status chip's wording: as the status button would say it, or “Active and Blocked” for the default statuses and more. */
+function statusChipLabel(status: readonly StoryStatusFilter[]) {
+  const extra = status.filter(choice => !(activeStoryStatuses as readonly StoryStatusFilter[]).includes(choice));
+  const allActive = activeStoryStatuses.every(choice => status.includes(choice));
+  if (!allActive || storyStatuses.every(choice => status.includes(choice))) return statusSummary(status, true);
+  return listNames(["Active", ...extra.map(choice => statusFilterLabels[choice])]);
+}
+
+function sameStatuses(status: readonly StoryStatusFilter[], expected: readonly StoryStatusFilter[]) {
+  return status.length === expected.length && expected.every(choice => status.includes(choice));
+}
+
+/**
+ * The chips for the internal board's filters that differ from the default, in the Filters
+ * menu's order, then the job and activity filters the Personas tab's links set. Each chip's
+ * link keeps every other filter. The default Active status has none, nor do Search and
+ * Shipped as Released, which show their state on the bar.
+ */
+function filterChips({ filter, personas, activities, preservedParams }: {
+  filter: BoardFilter;
+  personas: readonly PersonaLabel[];
+  activities: readonly StoryMapLabel[];
+  preservedParams?: Readonly<Record<string, string>>;
+}): FilterChip[] {
+  const without = (change: Partial<BoardFilter>, persona = filter.persona ?? []) => `?${boardParams({ ...filter, ...change }, preservedParams, { persona })}`;
+  const chips: FilterChip[] = [];
+  const status = filter.status;
+  if (status && !sameStatuses(status, activeStoryStatuses)) chips.push({ key: "status", label: `Status: ${statusChipLabel(status)}`, href: without({ status: undefined }) });
+  const chosenPersonas = personas.filter(persona => filter.persona?.includes(persona.id));
+  if (chosenPersonas.length && chosenPersonas.length < personas.length) {
+    chips.push({ key: "persona", label: `For: ${personaSummary(chosenPersonas, personas.length)}`, href: without({}, []) });
+  }
+  if (filter.changedWithinDays) {
+    const choice = changedWithinChoices.find(([days]) => days === filter.changedWithinDays);
+    const label = choice ? choice[1].toLowerCase() : `last ${plural(filter.changedWithinDays, "day")}`;
+    chips.push({ key: "changed", label: `Changed: ${label}`, href: without({ changedWithinDays: undefined }) });
+  }
+  const jobs = personas.flatMap(persona => persona.jobs).filter(job => filter.job?.includes(job.id));
+  if (jobs.length) {
+    const [job] = jobs;
+    chips.push(jobs.length === 1 && job
+      ? { key: "job", label: `Job: ${shortText(job.motivation)}`, title: `When ${job.situation}, I want ${job.motivation}, so that ${withoutFinalPunctuation(job.outcome)}.`, href: without({ job: undefined }) }
+      : { key: "job", label: `Jobs: ${jobs.length}`, href: without({ job: undefined }) });
+  }
+  const chosenActivities = activities.filter(activity => filter.activity?.includes(activity.id));
+  if (chosenActivities.length) {
+    chips.push({ key: "activity", label: `${chosenActivities.length === 1 ? "Activity" : "Activities"}: ${listNames(chosenActivities.map(activity => activity.title))}`, href: without({ activity: undefined }) });
+  }
+  return chips;
+}
+
+/** The “When stories changed” choices, as radio buttons in the Filters menu. */
+function ChangedOptions({ days }: { days?: number }) {
+  const chosen = days ? `${days}d` : "";
+  return [["", "All time"] as const, ...changedWithinChoices.map(([value, label]) => [`${value}d`, label] as const)].map(([value, label]) => (
+    <label key={value} className="esm-menu-option">
+      <input type="radio" name="changed" value={value} defaultChecked={value === chosen} />
+      {label}
+    </label>
+  ));
+}
+
+/**
+ * The internal bar's Filters menu: Status, For and Changed in one panel, applied together. A
+ * `<details>` element opens it and its Apply button submits the form, so it works without
+ * JavaScript. board.js applies the choices when the menu closes. The button counts the chips.
+ */
+function FiltersMenu({ filter, personas, showChanged, stalled, count, clearHref, hintId }: {
+  filter: BoardFilter;
+  personas: readonly PersonaLabel[];
+  showChanged: boolean;
+  stalled: boolean;
+  count: number;
+  clearHref: string;
+  hintId: string;
+}) {
+  return (
+    <details className="esm-menu esm-filters-menu">
+      <summary className="esm-select esm-menu-button" data-esm-focus="filters" aria-describedby={hintId}>
+        Filters
+        {count > 0 && <span className="esm-filter-count"><span className="esm-visually-hidden">, </span>{count}<span className="esm-visually-hidden"> on</span></span>}
+      </summary>
+      <div className="esm-menu-panel esm-filters-panel">
+        <fieldset>
+          <legend>Status</legend>
+          <StatusOptions status={filter.status} internal stalled={stalled} />
+        </fieldset>
+        {personas.length > 0 && (
+          <fieldset>
+            <legend>For</legend>
+            <PersonaOptions personas={personas} chosen={filter.persona ?? []} />
+          </fieldset>
+        )}
+        {showChanged && (
+          <fieldset>
+            <legend>Changed</legend>
+            <ChangedOptions days={filter.changedWithinDays} />
+          </fieldset>
+        )}
+        <p className="esm-filters-foot">
+          <a href={clearHref}>Clear filters</a>
+          <button type="submit" className="esm-button esm-filters-apply">Apply</button>
+        </p>
+      </div>
+    </details>
+  );
+}
+
+/** Under the internal bar: a chip for each filter that is on, the story count and Clear filters. */
+function FilterChips({ chips, shown, total, clearHref }: { chips: readonly FilterChip[]; shown: number; total: number; clearHref: string }) {
+  return (
+    <p className="esm-filter-results esm-filter-chips" role="status">
+      {chips.map(chip => (
+        <a key={chip.key} className="esm-chip" href={chip.href} title={chip.title}>
+          {chip.label}
+          <span aria-hidden="true">×</span>
+          <span className="esm-visually-hidden">, remove</span>
+        </a>
+      ))}
+      <span>{shown === 0 ? "No stories match these filters." : `Showing ${shown} of ${storyCount(total)}.`}</span>
+      <a href={clearHref}>Clear filters</a>
+    </p>
+  );
+}
+
+/** The customer view's summary under its bar: the story count, the chosen activities and Clear filters. */
+function CustomerFilterResults({ filter, shown, activities, preservedParams, clearHref }: {
+  filter: BoardFilter;
+  shown: number;
+  activities: readonly StoryMapLabel[];
+  preservedParams?: Readonly<Record<string, string>>;
+  clearHref: string;
+}) {
+  const chosenActivities = activities.filter(activity => filter.activity?.includes(activity.id));
+  const withoutActivity = `?${boardParams({ ...filter, activity: undefined }, preservedParams)}`;
+  return (
+    <p className="esm-filter-results" role="status">
+      {shown === 0 ? "No stories match these filters." : `Showing ${shown} of ${storyCount(filter.total)}.`}{" "}
+      {chosenActivities.length > 0 && <>
+        {`Stories in ${listNames(chosenActivities.map(activity => activity.title))}. `}
+        <a href={withoutActivity}>Show every activity</a>{" · "}
+      </>}
+      <a href={clearHref}>Clear filters</a>
+    </p>
+  );
+}
+
+/** The filters with no control on the bar, kept by the form: the Personas tab's job and activity links, expanded activities and the version. */
+function KeptFilterInputs({ filter }: { filter: BoardFilter }) {
+  return (
+    <>
+      {(filter.job ?? []).map(job => <input key={job} type="hidden" name="job" value={job} />)}
+      {(filter.activity ?? []).map(activity => <input key={activity} type="hidden" name="activity" value={activity} />)}
+      {filter.expand?.length ? <input type="hidden" name="expand" value={filter.expand.join(",")} /> : null}
+      {filter.version ? <input type="hidden" name="version" value={filter.version} /> : null}
+    </>
+  );
+}
+
+function SearchField({ query }: { query?: string }) {
+  return (
+    <label className="esm-search">
+      <svg className="esm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+        <circle cx="7" cy="7" r="4.6" />
+        <path d="m10.5 10.5 3.5 3.5" />
+      </svg>
+      <input type="search" name="q" placeholder="Search stories" aria-label="Search stories" maxLength={100} defaultValue={query ?? ""} />
+    </label>
+  );
+}
+
+/**
+ * The Story map tab's bar. Internal viewers get Search, one Filters menu and Shipped as
+ * Released, then Version, Expand and Export together at the end of the row, with a chip under
+ * it for each filter that is on. The customer view keeps Search and its Status and For menus.
+ */
 function FilterToolbar({ filter, shown, preservedParams, showChanged, internal, stalledAfterWeeks, exportHref, personas, customerPersonas, activities, hasSteps, versionMenu }: {
-  filter: NonNullable<StoryMapView["filter"]>;
+  filter: BoardFilter;
   /** The Version menu, on internal boards whose history has snapshots. */
   versionMenu?: ReactNode;
   /** True when an activity has steps, so the toolbar offers Expand all and Collapse all. */
@@ -4055,15 +4288,22 @@ function FilterToolbar({ filter, shown, preservedParams, showChanged, internal, 
   /** Only passed for internal views. */
   exportHref?: string;
 }) {
-  const filtering = isFiltering(filter);
   const clearHref = `?${new URLSearchParams(preservedParams ?? {})}`;
-  const jobs = personas.flatMap(persona => persona.jobs.map(job => ({ job, persona })));
-  const chosenJobs = jobs.filter(({ job }) => filter.job?.includes(job.id));
-  const withoutJob = `?${boardParams({ ...filter, job: undefined }, preservedParams)}`;
-  const chosenActivities = activities.filter(activity => filter.activity?.includes(activity.id));
-  const withoutActivity = `?${boardParams({ ...filter, activity: undefined }, preservedParams)}`;
+  const chips = internal ? filterChips({ filter, personas, activities, preservedParams }) : [];
   // Empty unless the optional board.js script runs: it explains that the filters apply as soon as they change.
   const hintId = `${useId()}-filter-hint`;
+  const end = (versionMenu || hasSteps || exportHref) && (
+    <span className="esm-toolbar-end">
+      {versionMenu}
+      {hasSteps && (
+        <span className="esm-expand-links">
+          <a className="esm-button" href={expandHref(filter, preservedParams, "all")}>Expand all</a>
+          <a className="esm-button" href={expandHref(filter, preservedParams, [])}>Collapse all</a>
+        </span>
+      )}
+      {exportHref && <ExportMenu href={exportHref} />}
+    </span>
+  );
   return (
     <>
       <div className="esm-toolbar">
@@ -4074,71 +4314,25 @@ function FilterToolbar({ filter, shown, preservedParams, showChanged, internal, 
           {Object.entries(preservedParams ?? {}).map(([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}
-          <label className="esm-search">
-            <svg className="esm-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-              <circle cx="7" cy="7" r="4.6" />
-              <path d="m10.5 10.5 3.5 3.5" />
-            </svg>
-            <input type="search" name="q" placeholder="Search stories" aria-label="Search stories" maxLength={100} defaultValue={filter.query ?? ""} />
-          </label>
+          <SearchField query={filter.query} />
           <span className="esm-visually-hidden" id={hintId} data-esm-filter-hint="" />
-          {/* The job filter has no control of its own: the persona panel's links set it, and the form keeps it. */}
-          {(filter.job ?? []).map(job => <input key={job} type="hidden" name="job" value={job} />)}
-          {/* Nor does the activity filter: the Personas tab's step links set it with the job. */}
-          {(filter.activity ?? []).map(activity => <input key={activity} type="hidden" name="activity" value={activity} />)}
-          {/* Nor do expanded activities: their tiles' links set them, and the form keeps them. */}
-          {filter.expand?.length ? <input type="hidden" name="expand" value={filter.expand.join(",")} /> : null}
-          {/* Nor does the version: the Version menu's links set it. */}
-          {filter.version ? <input type="hidden" name="version" value={filter.version} /> : null}
-          <StatusMenu status={filter.status} internal={internal} stalled={!!stalledAfterWeeks} hintId={hintId} />
-          {personas.length > 0 && <PersonaMenu personas={personas} chosen={filter.persona ?? []} hintId={hintId} />}
-          {customerPersonas.length > 1 && <PersonaMenu personas={customerPersonas} chosen={filter.persona ?? []} hintId={hintId} />}
-          {showChanged && (
-            <select
-              className="esm-select"
-              name="changed"
-              aria-label="Filter by when stories were added or changed status"
-              aria-describedby={hintId}
-              defaultValue={filter.changedWithinDays ? `${filter.changedWithinDays}d` : ""}
-            >
-              <option value="">All time</option>
-              {changedWithinChoices.map(([days, label]) => <option key={days} value={`${days}d`}>{label}</option>)}
-            </select>
-          )}
+          <KeptFilterInputs filter={filter} />
+          {internal
+            ? <FiltersMenu filter={filter} personas={personas} showChanged={showChanged} stalled={!!stalledAfterWeeks} count={chips.length} clearHref={clearHref} hintId={hintId} />
+            : <>
+              <StatusMenu status={filter.status} internal={false} stalled={false} hintId={hintId} />
+              {customerPersonas.length > 1 && <PersonaMenu personas={customerPersonas} chosen={filter.persona ?? []} hintId={hintId} />}
+            </>}
           {internal && <ReleasedSwitch on={!!filter.released} hintId={hintId} />}
+          {/* Without board.js, Apply submits the search and the switch. The Filters menu has its own. */}
           <button type="submit" className="esm-button esm-apply">Apply</button>
-          {versionMenu}
-          {hasSteps && (
-            <span className="esm-expand-links">
-              <a className="esm-button" href={expandHref(filter, preservedParams, "all")}>Expand all</a>
-              <a className="esm-button" href={expandHref(filter, preservedParams, [])}>Collapse all</a>
-            </span>
-          )}
-          {exportHref && <ExportMenu href={exportHref} />}
+          {end}
         </form>
       </div>
-      {/* Blocked and cut stories hidden by the default status filter go unmentioned: the status menu shows them. */}
-      {filtering && (
-        <p className="esm-filter-results" role="status">
-          {shown === 0 ? "No stories match these filters." : `Showing ${shown} of ${storyCount(filter.total)}.`}{" "}
-          {chosenJobs.length > 0 && <>
-            {chosenJobs.length === 1 ? "Stories serving the job " : "Stories serving the jobs "}
-            {chosenJobs.map(({ job, persona }, index) => (
-              <Fragment key={job.id}>
-                {index > 0 && (index === chosenJobs.length - 1 ? " or " : ", ")}
-                “<JobStatement job={job} />” <span className="esm-story-job-persona">({persona.title})</span>
-              </Fragment>
-            ))}
-            {". "}
-            <a href={withoutJob}>Show every job</a>{" · "}
-          </>}
-          {chosenActivities.length > 0 && <>
-            {`Stories in ${listNames(chosenActivities.map(activity => activity.title))}. `}
-            <a href={withoutActivity}>Show every activity</a>{" · "}
-          </>}
-          <a href={clearHref}>Clear filters</a>
-        </p>
-      )}
+      {/* Blocked and cut stories hidden by the default status filter go unmentioned: the Filters menu shows them. */}
+      {internal
+        ? (chips.length > 0 || isFiltering(filter)) && <FilterChips chips={chips} shown={shown} total={filter.total} clearHref={clearHref} />
+        : isFiltering(filter) && <CustomerFilterResults filter={filter} shown={shown} activities={activities} preservedParams={preservedParams} clearHref={clearHref} />}
     </>
   );
 }
@@ -4359,7 +4553,7 @@ export function StoryMapBoard({
         {dependencies && tabs && map.audience === "internal" && (
           <DependenciesPage map={map} scope={dependencies} filter={tabs} preservedParams={preservedParams} storyPanelIds={panelIdsByStory} baseId={baseId} />
         )}
-        {analyticsTab && map.audience === "internal" && <AnalyticsPage map={map} filter={tabs} preservedParams={preservedParams} settings={settings} baseId={baseId} storyHref={id => permalink({ story: id })} links={links} />}
+        {analyticsTab && map.audience === "internal" && <AnalyticsPage map={map} filter={tabs} preservedParams={preservedParams} settings={settings} baseId={baseId} storyHref={id => permalink({ story: id })} />}
         {actionsTab && map.audience === "internal" && (
           <ActionsPage
             groups={actionGroups}
@@ -4525,7 +4719,7 @@ export function StoryMapBoard({
           repository={repository}
           actions={{ groups: actionGroups, links: actionLinks, tabHref: itemActionsHref(release.id) }}
           locale={settings.locale}
-          scopeHref={tabs && analyticsViewHref(tabs, preservedParams, "scope", release.id)}
+          progressHref={tabs && analyticsViewHref(tabs, preservedParams, "release", release.id)}
         />
       ))}
     </section>

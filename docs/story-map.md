@@ -50,7 +50,7 @@ How Auto Story Map works in this repository
 To decide: whether to use delivery plans and the story ID policy.
 More: docs/story-map.md
 
-Parts of the set-up, from auto-story-map 0.7.11
+Parts of the set-up, from auto-story-map 0.8.4
 
 Part               State       Change
 AGENTS.md section  not added   add
@@ -78,9 +78,9 @@ In both modes, the product choices, [delivery plans](#choose-whether-to-use-deli
 
 | Part | Where the version is recorded |
 | --- | --- |
-| The story map section of `AGENTS.md` | The start marker: `<!-- auto-story-map:start 0.7.11 sha256:… -->` |
-| `docs/story-map.md` | A comment on the first line: `<!-- auto-story-map 0.7.11 sha256:… -->` |
-| `.github/workflows/story-map.yml` | A comment on the first line: `# auto-story-map 0.7.11 sha256:…` |
+| The story map section of `AGENTS.md` | The start marker: `<!-- auto-story-map:start 0.8.4 sha256:… -->` |
+| `docs/story-map.md` | A comment on the first line: `<!-- auto-story-map 0.8.4 sha256:… -->` |
+| `.github/workflows/story-map.yml` | A comment on the first line: `# auto-story-map 0.8.4 sha256:…` |
 
 The hash is `sha256:` and the SHA-256 of the part's body, with line endings evened out: for `AGENTS.md`, the text between the start marker's line and `<!-- auto-story-map:end -->`; for the guide and the workflow, everything after the first line. While the body still matches its hash, the part is as the package wrote it, so an upgrade can replace it safely. Once someone edits it, the hash no longer matches, and the edit is kept. Leave the markers in place, and edit the text around them as you like. Your own choices, such as `settings.plans`, stay in the map, not in these files.
 
@@ -90,7 +90,7 @@ In code, `readSetupFileVersion(part, text, known)` from `auto-story-map` reads a
 
 Once a part comes from an older version than the installed package, and the package has changed that part's template since, `story-map validate` prints one `setup-behind` notice, such as:
 
-> This repository's set-up is from 0.7.5, and the package is 0.7.11, which changes the story map section of AGENTS.md and docs/story-map.md. Run `story-map upgrade` to see what changes.
+> This repository's set-up is from 0.7.5, and the package is 0.8.4, which changes the story map section of AGENTS.md and docs/story-map.md. Run `story-map upgrade` to see what changes.
 
 It names every part that is behind, in one notice, and never fails validation, even with `--strict`. It stays quiet for a part that is current, missing, or unmarked and matching an earlier template that has not changed since. A part that matches no known template is from an unknown version, so it never triggers the notice either: run `story-map upgrade` to compare it. Your edits to a part do not matter here, only the version it came from. In code, `findSetupBehind(root)` returns the parts that are behind.
 
@@ -112,10 +112,10 @@ Kept as you have them: 1 part you edited, Guide. Run story-map upgrade --diff to
 To decide: whether to use delivery plans.
 More: docs/story-map.md#review-the-set-up-after-an-upgrade
 
-Set-up compared with auto-story-map 0.7.11
+Set-up compared with auto-story-map 0.8.4
 
 Part               State                            Change
-AGENTS.md section  outdated, from 0.7.5             replace with 0.7.11
+AGENTS.md section  outdated, from 0.7.5             replace with 0.8.4
 Guide              edited, from 0.7.5               none; your edits are kept
 CI workflow        edited and outdated, from 0.7.5  add the story-map diff step
 Story map skill    not added                        none; AGENTS.md has the full rules (see Install a story map skill)
@@ -237,7 +237,7 @@ More: docs/story-map.md#review-the-set-up-after-an-upgrade
 Changes:
 
 Part               Action   Change
-AGENTS.md section  replace  replace with 0.7.11
+AGENTS.md section  replace  replace with 0.8.4
 CI workflow        update   add the story-map diff step
 
 To ask the person, and record only their answer:
@@ -278,6 +278,18 @@ Each file it replaces or adds records this version in its [marker](#what-the-set
 `answers.upgrade` records the person's choice of mode, and the result's `modeRecorded` names it when the map changes.
 
 In code, `applyUpgrade({ root, map, mode, parts, answers, write })` does the same and returns the result. The interactive walk-through and [`init`](#choose-the-parts-at-install) build on it: in advanced mode, an empty `parts` keeps every part, as when the person takes none.
+
+## Upgrade to 0.8.4
+
+These steps work from 0.7.11. From an earlier version, follow [Upgrade to 0.7.11](#upgrade-to-0711) first. 0.8.1 to 0.8.3 were not published on their own, so their changes are here too. Existing maps and history files stay valid.
+
+1. From your host repo, run `npm install auto-story-map@0.8.4` and commit the dependency and lockfile changes together.
+2. Run `npx --no-install story-map upgrade`. It offers the guide's new sections, such as [Split an activity into steps](#split-an-activity-into-steps), [Explore dependencies as a graph](#explore-dependencies-as-a-graph), [Switch the board to an earlier version](#switch-the-board-to-an-earlier-version), [Baseline a release](#baseline-a-release) and [Audit the map on a schedule](#audit-the-map-on-a-schedule). The `AGENTS.md` section and the CI workflow are unchanged.
+3. Internal boards render new filter controls. The Story map tab's Status, For and Changed menus are now one `details.esm-filters-menu`, whose **Changed** choices are radio buttons named `changed`, with `a.esm-chip` links in `.esm-filter-results`. Release lanes show `esm-lane-progress` instead of the `esm-release-count` chip, and the Analytics tab's Delivered view shows **Velocity** instead of a **Points** tile. Update host CSS or end-to-end tests that target the old controls. Customer boards are unchanged, and links from earlier versions open the same view.
+4. `StoryMapDraftTarget` has a fourth form, `{ allImpactOf: string }`. Host code that switches over every form needs a branch for it.
+5. A release or activity brief with nothing to build prints one line and `story-map brief` exits 4. In `--format json` and the MCP server's `get_brief`, its `branch` is `null`. Scripts that run `brief` should treat exit 4 as nothing to do.
+6. To use the board's **Version** menu, add `--snapshots named` where your build runs `story-map history`. To add the weekly audit, run `npx --no-install story-map init --audit` and review the workflow it adds.
+7. Run `npx --no-install story-map validate --check-sources product/story-map.yaml`.
 
 ## Upgrade to 0.7.11
 
@@ -634,7 +646,9 @@ Explain why in `statusReason`, up to 500 characters. The validator warns when a 
 
 Keep the story in the map rather than deleting it, so the team can review what was not done. When the work resumes, set its status back and remove or update the reason.
 
-The board hides blocked and cut stories by default, without a note about them. The view still counts them in `filter.hidden`, and `story-map stories` reports them. The status filter is a list of checkboxes, one per status, so viewers can choose any mix. Planned, In progress, Merged and Shipped are ticked by default, and the button reads **Active**. Tick Blocked and Cut too to see every story. Choices apply when the list closes, or with **Apply** when the page runs without `board.js`. Unticking every status goes back to the default. If the host renders the board without [search and filters](#integrate-with-a-product), a **Show blocked and cut stories** checkbox above the grid shows them instead. It works without JavaScript and resets when the page reloads. The story panel shows the reason. Signed-in customers never see blocked or cut stories, even when they have customer-facing copy, and an activity or release with only such stories disappears from the customer view.
+The board hides blocked and cut stories by default, without a note about them. The view still counts them in `filter.hidden`, and `story-map stories` reports them. The status filter is a list of checkboxes, one per status, so viewers can choose any mix. Planned, In progress, Merged and Shipped are ticked by default, which internal boards call **Active**. Tick Blocked and Cut too to see every story. Choices apply when the list closes, or with **Apply** when the page runs without `board.js`. Unticking every status goes back to the default. If the host renders the board without [search and filters](#integrate-with-a-product), a **Show blocked and cut stories** checkbox above the grid shows them instead. It works without JavaScript and resets when the page reloads. The story panel shows the reason. Signed-in customers never see blocked or cut stories, even when they have customer-facing copy, and an activity or release with only such stories disappears from the customer view.
+
+On the internal board, the status filter sits in the toolbar's **Filters** menu, with **For** and **Changed**, each under its own heading, and they apply together. The button counts the filters that differ from the default, such as **Filters 2**. Under the bar, each of them shows as a chip beside the “Showing 89 of 172 stories” line, such as “For: Solo Builder” or “Changed: last 7 days”. Select a chip to remove that filter, keeping the others. The job and activity filters that the [Personas tab](#personas-tab)'s links set show as chips too. The default Active status has no chip. Search and **Shipped as Released** stay on the bar, and the Version menu, **Expand all**, **Collapse all** and **Export** end the row. Without `board.js`, choose **Apply** in the menu. With it, the choices apply when the menu closes. The parameters are the same as before, so saved links open the same stories. The customer view keeps its Status and For menus.
 
 ## Release notes and impact
 
@@ -972,7 +986,7 @@ On the internal board, each card shows the avatars of the personas it is for bes
 
 ### Filter by persona
 
-When the host uses [search and filters](#integrate-with-a-product) and the map has personas, internal boards show a persona menu beside the status filter. Every persona is ticked by default, and the menu says **Everyone**. Untick a persona to leave out their stories: the board keeps the stories for any ticked persona, through repeated `?persona=<ID>` parameters, so it works without JavaScript. Ticking every persona again, or none, shows everyone, including stories that name no persona. With `board.js`, the choice applies when the menu closes. The [Personas tab](#personas-tab) lists each persona with their active stories.
+When the host uses [search and filters](#integrate-with-a-product) and the map has personas, the internal board's **Filters** menu has a **For** list beside **Status**. Every persona is ticked by default. Untick a persona to leave out their stories: the board keeps the stories for any ticked persona, through repeated `?persona=<ID>` parameters, so it works without JavaScript. Ticking every persona again, or none, shows everyone, including stories that name no persona. With `board.js`, the choice applies when the menu closes. A chip under the bar, such as “For: Builder”, shows the choice and removes it. The [Personas tab](#personas-tab) lists each persona with their active stories.
 
 `job=<ID>` keeps the stories that serve a job. It has no control of its own: links set it, and the filter summary names the job statement with a **Show every job** link. Unknown persona and job IDs are ignored. Search also matches the titles of a story's personas and the statements of its jobs.
 
@@ -1661,7 +1675,7 @@ Results are untrusted data, as for the commands: map text, branch names and comm
 
 ## Show status history
 
-Internal viewers can see when each story was added or changed status, who made the change and who merged it. The board shows the time since the last change on each card, such as “Shipped · 2 days ago”, and the full history in the story panel. The panel also says who last edited the story and when, such as “Last updated 3 days ago by Sam Patel”, counting any change to the story, including notes, sources and moves. A **Changed** filter in the toolbar narrows the board to stories added or changed in the last day, 7, 14 or 30 days. Moving a story to another activity or release does not count as a change. The customer view never includes history.
+Internal viewers can see when each story was added or changed status, who made the change and who merged it. The board shows the time since the last change on each card, such as “Shipped · 2 days ago”, and the full history in the story panel. The panel also says who last edited the story and when, such as “Last updated 3 days ago by Sam Patel”, counting any change to the story, including notes, sources and moves. **Changed**, in the toolbar's **Filters** menu, narrows the board to stories added or changed in the last day, 7, 14 or 30 days. Moving a story to another activity or release does not count as a change. The customer view never includes history.
 
 With history, the internal board's header replaces the map's `summary` with a line about recent work, such as “Last updated 4 hours ago by Sam Patel. Recent changes focused on 0.6.0 (12 stories) and 0.5.0 (3 stories).” It counts the stories changed in the 2 weeks up to the latest update, by release, and names the three releases with the most. The view carries the same data in `recentUpdates`. Without history, and on the customer board, the header shows the summary.
 
@@ -1722,12 +1736,23 @@ The command stops with an explanation when the clone is shallow. Pass `--allow-s
 
 The internal board's **Analytics** tab shows how many stories, points, tokens and how much spend were completed each day, week or month, from the map and the [status history](#show-status-history) file. It is a link, `?view=analytics`, like the [other tabs](#personas-tab), and needs the host to use [search and filters](#integrate-with-a-product). Without a history file, the tab explains how to add one and shows nothing else.
 
-Its **Delivered** view has three or four menus. They are a GET form, so they work without JavaScript, and `board.js` applies a choice as soon as it changes:
+The tab has one bar (ESM-224): its four view tabs, then up to three menus with the same names on every view, then a switch. Each view shows only the ones it uses, always in this order. The bar is a GET form, so it works without JavaScript with its **Apply** button, and `board.js` applies a choice as soon as it changes:
 
-- **Period**, `period=day`, `week` or `month`: the last 8 UTC days, the last 8 or 12 weeks starting on Monday, or the last 6 months, ending with the one that holds today. Each starts at midnight UTC, inclusive, and ends at the next one, exclusive. Periods with nothing completed stay in the table.
-- **Window**, `window=8` or `12`, by week only: how many weeks it shows. Days and months keep their windows.
-- **Completed when**, `completed=merged` or `shipped`: `merged` counts stories that are merged or shipped, since shipping comes after merging, and `shipped` counts shipped stories only.
-- **Chart**, `chart=stories`, `points`, `tokens` or `spend`: the measure the bar chart shows. The table below it holds every measure, and is what screen readers read.
+- **Release**, `release=<ID>`: one release, or **All releases** where the view can show them.
+- **Measure**, `measure=stories`, `points`, `tokens` or `spend`: what the chart counts.
+- **Time**, `time=8d`, `8w`, `12w` or `6m`: the last 8 UTC days by day, the last 8 or 12 weeks by week, starting on Monday, or the last 6 months by month, ending with the one that holds today. Each period starts at midnight UTC, inclusive, and ends at the next one, exclusive.
+- **Shipped only**, `completed=shipped`: a switch, off by default, so a story counts when it merges, which includes shipped stories, since shipping comes after merging. On, it counts shipped stories only.
+
+| View | Release | Measure | Time | Shipped only |
+| --- | --- | --- | --- | --- |
+| Delivered | — | Stories, Points, Tokens, Spend | 8 days, 8 or 12 weeks, 6 months | Yes |
+| Release progress | One release | Stories, Points | 8 or 12 weeks | Yes |
+| Lead time | One or All releases | — | — | Yes |
+| Flow | One or All releases | — | 8 or 12 weeks | — |
+
+Switching views keeps every choice in the link, and a view that can't use one falls back without a warning: Tokens or Spend counts stories on Release progress, 8 days or 6 months shows 8 weeks there, and going back to Delivered restores them. The fallback option sends the choice it stands in for, so changing another menu keeps it too. Links from before 0.8.4 keep working: `chart` and `units` are read as `measure`, `period` with `window` as `time`, and `show=scope` opens Release progress. New links use the new names only.
+
+**Delivered** charts its measure each day, week or month. Periods with nothing completed stay in the table, which holds every measure and is what screen readers read.
 
 Under the menus, the view names itself, says in a sentence how to read it and what this window's numbers say, then shows four tiles: **Stories**, **Velocity**, **Tokens** and **Spend**.
 
@@ -1748,15 +1773,15 @@ The tab counts every story, whatever the search and other filters say, and keeps
 
 ### See a release's progress
 
-The tab's views are links at the start of its toolbar, on the same row as its menus, which wraps on narrow screens: **Delivered**, the totals above, **Release progress**, `show=release`, **Scope**, `show=scope` ([Baseline a release](#baseline-a-release)), **Lead time**, `show=lead`, and **Flow**, `show=flow` ([See cumulative flow](#see-cumulative-flow)). Each keeps the others' choices, so switching views and back changes nothing.
+The tab's views are links at the start of its bar, on the same row as its menus, which wraps on narrow screens: **Delivered**, the totals above, **Release progress**, `show=release`, **Lead time**, `show=lead`, and **Flow**, `show=flow` ([See cumulative flow](#see-cumulative-flow)).
 
-**Release progress** (ESM-132) draws one release's burn-up, its scope as a line and its completed work as a shaded area, or its burn-down, the work left. It has five menus:
+**Release progress** (ESM-132) draws one release's burn-up, its scope as a line and its completed work as a shaded area, or its burn-down, the work left. **Burn-up** and **Burn-down**, `burn=up` (the default) or `down`, are two buttons above the chart, since they change how it is drawn and not what is counted. Its bar has Release, Measure, Time and Shipped only:
 
-- **Release**, `release=<ID>`: it opens on the first release with a story in progress, then the first with a planned story.
-- **Chart**, `burn=up` (the default) or `down`.
-- **Units**, `units=stories` (the default) or `points`.
-- **Window**, `window=8` or `12` weeks: the chart starts on the day the release got its first story, or at the start of the window if that is later, and ends today.
-- **Completed when**, `completed=merged` or `shipped`, as on **Delivered**.
+- **Release** opens on the first release with a story in progress, then the first with a planned story. It always shows one release.
+- **Measure** is Stories or Points.
+- **Time** is the last 8 or 12 weeks: the chart starts on the day the release got its first story, or at the start of the window if that is later, and ends today.
+
+When a person has [set a baseline](#baseline-a-release), the first tile is **Baseline**, the scope the team agreed, the burn-up draws it as a dashed line from that day, and the finding says how far today's scope is above or below it. Without one, the tile says how to set it, and when the history can't say what the scope was then, the tile says why.
 
 It is built from [`releaseScopeSeries`](#scope-and-completion-at-the-time), so each day is the release as it stood at the end of that UTC day, with the stories, releases and estimates it had then:
 
@@ -1767,10 +1792,7 @@ It is built from [`releaseScopeSeries`](#scope-and-completion-at-the-time), so e
 
 ### Measure lead time
 
-**Lead time** shows how long stories took from entering the map to the chosen milestone, and, for shipped stories, how long they waited from merged to shipped. It has two menus:
-
-- **Release**, `release=<ID>`: only the stories in that release today, or every release.
-- **Completed when**, `completed=merged` or `shipped`, as on **Delivered**.
+**Lead time** shows how long stories took from entering the map to the chosen milestone, and, for shipped stories, how long they waited from merged to shipped. Its bar has **Release**, only the stories in that release today or every release, and **Shipped only**.
 
 It shows the median and 85th percentile lead time, the median from merged to shipped, how many stories it could not measure, a chart of how the lead times spread, and each story, longest first. The first 8 stories show, and **Show N more** opens the rest in place. The table is what screen readers read. Only stories in the milestone now are listed, and the note at the foot counts the others, leaving cut stories out.
 
@@ -1791,7 +1813,7 @@ Each release lane on the internal Story map tab summarises its delivery in place
 - **The milestone is named.** A release whose done stories are all shipped says shipped. Any other says merged, which counts merged and shipped stories, as the tab does. Shipped stories are the solid part of the bar.
 - **Cut stories are left out** of the total, and counted on their own, such as “1 cut”. Blocked stories are part of what is left, in the blocked colour.
 - **No history to chart** shows when the history file records nothing about the release's stories beyond their being added already merged, shipped or cut, such as a release shipped before the history starts.
-- **A link to Analytics.** The summary links to `?view=analytics&show=release&release=<ID>` with its milestone as `completed`, the release's [progress](#see-a-releases-progress). Without the board's parameters, the summary has no link. Its accessible name gives the counts.
+- **A link to Analytics.** The summary links to `?view=analytics&show=release&release=<ID>`, the release's [progress](#see-a-releases-progress), with `completed=shipped` when it counts shipped stories. Without the board's parameters, the summary has no link. Its accessible name gives the counts.
 - **Collapsed lanes** keep it on one line, with a shorter bar.
 
 Customers keep the story count, and never see the summary or its link. The release's points line under it is unchanged, so a release whose done stories have no estimate still shows the points left.
@@ -1844,8 +1866,8 @@ A move shows on both releases, as moved out of one and moved into the other. A s
 
 Internal viewers see it in three places, from the same calculation:
 
-- **The release panel** has one line under its progress, such as “Baseline 2 Dec 2026: 3 stories, 18 points. Since: 1 added, 1 cut; +3 points with them, +2 re-estimated.”, with a link to the Scope view. A release with no baseline says how to set one.
-- **The Analytics tab's Scope view**, `?view=analytics&show=scope&release=<ID>`, has four tiles, the baseline, how much the scope grew and shrank, and today, with the points on one line under them, a chart of the scope each day against the baseline, and each change, newest first. The first 8 changes show, and **Show N more** opens the rest. With no release chosen, it shows the first release with a baseline.
+- **The release panel** has one line under its progress, such as “Baseline 2 Dec 2026: 3 stories, 18 points. Since: 1 added, 1 cut; +3 points with them, +2 re-estimated.”, with a link to the release's progress in Analytics. A release with no baseline says how to set one.
+- **The Analytics tab's Release progress view**, `?view=analytics&show=release&release=<ID>`, has a **Baseline** tile and draws the baseline as a dashed line on the burn-up, and its table says what each day added and removed ([See a release's progress](#see-a-releases-progress)). It took in the separate Scope view (ESM-224), so `show=scope` links open it, on the first release with a baseline when the link names none.
 - **`story-map releases <ID> --history <file>`** prints the baseline, the net change and each change, and its `--format json` output has them as the release's `baseline`.
 
 When the history cannot answer, there are no counts: with no history file, a baseline day before the history starts, such as in a shallow clone, or a history file made before the baseline day, the scope on the baseline date is unknown, and a baseline after today has nothing to compare yet. A story deleted from the map is in neither the baseline nor today's scope, because the history does not say when it went. Customers never see the baseline, its changes or its points, and the customer projection drops `baselineDate`.
@@ -1854,9 +1876,9 @@ In code, `releaseBaseline(stories, history, release, date)` returns the same res
 
 ### See cumulative flow
 
-The Analytics tab's **Flow** view, `?view=analytics&show=flow`, counts every story in the map by status at the end of each UTC day, so piles of merged work waiting for a release, and blocked stories, show before someone asks (ESM-138). Its **Release** menu narrows it to one release, counting each story in the release it was in that day.
+The Analytics tab's **Flow** view, `?view=analytics&show=flow`, counts every story in the map by status at the end of each UTC day, so piles of merged work waiting for a release, and blocked stories, show before someone asks (ESM-138). Its **Release** menu narrows it to one release, counting each story in the release it was in that day, and its **Time** menu shows the last 8 weeks, the default, or 12.
 
-- **Cumulative flow** is a chart of stacked bands, shipped at the bottom, then merged, in progress, blocked, planned and cut, for the last four weeks, or from the day the history starts when that is later. A band that widens is work piling up there. The table under it is what screen readers read: each day's count in each status and the stories in the map, newest first, with the first 8 days showing.
+- **Cumulative flow** is a chart of stacked bands, shipped at the bottom, then merged, in progress, blocked, planned and cut, for the last 8 or 12 weeks, or from the day the history starts when that is later. A band that widens is work piling up there. The table under it is what screen readers read: each day's count in each status and the stories in the map, newest first, with the first 8 days showing.
 - **Every story counts once a day**, in its status at the end of the day, so the statuses add up to the stories in the map that day. A day before the history starts, or after the file was made, says so instead of showing zeros. A story the history does not record yet, such as one added since the file was made, is in no day, and the note says how many.
 - **Waiting now** lists the stories blocked, in progress or merged but not shipped, longest wait first, each linking to its panel, with when it entered its status and how long it has waited. A story already in its status when the history starts has an unknown wait, listed last. Nothing is ranked by person.
 - **Story IDs.** A story counts under the ID it has in the map today. A story removed from the map, or given a new ID, is not in the flow before its new ID was added, because the history does not record when a story leaves the map.
@@ -2110,7 +2132,7 @@ Pass `webAgents` to the board, and each **Share** menu gets an **Open in Claude*
 
 1. Package or install the library and commit the product’s map under `product/`. Include that directory in the server deployment, outside the static asset directory.
 2. In the product’s authenticated server route, read the YAML as UTF-8 and pass the text to `parseStoryMap`. Call `getStoryMapPage(document, viewer, { searchParams: url.searchParams })` with roles from the verified session. Pass `null` for a guest. A null result means no access: answer 401 for a guest and 403 for anyone else. By default, viewers whose roles include `engineer` or `super-admin` see the internal map. To use your own rule, pass `canViewInternal`, for example `getStoryMapPage(document, viewer, { canViewInternal: viewer => viewer.roles.includes("product"), searchParams: url.searchParams })`. The rule receives the viewer object you passed, so it can check permissions as well as roles. Only a return value of `true` grants the internal view.
-3. `getStoryMapPage` projects the map for the viewer and then applies the search and filters from `searchParams`, so a search only sees what the viewer may see. The board then shows a search box and status filter. Blocked and cut stories are hidden unless the viewer ticks them in the status filter or passes `status=all`. The toolbar submits a GET form with `q`, `status`, `changed`, `persona`, `job` and `activity` parameters, where `status`, `persona`, `job` and `activity` repeat once per choice, such as `?status=planned&status=stalled`, to the current page, so the host must pass the page’s query string through. Use the `preservedParams` prop to keep any other parameters the page needs. On internal boards of maps with personas, `view=personas` opens the [Personas tab](#personas-tab) in place of the map, `view=actions` the [Actions tab](#see-what-the-map-is-waiting-for), with its `action-kind`, `action-item-type`, `action-release`, `action-item` and `needs-person` filters, and `view=analytics` the [Analytics tab](#see-delivery-totals), with its `period`, `completed` and `chart` options, so the host must render the board for them as for any other filter. If you need the steps separately, `getStoryMapPage` is the same as `filterStoryMapView(getStoryMapForViewer(document, viewer, options), readStoryMapFilters(url.searchParams), { now })`. Always filter after projecting, never before.
+3. `getStoryMapPage` projects the map for the viewer and then applies the search and filters from `searchParams`, so a search only sees what the viewer may see. The board then shows a search box and status filter. Blocked and cut stories are hidden unless the viewer ticks them in the status filter or passes `status=all`. The toolbar submits a GET form with `q`, `status`, `changed`, `persona`, `job` and `activity` parameters, where `status`, `persona`, `job` and `activity` repeat once per choice, such as `?status=planned&status=stalled`, to the current page, so the host must pass the page’s query string through. Use the `preservedParams` prop to keep any other parameters the page needs. On internal boards of maps with personas, `view=personas` opens the [Personas tab](#personas-tab) in place of the map, `view=actions` the [Actions tab](#see-what-the-map-is-waiting-for), with its `action-kind`, `action-item-type`, `action-release`, `action-item` and `needs-person` filters, and `view=analytics` the [Analytics tab](#see-delivery-totals), with its `show`, `release`, `measure`, `time`, `completed` and `burn` options, so the host must render the board for them as for any other filter. If you need the steps separately, `getStoryMapPage` is the same as `filterStoryMapView(getStoryMapForViewer(document, viewer, options), readStoryMapFilters(url.searchParams), { now })`. Always filter after projecting, never before.
 4. Render `StoryMapBoard` using the returned view and import `auto-story-map/styles.css` through the host’s CSS pipeline. Pass `sourceBaseUrl` if the map uses [repository-relative Markdown links](#link-an-engineering-overview). The board is light by default. Pass `theme="dark"` for a dark host, or `theme="auto"` to follow the viewer’s system setting. Colours are CSS custom properties on `.esm-board`, such as `--esm-accent`, so a host can override them. A footer under the board shows the running version of Auto Story Map and the short hash of the commit it was built from, its author and its licence. Internal viewers also get links to the commit, changelog, source code, licence and author. Pass `showVersion={false}` to remove it. Viewers can collapse a release lane to its title and story count with the chevron in its header, which needs no JavaScript but does need a browser that supports CSS `:has()`; other browsers show every lane open with no toggle. The board scrolls with the page, and the activity titles stick to the top of the window and the release column to its left. A board wider than the window scrolls the page sideways. The headings stick to the nearest parent that scrolls, so leave the board's parents at `overflow: visible`. If the host has a fixed header that would cover the titles, give the grid a box of its own on `.esm-board`, such as `--esm-board-height: calc(100dvh - 12rem)`, and load `board.js`, which reads it when the page loads. Without the variable, or set to `none`, the page scrolls. With `board.js`, below, each release’s name also stays beside its lane and the activity row shrinks to its titles. To apply filters as soon as a viewer changes them, also load the optional browser script: serve `node_modules/auto-story-map/dist/board.js` (exported as `auto-story-map/board.js`) with the host’s other static files and add `<script type="module" src="…/board.js"></script>` to the page. It hides **Apply**, applies a select as soon as it changes and a search when the viewer presses Enter, returns focus to the filter they used, and remembers which release lanes the viewer collapsed, adding them to the [export links](#download-from-the-board). Without it, the form works as before, and collapsed lanes open again when the page reloads. Use the same server-side projection and filters if adding a JSON endpoint.
 5. Send `storyMapResponseHeaders` with the page and endpoint, including error responses. They set `Cache-Control: private, no-store`, because the page differs per viewer, and `X-Content-Type-Options: nosniff`. Keep the raw YAML and parsed document on the server. The localhost demo’s role selector is for testing sample data.
 

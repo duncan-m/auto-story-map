@@ -569,9 +569,11 @@ releases:
     title: "0.8.1: Dependency planning and graph"
     summary: See a dependency-respecting build order and dependency risks, in the release panel, CLI and agent briefs, and explore a release's or a story's dependency chain as an internal, read-only graph, without maintaining another planning system.
     notes: |
-      Planning proposal only, built on the existing dependsOn links from ESM-129 and the readiness from ESM-139, which moved to 0.7.6. A suggested order in the release panel and CLI (ESM-142) and prerequisites in agent briefs (ESM-143). Then an internal Dependencies tab with a server-rendered graph and list (ESM-140), and release and story focus with a full-chain option (ESM-141), which moved here from the former 0.8.5: Dependency graph and reuse the readiness and order. No editable graph or new dependency storage.
+      Built on the dependsOn links from ESM-129 and the readiness from ESM-139. A suggested order in the release panel and CLI (ESM-142) and prerequisites in agent briefs (ESM-143). Then an internal Dependencies tab with a server-rendered graph and list (ESM-140), and release and story focus with a full-chain option (ESM-141), reusing the readiness and order. No editable graph or new dependency storage.
 
-      Also links story sources in the local preview without --source-base-url (ESM-195), a small fix outside the dependency work.
+      Also links story sources in the local preview (ESM-195), and this repository's CI and rules: ESM-193, 194, 197, 198 and 199.
+
+      Published to npm in 0.8.4.
 
       Plan: docs/plans/visual-dependency-map.md
       Mockup: docs/plans/visual-dependency-map.md#ui-mockup
@@ -596,13 +598,15 @@ releases:
 
       The board's Version picker, the earlier-version banner and the What changed since panel (ESM-113 to ESM-115). Mockup: docs/plans/map-versions.md#ui-mockup
 
-      Activity and release titles stay in view while the board scrolls (ESM-157). Mockup: docs/plans/sticky-board-headings.md#ui-mockup
-
       Activities expand into steps (ESM-108). Mockup: docs/plans/0.4.0-enhancements.md#ui-mockup
 
       Confirm all of a release's drafted impact with one command (ESM-196), so approving a release takes one step.
 
-      Plans: docs/plans/map-versions.md, 0.4.0-enhancements.md and sticky-board-headings.md
+      Activity and release titles staying in view as the board scrolls (ESM-157) shipped earlier, in 0.7.6.
+
+      Published to npm in 0.8.4.
+
+      Plans: docs/plans/map-versions.md and 0.4.0-enhancements.md
     impact:
       - metric: Map changes that are missing from feature PRs
         expected: Found by the weekly audit and proposed in a PR
@@ -622,8 +626,9 @@ releases:
     title: "0.8.3: Delivery visibility"
     summary: Git-native burn-up, burn-down, throughput, velocity and release progress without maintaining sprints.
     notes: |
-      Planning proposal only. Calculated from the map and the history file from story-map history, with no new generated file; metrics remain internal.
+      Calculated from the map and the history file from story-map history, with no new generated file; metrics remain internal.
       Builds on a spike, ESM-174, which moved to 0.7.7: an Analytics tab of stories, points, tokens and spend per day, week or month. The full metrics, ESM-130 to ESM-134, follow on from it.
+      Published to npm in 0.8.4.
       Plan: docs/plans/delivery-metrics.md
       Mockup: docs/plans/delivery-metrics.md#delivery-visibility-mockup
       Release lane mockup: docs/plans/delivery-metrics.md#release-lane-summary-mockup
@@ -638,9 +643,13 @@ releases:
     summary: Lead time, release baselines and cumulative flow to find bottlenecks.
     notes: |
       Builds on 0.8.3's history events and daily series. No mandatory estimates or new database.
+      Lead time (ESM-135), release baselines (ESM-136) and cumulative flow (ESM-138).
       A person sets a release's baseline date in a pull request, and the scope at that date is rebuilt from the history, so Git stays the record.
-      Plan: docs/plans/delivery-metrics.md
+      The Analytics views share one filter bar (ESM-224), and the story map's filters move into one Filters menu (ESM-226), because the filters had grown busy.
+      Published to npm with 0.8.1 to 0.8.3.
+      Plans: docs/plans/delivery-metrics.md and docs/plans/analytics-filters.md
       Mockup: docs/plans/delivery-metrics.md#delivery-intelligence-mockup-084
+      Filters mockups: docs/plans/analytics-filters-mockup.html and docs/plans/story-map-filters-mockup.html
     impact:
       - metric: Effort to assess release predictability and bottlenecks
         expected: Review lead time, scope change since baseline and observed flow in one place
@@ -1002,7 +1011,7 @@ stories:
     title: Expand activities into steps
     activity: explore
     release: v0-8-2
-    status: merged
+    status: shipped
     estimate: 8
     priority: could
     tokens: 48041357
@@ -1024,7 +1033,7 @@ stories:
     title: Audit the map against the code on a schedule
     activity: review
     release: v0-8-2
-    status: merged
+    status: shipped
     estimate: 5
     priority: must
     tokens: 10137967
@@ -1119,7 +1128,7 @@ stories:
     title: Read the map as it was at a version
     activity: explore
     release: v0-8-2
-    status: merged
+    status: shipped
     estimate: 3
     priority: could
     tokens: 5533885
@@ -1139,7 +1148,7 @@ stories:
     title: List the map's versions and compare any two
     activity: review
     release: v0-8-2
-    status: merged
+    status: shipped
     estimate: 3
     priority: should
     tokens: 5533885
@@ -1159,7 +1168,7 @@ stories:
     title: Switch the board to an earlier version
     activity: explore
     release: v0-8-2
-    status: merged
+    status: shipped
     estimate: 8
     priority: could
     tokens: 35210815
@@ -1183,7 +1192,7 @@ stories:
     title: Confirm a release's drafted impact in one step
     activity: review
     release: v0-8-2
-    status: merged
+    status: shipped
     estimate: 2
     tokens: 3689256
     estimatedCostUsd: 1.55
@@ -2342,7 +2351,7 @@ stories:
     title: Reconstruct delivery events from Git
     activity: track
     release: v0-8-3
-    status: merged
+    status: shipped
     estimate: 5
     priority: should
     tokens: 28269537
@@ -2362,7 +2371,7 @@ stories:
     title: Calculate historical scope and completion
     activity: track
     release: v0-8-3
-    status: merged
+    status: shipped
     estimate: 8
     priority: should
     tokens: 6013957
@@ -2384,7 +2393,7 @@ stories:
     title: Show burn-up and burn-down in Analytics
     activity: track
     release: v0-8-3
-    status: merged
+    status: shipped
     estimate: 8
     priority: should
     tokens: 34170964
@@ -2407,7 +2416,7 @@ stories:
     title: Report throughput and velocity
     activity: track
     release: v0-8-3
-    status: merged
+    status: shipped
     estimate: 3
     priority: could
     tokens: 2113132
@@ -2430,7 +2439,7 @@ stories:
     title: Summarise delivery on each release lane
     activity: track
     release: v0-8-3
-    status: merged
+    status: shipped
     estimate: 3
     priority: should
     tokens: 18953721
@@ -2452,7 +2461,7 @@ stories:
     title: Measure lead time
     activity: track
     release: v0-8-4
-    status: merged
+    status: shipped
     estimate: 5
     priority: could
     tokens: 13121453
@@ -2474,7 +2483,7 @@ stories:
     title: Baseline releases and expose scope changes
     activity: track
     release: v0-8-4
-    status: merged
+    status: shipped
     estimate: 5
     priority: could
     tokens: 12153109
@@ -2519,7 +2528,7 @@ stories:
     title: Display cumulative flow and bottlenecks
     activity: track
     release: v0-8-4
-    status: merged
+    status: shipped
     estimate: 8
     priority: could
     tokens: 28635698
@@ -2538,6 +2547,55 @@ stories:
     sources:
       - docs/plans/delivery-metrics.md#8-display-cumulative-flow-and-bottlenecks
       - docs/plans/delivery-metrics.md#delivery-intelligence-mockup-084
+  - id: ESM-224
+    title: Combine the Analytics filters into one bar
+    activity: track
+    release: v0-8-4
+    status: shipped
+    estimate: 3
+    tokens: 22607982
+    estimatedCostUsd: 8.48
+    dependsOn:
+      - ESM-136
+      - ESM-138
+    jobs:
+      - get-oriented
+      - agree-first-release-plan
+    personas:
+      - founder
+      - pm-inheriting-project
+    summary: |-
+      Internal viewers get one filter bar on every Analytics view, with the same Release, Measure and Time menus in the same order, and a Shipped only switch.
+      Each view has grown its own menus, so the bar is busy and the same choice has different names on different views.
+      Done when: each view shows only the menus it uses on one row, choices carry across views, and every old Analytics link still opens the same view.
+      Not included: new measures or time ranges, or saving choices between visits.
+    sources:
+      - docs/plans/analytics-filters.md
+      - docs/plans/analytics-filters.md#ui-mockup
+      - docs/plans/analytics-filters-mockup.html
+  - id: ESM-226
+    title: Combine the story map filters into one menu
+    activity: explore
+    release: v0-8-4
+    status: shipped
+    estimate: 3
+    tokens: 15261313
+    estimatedCostUsd: 5.77
+    jobs:
+      - get-oriented
+      - agree-first-release-plan
+    personas:
+      - founder
+      - pm-inheriting-project
+    summary: |-
+      Internal viewers filter the Story map tab from one Filters menu that holds Status, For and Changed, with a chip under the bar for each filter that is on.
+      Today the bar has three filter menus labelled only by their values, such as Active, Everyone and All time, so the bar is busy and unclear.
+      Done when: the bar fits on one row, each filter that is on shows as a chip that removes it, and every story map link opens the same stories.
+      Not included: new filters, or the customer view's bar.
+    sources:
+      - docs/plans/analytics-filters.md#one-filters-menu-on-the-story-map
+      - docs/plans/analytics-filters.md#ui-mockup
+      - docs/plans/story-map-filters-mockup.html
 
   # Proposed visual dependency map (planning only)
   - id: ESM-139
@@ -2575,7 +2633,7 @@ stories:
     title: Explore dependencies as a visual graph
     activity: explore
     release: v0-8-1
-    status: merged
+    status: shipped
     estimate: 8
     priority: could
     tokens: 14834889
@@ -2597,7 +2655,7 @@ stories:
     title: Focus dependency views on a release or story
     activity: explore
     release: v0-8-1
-    status: merged
+    status: shipped
     estimate: 5
     priority: could
     tokens: 15697578
@@ -2619,7 +2677,7 @@ stories:
     title: Suggest a delivery order for a release and highlight dependency risks
     activity: track
     release: v0-8-1
-    status: merged
+    status: shipped
     estimate: 5
     priority: should
     tokens: 8002437
@@ -2642,7 +2700,7 @@ stories:
     title: List prerequisites and readiness in agent briefs
     activity: plan
     release: v0-8-1
-    status: merged
+    status: shipped
     estimate: 3
     priority: should
     tokens: 8002437
@@ -2663,7 +2721,7 @@ stories:
     title: Close the zizmor findings in the GitHub workflows
     activity: review
     release: v0-8-1
-    status: merged
+    status: shipped
     tokens: 6290895
     estimatedCostUsd: 3.04
     jobs:
@@ -2682,7 +2740,7 @@ stories:
     title: Run zizmor and Trivy on every pull request
     activity: review
     release: v0-8-1
-    status: merged
+    status: shipped
     tokens: 6906757
     estimatedCostUsd: 2.24
     dependsOn:
@@ -2703,7 +2761,7 @@ stories:
     title: Link story sources in the local preview
     activity: explore
     release: v0-8-1
-    status: merged
+    status: shipped
     estimate: 3
     tokens: 21698928
     estimatedCostUsd: 8.42
@@ -2730,7 +2788,7 @@ stories:
     title: Approve map changes in chat instead of a GitHub label
     activity: review
     release: v0-8-1
-    status: merged
+    status: shipped
     tokens: 3915602
     estimatedCostUsd: 1.01
     dependsOn:
@@ -2754,7 +2812,7 @@ stories:
     title: Stop repeating the test suite in one CI cell
     activity: review
     release: v0-8-1
-    status: merged
+    status: shipped
     estimate: 1
     tokens: 3299001
     estimatedCostUsd: 1.4
@@ -2772,7 +2830,7 @@ stories:
     title: Fail a pull request only for the vulnerable dependencies it adds
     activity: review
     release: v0-8-1
-    status: merged
+    status: shipped
     estimate: 2
     tokens: 3299001
     estimatedCostUsd: 1.4

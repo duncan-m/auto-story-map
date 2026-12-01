@@ -125,7 +125,9 @@ test("ESM-133: velocity is a rate over the share of each week the history covers
 
 test("ESM-133: the Delivered view puts its heading below the filters and shows velocity as points a week", () => {
   const html = render("view=analytics&period=week&window=12&chart=points");
-  assert.match(html, /<select class="esm-select" name="window" aria-label="Window"[^>]*><option value="8">Last 8 weeks<\/option><option value="12" selected="">Last 12 weeks<\/option><\/select>/);
+  // ESM-224: the old period, window and chart open the Time and Measure menus on the same choices.
+  assert.match(html, /<select class="esm-select" name="time" aria-label="Time"[^>]*><option value="8d">Last 8 days, by day<\/option><option value="8w">Last 8 weeks, by week<\/option><option value="12w" selected="">Last 12 weeks, by week<\/option><option value="6m">Last 6 months, by month<\/option><\/select>/);
+  assert.match(html, /<option value="points" selected="">Points<\/option>/);
   assert.match(html, /<\/form><\/div><div class="esm-analytics esm-analytics-part"><h3>Delivered<\/h3><p class="esm-analytics-intro">/);
   assert.match(html, /Hatched weeks are outside the history, so they are unknown, not zero\./);
   assert.match(html, /<strong>In the last 12 weeks:<\/strong> 4 stories were merged or shipped, 2 of them in the week of 9 Nov\./);
@@ -143,10 +145,10 @@ test("ESM-133: the Delivered view puts its heading below the filters and shows v
   assert.match(html, /Points are each story’s agreed estimate when it was merged\. Tokens and spend are each story’s values today\./);
   assert.match(html, /The 8 weeks before the history starts are not known, and not shown as zero\./);
 
-  // The window menu is only offered by week, and the other periods keep it as a hidden field.
+  // ESM-224: one Time choice holds the period and the weeks, so an old link by day opens by day.
   const days = render("view=analytics&period=day&window=12");
-  assert.doesNotMatch(days, /name="window" aria-label/);
-  assert.match(days, /<input type="hidden" name="window" value="12"\/>/);
+  assert.doesNotMatch(days, /name="window"/);
+  assert.match(days, /<option value="8d" selected="">Last 8 days, by day<\/option>/);
 });
 
 test("ESM-133: periods after the history file was made are not known, and stay out of velocity", () => {

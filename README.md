@@ -131,7 +131,7 @@ The map lives in the product repo. The deployed product renders the file include
 
 In your host repo:
 
-1. Run `npm install auto-story-map@0.7.11`.
+1. Run `npm install auto-story-map@0.8.4`.
 2. Keep your existing `product/story-map.yaml`.
 3. Run `npx --no-install story-map upgrade` to review your set-up against this version's, keeping your own edits.
 4. Rebuild the app with the updated stylesheet.
@@ -140,6 +140,7 @@ What each version needs from you:
 
 | Version | What it adds | Upgrade steps |
 | --- | --- | --- |
+| 0.8.4 | Dependency order and graph, earlier map versions, activity steps, a scheduled audit, delivery analytics and combined filters | Host CSS or end-to-end tests that target the board's old filter controls or release lane chip need updating, as does host code that switches over `StoryMapDraftTarget` or runs `story-map brief`. Follow the [0.8.4 upgrade steps][upgrade-084]. |
 | 0.7.11 | Delivery plans, the upgrade review, map rules in CI, briefs from the command line, review and architecture checks, an Analytics tab and a Released lane | Host code that switches over validate's severities or compares its text needs updating, and the board scrolls with the page. Follow the [0.7.11 upgrade steps][upgrade-0711]. |
 | 0.7.6 | An Actions tab, triage and persona editing without the YAML, priorities, readiness, and an MCP server and skill for agents | None |
 | 0.7.5 | Agent briefs, evidence and claims for agents, story dependencies and tokens used | None |
@@ -270,6 +271,7 @@ The [GNU Affero General Public License, version 3][license], in particular its s
 [guide]: https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md
 [first-run]: https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#populate-the-first-map
 [upgrade]: https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#upgrade-to-070
+[upgrade-084]: https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#upgrade-to-084
 [upgrade-0711]: https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#upgrade-to-0711
 [engineering-overview]: https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#link-an-engineering-overview
 [delivery-plan]: https://github.com/duncan-m/auto-story-map/blob/main/docs/example-builder-estimate-plan.md

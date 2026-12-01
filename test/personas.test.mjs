@@ -446,21 +446,21 @@ test("ESM-903: customers' persona and job parameters do not reach internal perso
   assert.doesNotMatch(render(page(map, "persona=finance", customer)), /esm-persona-menu/);
 });
 
-test("ESM-903: the persona menu ticks every persona by default, and unticking one narrows the board", () => {
+test("ESM-903, ESM-226: the Filters menu's For list ticks every persona by default, and unticking one narrows the board", () => {
   const map = parse(tagged(document => document.personas.push({ id: "auditor", title: "Auditor" })));
-  const menuOf = html => html.slice(html.indexOf('<details class="esm-menu esm-persona-menu"'), html.indexOf("</details>", html.indexOf("esm-persona-menu")));
+  const menuOf = html => html.slice(html.indexOf("<fieldset><legend>For</legend>"), html.indexOf("</fieldset>", html.indexOf("<legend>For</legend>")));
   // By default every persona is ticked, and the board shows everyone.
   const plainHtml = render(page(map, ""));
   assert.doesNotMatch(plainHtml, /esm-personas"|esm-persona-count|Show everyone/, "no persona strip");
   const all = menuOf(plainHtml);
-  assert.match(all, /For: <\/span>Everyone<\/summary>/);
+  assert.doesNotMatch(plainHtml, /esm-persona-menu|esm-chip/, "internal viewers get the Filters menu, and no chip by default");
   for (const id of ["builder", "finance", "auditor"]) assert.match(all, new RegExp(`<input type="checkbox" name="persona" checked="" value="${id}"/>`));
 
   // Ticking every persona is the same as everyone, so stories for no one stay.
   const everyone = page(map, "persona=builder&persona=finance&persona=auditor");
   assert.equal(Object.hasOwn(everyone.filter, "persona"), false);
   assert.equal(everyone.stories.length, page(map, "").stories.length);
-  assert.match(menuOf(render(everyone)), /Everyone<\/summary>/);
+  assert.doesNotMatch(render(everyone), /esm-chip/);
 
   // Some personas ticked narrows the board to them, keeping the other filters in the form.
   const html = renderToStaticMarkup(createElement(StoryMapBoard, {
@@ -468,20 +468,22 @@ test("ESM-903: the persona menu ticks every persona by default, and unticking on
     preservedParams: { tab: "roadmap" },
   }));
   const menu = menuOf(html);
-  assert.match(menu, /<summary class="esm-select esm-menu-button" data-esm-focus="persona" aria-describedby="[^"]+"><span class="esm-visually-hidden">For: <\/span>Builder<\/summary>/);
+  assert.match(html, /<a class="esm-chip" href="\?tab=roadmap&amp;q=estimate&amp;status=planned&amp;status=in-progress">For: Builder<span aria-hidden="true">×<\/span><span class="esm-visually-hidden">, remove<\/span><\/a>/);
   assert.match(menu, /<input type="checkbox" name="persona" checked="" value="builder"\/>/);
   assert.match(menu, /<input type="checkbox" name="persona" value="finance"\/>/);
   assert.match(html, /Showing 3 of 5 stories\./);
   // Maps without personas get no menu.
-  assert.doesNotMatch(render(page(plain, "persona=builder")), /esm-persona-menu/);
+  assert.doesNotMatch(render(page(plain, "persona=builder")), /<legend>For<\/legend>/);
 });
 
-test("ESM-903: the job filter is kept by the form and named in the filter summary", () => {
+test("ESM-903, ESM-226: the job filter is kept by the form and shows as a chip that removes it", () => {
   const map = parse(tagged());
   const html = render(page(map, "persona=builder&job=send-estimate"));
   assert.match(html, /<input type="hidden" name="job" value="send-estimate"\/>/);
-  assert.match(html, /Showing 1 of 5 stories\. Stories serving the job “<b>When<\/b> my estimate is ready, <b>I want<\/b> to send it for approval in one step, <b>so that<\/b> I do not chase finance by email\.” <span class="esm-story-job-persona">\(Builder\)<\/span>\. <a href="\?persona=builder">Show every job<\/a>/);
-  assert.match(html, /<a href="\?">Clear filters<\/a>/);
+  assert.match(html, /<a class="esm-chip" href="\?persona=builder" title="When my estimate is ready, I want to send it for approval in one step, so that I do not chase finance by email\.">Job: to send it for approval in one step<span aria-hidden="true">×<\/span>/);
+  assert.match(html, /<span>Showing 1 of 5 stories\.<\/span><a href="\?">Clear filters<\/a><\/p>/);
+  // The persona and job chips are both counted on the Filters button.
+  assert.match(html, /Filters<span class="esm-filter-count"><span class="esm-visually-hidden">, <\/span>2<span class="esm-visually-hidden"> on<\/span><\/span><\/summary>/);
 });
 
 /** The persona panel whose title is `title`. */
@@ -1276,10 +1278,20 @@ test("ESM-911: the persona popover shows the core job and links to the persona's
   assert.match(personaPanelFor(render(page(map, "")), "Finance reviewer"), /<span>No other jobs<\/span>/);
 });
 
-test("ESM-911: the step links' activity filter is kept by the form and named in the filter summary", () => {
+test("ESM-226: a long job's chip is shortened at a word, and several jobs are counted", () => {
+  const map = parse(tagged(document => {
+    document.personas[0].jobs[1].motivation = "to send it for approval in one step, with the prices and the notes attached";
+  }));
+  const long = render(page(map, "job=send-estimate"));
+  assert.match(long, /<a class="esm-chip" href="\?" title="When my estimate is ready, I want to send it for approval in one step, with the prices and the notes attached, so that I do not chase finance by email\.">Job: to send it for approval in one step, with the…<span/);
+  const several = render(page(map, "job=send-estimate&job=price-materials"));
+  assert.match(several, /<a class="esm-chip" href="\?">Jobs: 2<span/);
+});
+
+test("ESM-911, ESM-226: the step links' activity filter is kept by the form and shows as a chip that removes it", () => {
   const html = render(page(parse(withSteps()), "job=price-materials&activity=prepare"));
   assert.match(html, /<input type="hidden" name="activity" value="prepare"\/>/);
-  assert.match(html, /Showing 2 of 5 stories\. Stories serving the job .*?\. <a href="\?activity=prepare">Show every job<\/a> · Stories in Prepare estimate\. <a href="\?job=price-materials">Show every activity<\/a> · <a href="\?">Clear filters<\/a>/);
+  assert.match(html, /<a class="esm-chip" href="\?activity=prepare" title="[^"]+">Job: [^<]+<span aria-hidden="true">×<\/span><span class="esm-visually-hidden">, remove<\/span><\/a><a class="esm-chip" href="\?job=price-materials">Activity: Prepare estimate<span aria-hidden="true">×<\/span><span class="esm-visually-hidden">, remove<\/span><\/a><span>Showing 2 of 5 stories\.<\/span><a href="\?">Clear filters<\/a>/);
 });
 
 test("ESM-146: a map without personas keeps the Personas tab, which shows how to set them up", () => {

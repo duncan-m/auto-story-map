@@ -583,7 +583,7 @@ release-baseline
   Sets the release's baselineDate: the UTC day the team agreed its scope,
   today unless --date says otherwise. The scope at the end of that day is
   rebuilt from the history file, and story-map releases --history, the
-  release panel and the Analytics tab's Scope view show each change since.
+  release panel and the Analytics tab's Release progress view show it.
   Moving the baseline replaces the date. Only a person sets it, in a reviewed
   pull request: agents never run it with --write. A dry run unless --write
   is given. Takes the common edit options in story-map help edit.
