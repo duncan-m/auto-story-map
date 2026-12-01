@@ -2430,9 +2430,11 @@ stories:
     title: Measure lead time
     activity: track
     release: v0-8-4
-    status: planned
+    status: merged
     estimate: 5
     priority: could
+    tokens: 13121453
+    estimatedCostUsd: 5.58
     dependsOn:
       - ESM-130
     jobs:
@@ -2547,9 +2549,11 @@ stories:
     title: Explore dependencies as a visual graph
     activity: explore
     release: v0-8-1
-    status: planned
+    status: merged
     estimate: 8
     priority: could
+    tokens: 14834889
+    estimatedCostUsd: 5.95
     dependsOn:
       - ESM-142
     jobs:

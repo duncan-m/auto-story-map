@@ -12,6 +12,13 @@ export type AnalyticsPeriod = (typeof analyticsPeriods)[number];
 export const analyticsMilestones = ["merged", "shipped"] as const;
 export type AnalyticsMilestone = (typeof analyticsMilestones)[number];
 
+/**
+ * The Analytics tab's views, by their `show` parameter: `periods` is Delivered, the default, and
+ * `lead` is Lead time. Other values, such as a later release's views, open Delivered.
+ */
+export const analyticsViews = ["periods", "lead"] as const;
+export type AnalyticsView = (typeof analyticsViews)[number];
+
 /** The measures the Analytics tab can chart. */
 export const analyticsMeasures = ["stories", "points", "tokens", "spend"] as const;
 export type AnalyticsMeasure = (typeof analyticsMeasures)[number];

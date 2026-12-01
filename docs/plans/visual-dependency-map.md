@@ -127,6 +127,22 @@ Add the read-only internal Dependencies tab: the graph left to right, arrows fro
 - The layout is benchmarked against a generated map several times the size of this one before choosing it.
 - UI tests named `ESM-140:` cover interaction, no links, the list view, accessibility and the permission boundary.
 
+### As built
+
+- **Where.** A pure layout in `src/dependency-graph.ts`, worked out from the internal view's stories on each render, and a **Dependencies** tab in the board between Personas and Actions. The graph's arrows are one server-rendered SVG, with a button over it for each story that opens the existing story panel. `board.js` adds zoom out, zoom in and fit, `+`, `-` and `0` on the focused graph, and dragging the background to pan. Without it the graph scrolls at full size.
+- **Scope.** The release's stories, except cut ones, and every prerequisite they reach, of any status, or only the direct ones with **Direct**. The release comes from `release=<ID>` or the **Release** menu, and defaults to the first release with planned or in-progress stories. The list view is `show=list`, a parameter the plan did not name, so the graph and list can each be linked to. Story focus, status filters, truncation, the panel's link to the graph and the stale-bookmark message are left to ESM-141. An unknown release opens the default one, as the plan's permalink rule says.
+- **Layout.** Columns by longest path from a story with no prerequisite in the graph, then four down-and-up passes ordering each column by the average row of its neighbours, with ties in map order. Nodes are the mockup's 198 px wide and 104 px tall, 6 px taller than the mockup so a two-line title fits above a readiness label.
+- **Benchmark.** `scripts/benchmark-dependency-graph.mjs` lays out every release of generated maps up to 20 times the size of this one, which had 170 stories and 87 links (0.51 per story) when it ran. On a 2024 laptop, the slowest release of a 3,400-story map with 1.5 links per story, a graph of 1,665 nodes and 2,473 arrows, took about 10 ms, and a map at this one's density never took more than 1 ms. A test lays out a map ten times this size within 2 seconds. So the simple layout is fast enough, and no layout library is needed. Graphs of hundreds of nodes are hard to read, though, which is what ESM-141's truncation is for.
+
+  | Stories | Links per story | Largest graph (nodes, arrows) | Slowest release |
+  | --- | --- | --- | --- |
+  | 850 | 0.51 | 22, 15 | 0.3 ms |
+  | 1,700 | 0.51 | 22, 15 | 0.6 ms |
+  | 850 | 1.50 | 441, 662 | 1.8 ms |
+  | 1,700 | 1.50 | 830, 1,235 | 2.8 ms |
+  | 3,400 | 1.50 | 1,665, 2,473 | 10.1 ms |
+- **Boundary.** `filterStoryMapView` only opens the tab for internal views, and the page reads the internal view's `dependsOn`, `readiness` and `deliveryOrder`, which customer views never have. No JSON or client-side payload is added: `board.js` reads only the graph's size from the page. Labels are React text.
+
 ## 5. Focus on a release or story
 
 **Story:** ESM-141 · depends on ESM-140 · activity `explore` · jobs `agree-first-release-plan`, `triage-backlog`.

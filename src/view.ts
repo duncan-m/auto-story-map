@@ -2,7 +2,8 @@ import { getStoryMapActions, type StoryMapActionFilter, type StoryMapActionGroup
 import { storyMapBrief, type StoryMapBriefOptions } from "./brief.js";
 import { filterStoryMapView, readStoryMapFilters } from "./filter.js";
 import { jobStepCounter, personaColourCount, personaInitials, storyPersonaResolver } from "./personas.js";
-import type { AnalyticsMeasure, AnalyticsMilestone, AnalyticsPeriod } from "./analytics.js";
+import type { AnalyticsMeasure, AnalyticsMilestone, AnalyticsPeriod, AnalyticsView } from "./analytics.js";
+import type { DependencyGraphDepth, DependencyGraphShow } from "./dependency-graph.js";
 import type { StoryChange, StoryHistoryEvent, StoryLastEdit, StoryMapHistory } from "./history.js";
 import { releaseDeliveryOrder, type ReleaseDeliveryOrder } from "./delivery-order.js";
 import { storyMapReadiness, type StoryReadiness } from "./readiness.js";
@@ -245,13 +246,27 @@ export interface StoryMapFilterState {
   activity?: string[];
   /**
    * `personas` when the board shows the Personas tab, with the first of `persona` as its page, or the
-   * first persona when none is chosen. `analytics` when it shows the Analytics tab. Internal views only.
+   * first persona when none is chosen. `analytics` when it shows the Analytics tab, and `dependencies`
+   * the Dependencies tab. Internal views only.
    */
-  view?: "personas" | "actions" | "analytics";
+  view?: "personas" | "actions" | "analytics" | "dependencies";
+  /**
+   * The Dependencies tab's choices, with defaults filled in: how far upstream the graph goes, and
+   * whether it shows as a graph or a list. Present with `view: "dependencies"`. Its release is `release`.
+   */
+  dependencies?: { depth: DependencyGraphDepth; show: DependencyGraphShow };
   /** What the Actions tab narrows its list to, keeping only values the view has. Internal views only. */
   actions?: StoryMapActionFilter;
   /** The Analytics tab's choices, with defaults filled in. Present with `view: "analytics"`. */
-  analytics?: { period: AnalyticsPeriod; completed: AnalyticsMilestone; chart: AnalyticsMeasure };
+  analytics?: {
+    period: AnalyticsPeriod;
+    completed: AnalyticsMilestone;
+    chart: AnalyticsMeasure;
+    /** The view: `periods` (Delivered) or `lead` (Lead time). */
+    show: AnalyticsView;
+    /** The release the Lead time view is narrowed to, when it is in the view. */
+    release?: string;
+  };
   /** The story a permalink opened, when it is in the view. It is kept whatever the other filters say. */
   story?: string;
   /** The release a permalink opened, when it is in the view. */
