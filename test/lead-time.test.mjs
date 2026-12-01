@@ -312,6 +312,22 @@ test("ESM-135: the board labels blocked, reopened, added-complete and unshipped 
   assert.match(setup, /aria-current="page">Lead time<\/a>/);
 });
 
+test("ESM-135: six-hour bars are labelled in hours, even where they end on a whole day", () => {
+  const map = mapOf([["S-1", "merged"], ["S-2", "merged"]]);
+  const history = historyOf([], [
+    ["S-1", undefined, "planned", "2026-11-20T00:00:00.000Z"],
+    ["S-1", "planned", "merged", "2026-11-20T20:00:00.000Z"],
+    ["S-2", undefined, "planned", "2026-11-20T00:00:00.000Z"],
+    ["S-2", "planned", "merged", "2026-11-20T02:00:00.000Z"],
+  ]);
+  const html = renderToStaticMarkup(createElement(StoryMapBoard, {
+    map: getStoryMapPage(map, engineer, { history, searchParams: new URLSearchParams("view=analytics&show=lead"), now }),
+    now,
+    timeZone: "UTC",
+  }));
+  assert.match(html, /<span>Under 6 hours<\/span><span>6 to 12 hours<\/span><span>12 to 18 hours<\/span><span>18 to 24 hours<\/span><span>24 hours or more<\/span>/);
+});
+
 test("ESM-135: customers never get the Lead time view or its parameters", () => {
   const map = mapOf([["S-1", "merged"]]);
   const history = historyOf([], [["S-1", undefined, "planned", "2026-11-20T00:00:00.000Z"], ["S-1", "planned", "merged", "2026-11-22T00:00:00.000Z"]]);

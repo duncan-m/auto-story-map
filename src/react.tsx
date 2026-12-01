@@ -2229,7 +2229,9 @@ function leadTimeFormats(locale: string) {
 
 /** A bar's label, such as “Under 1 day”, “1 to 2 days” or “4 days or more”. Bars are whole hours or days wide. */
 function leadTimeBucketLabel(bucket: LeadTimeBucket) {
-  const unit = (bucket.toMs ?? bucket.fromMs) % dayMs === 0 ? { ms: dayMs, word: "day" } : { ms: hourMs, word: "hour" };
+  // The last bar starts four widths in, so its width comes from there.
+  const width = bucket.toMs === undefined ? bucket.fromMs / 4 : bucket.toMs - bucket.fromMs;
+  const unit = width % dayMs === 0 ? { ms: dayMs, word: "day" } : { ms: hourMs, word: "hour" };
   const count = (ms: number) => Math.round(ms / unit.ms);
   if (bucket.toMs === undefined) return `${plural(count(bucket.fromMs), unit.word)} or more`;
   if (bucket.fromMs === 0) return `Under ${plural(count(bucket.toMs), unit.word)}`;
