@@ -1141,7 +1141,7 @@ stories:
     title: Switch the board to an earlier version
     activity: explore
     release: v0-8-2
-    status: planned
+    status: in-progress
     estimate: 8
     priority: could
     dependsOn:

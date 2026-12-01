@@ -10,6 +10,7 @@ import { defaultStalledAfterWeeks, loadStoryMap, type EstimatePoints, type Story
 import type { StoryMapTests, StoryTestEntry } from "./tests-index.js";
 import { customerStatus, isActiveStatus, storyStatuses, type StoryStatus, type StoryStatusFilter } from "./status.js";
 import { present } from "./present.js";
+import { storyMapAtVersion, storyMapVersions, type StoryMapVersions } from "./view-versions.js";
 
 export interface StoryMapViewer {
   roles?: readonly string[];
@@ -259,6 +260,8 @@ export interface StoryMapFilterState {
   released?: true;
   /** IDs of the activities expanded into their steps, in map order. Only activities with steps, and internal views only. */
   expand?: string[];
+  /** The named version the board shows, from `?version=`, when the history has its snapshot. Internal views only. */
+  version?: string;
   /** Number of stories in the view before filtering. */
   total: number;
   /** Blocked and cut stories that match the other filters but are hidden by the default status filter. */
@@ -315,6 +318,11 @@ export type StoryMapView =
     actionsCheckedAt: string;
     /** The map's path in the repository, from `mapFile`, for linking each action's line. */
     mapPath?: string;
+    /**
+     * The named versions for the board's Version picker, when the history has `snapshots` and the
+     * view came from `getStoryMapPage`. Internal views only: the customer view ignores `?version`.
+     */
+    versions?: StoryMapVersions;
   })
   | (StoryMapBaseView & {
     audience: "all-users";
@@ -698,6 +706,8 @@ export interface StoryMapPageOptions<Viewer extends StoryMapViewer = StoryMapVie
   /**
    * The request's query parameters, such as `url.searchParams`. The `q`,
    * `status`, `changed`, `persona`, `job` and `activity` filters, the `view`, the Analytics tab's `period`, `completed` and `chart`, `released` and `expand`, and a permalink's `story` or `release` are read from them, and anything else is ignored.
+   * For internal viewers, `version` shows a named version from the history's `snapshots`, and
+   * `versionsOf` lists the named versions that changed a story. The customer view ignores both.
    */
   searchParams?: URLSearchParams;
 }
@@ -718,8 +728,22 @@ export function getStoryMapPage<Viewer extends StoryMapViewer>(
   options: StoryMapPageOptions<Viewer> = {},
 ): StoryMapView | null {
   const { searchParams, ...access } = options;
-  const view = getStoryMapForViewer(map, viewer, access);
-  return view && filterStoryMapView(view, readStoryMapFilters(searchParams ?? new URLSearchParams()), { now: access.now });
+  const params = searchParams ?? new URLSearchParams();
+  // Only internal viewers can choose a version, so the customer view never reads `?version`.
+  const internal = !!viewer && (access.canViewInternal ?? hasDefaultInternalRole)(viewer) === true;
+  const at = internal ? storyMapAtVersion(access.history, params.get("version")) : undefined;
+  // At a version, the map, history and time are as they were then. The map file's lines are today's, so they are left out.
+  const shownAccess = at ? { ...access, history: at.history, now: at.now, mapFile: undefined } : access;
+  const view = getStoryMapForViewer(at?.map ?? map, viewer, shownAccess);
+  const filtered = view && filterStoryMapView(view, readStoryMapFilters(params), { now: shownAccess.now });
+  if (filtered?.audience !== "internal") return filtered;
+  const versions = storyMapVersions(access.history, map, { ...(at ? { shown: at } : {}), storyId: params.get("versionsOf") });
+  if (!versions) return filtered;
+  return {
+    ...filtered,
+    ...(filtered.filter && versions.shown ? { filter: { ...filtered.filter, version: versions.shown.id } } : {}),
+    versions,
+  };
 }
 
 /**
