@@ -2524,7 +2524,7 @@ stories:
     title: Combine the Analytics filters into one bar
     activity: track
     release: v0-8-4
-    status: planned
+    status: in-progress
     dependsOn:
       - ESM-136
       - ESM-138
