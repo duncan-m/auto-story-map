@@ -897,7 +897,15 @@ const lenientMap = lenientSchemas.map.extend({ stories: z.array(z.unknown()).max
  * earlier versions only: the current map is always checked strictly.
  */
 export function loadHistoricalStoryMap(source: string): HistoricalStoryMap {
-  const { data } = readYaml(source);
+  return parseHistoricalStoryMap(readYaml(source).data);
+}
+
+/**
+ * Reads a past version of the map from data already parsed, such as a snapshot in the history
+ * file, as leniently as `loadHistoricalStoryMap`. Throws `StoryMapValidationError` when it does
+ * not validate even leniently.
+ */
+export function parseHistoricalStoryMap(data: unknown): HistoricalStoryMap {
   const result = lenientMap.safeParse(data, { error: errorMessages });
   if (!result.success) {
     throw new StoryMapValidationError(result.error.issues.map(issue => ({

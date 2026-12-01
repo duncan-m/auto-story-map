@@ -1,5 +1,6 @@
+import { historySnapshotChoices, historySnapshotsMaxItems, type StoryMapHistorySnapshots } from "../history.js";
 import { buildStoryMapHistory, StoryMapHistoryError } from "../history-git.js";
-import { defineCommand, optionValue, writeOutput } from "./shared.js";
+import { ArgumentError, defineCommand, optionValue, writeOutput } from "./shared.js";
 
 /** Warns about versions of the map that history could not read. They do not fail the build. */
 function warnSkipped(result: Awaited<ReturnType<typeof buildStoryMapHistory>>) {
@@ -9,6 +10,13 @@ function warnSkipped(result: Awaited<ReturnType<typeof buildStoryMapHistory>>) {
   console.error(`warning: skipped ${versions} of the map that could not be read, so changes made in ${result.skippedCount === 1 ? "it are" : "them are"} missing:`);
   for (const version of shown) console.error(`  ${version.commit.slice(0, 12)}: ${version.reason}`);
   if (result.skippedCount > shown.length) console.error(`  and ${result.skippedCount - shown.length} more, listed in the file's skipped field`);
+}
+
+/** Warns when the file keeps fewer named versions' maps than there are. */
+function warnSnapshots(result: Awaited<ReturnType<typeof buildStoryMapHistory>>) {
+  if (!result.snapshotsSkipped) return;
+  const older = result.snapshotsSkipped === 1 ? "1 older named version" : `${result.snapshotsSkipped} older named versions`;
+  console.error(`warning: kept the newest ${historySnapshotsMaxItems} named versions' maps and skipped ${older}, so the board's Version picker leaves ${result.snapshotsSkipped === 1 ? "it" : "them"} out. The CLI still reads every version with --at.`);
 }
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -33,7 +41,7 @@ export function scopeSummary(result: Pick<Awaited<ReturnType<typeof buildStoryMa
 
 export default defineCommand({
   parse(rest: string[]) {
-    const options = { map: "product/story-map.yaml", ref: "HEAD", out: undefined as string | undefined, allowShallow: false, botNames: [] as string[] };
+    const options = { map: "product/story-map.yaml", ref: "HEAD", out: undefined as string | undefined, allowShallow: false, botNames: [] as string[], snapshots: "none" as StoryMapHistorySnapshots };
     for (let index = 0; index < rest.length; index++) {
       const arg = rest[index];
       const name = arg.split("=")[0];
@@ -45,6 +53,11 @@ export default defineCommand({
         const [value, next] = optionValue(rest, index, name);
         index = next;
         options.botNames.push(...value.split(",").map(botName => botName.trim()).filter(Boolean));
+      } else if (name === "--snapshots") {
+        const [value, next] = optionValue(rest, index, name);
+        index = next;
+        if (!(historySnapshotChoices as readonly string[]).includes(value)) throw new ArgumentError(`--snapshots must be none or named, not ${value}`);
+        options.snapshots = value as StoryMapHistorySnapshots;
       } else if (arg === "--allow-shallow") {
         options.allowShallow = true;
       } else {
@@ -56,13 +69,15 @@ export default defineCommand({
 
   async run(options) {
     try {
-      const result = await buildStoryMapHistory({ map: options.map, ref: options.ref, allowShallow: options.allowShallow, botNames: options.botNames });
+      const result = await buildStoryMapHistory({ map: options.map, ref: options.ref, allowShallow: options.allowShallow, botNames: options.botNames, snapshots: options.snapshots });
       warnSkipped(result);
+      warnSnapshots(result);
       if (!await writeOutput(`${JSON.stringify(result, null, 2)}\n`, options.out)) return;
       const stories = new Set(result.events.map(event => event.storyId)).size;
       const named = result.changes?.length ?? 0;
       console.error(`${options.out}: ${result.events.length} changes to ${stories} stories, ${named} pull ${named === 1 ? "request or commit names" : "requests or commits name"} a story${result.complete ? "" : " (partial: shallow clone)"}`);
       console.error(scopeSummary(result));
+      if (result.snapshots) console.error(`Snapshots: ${count(result.snapshots.length, "named version", "named versions")} kept for the board's Version picker.`);
     } catch (error) {
       console.error(error instanceof Error ? error.message : String(error));
       process.exitCode = error instanceof StoryMapHistoryError ? 2 : 1;

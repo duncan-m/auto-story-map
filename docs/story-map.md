@@ -1430,6 +1430,21 @@ npx --no-install story-map preview --at v0.7.0
 
 Restoring an old version is a normal change: check out the old file, review the `diff` and merge it in a pull request.
 
+#### Switch the board to an earlier version
+
+The internal board can show the map as it was at a **named version**: one a tag points at, such as `v0.7.0`, or the first version in which every story in a release lane, other than cut ones, is shipped, even without a tag. Build the history file with the named versions' maps in it:
+
+```bash
+npx --no-install story-map history --snapshots named --out build/story-map-history.json
+```
+
+- **Snapshots.** `--snapshots named` adds `snapshots` to the history file: each named version's commit, tags, date, the releases that shipped there, the stories that changed since the named version before, and its map, read leniently. It keeps the newest 30 and warns when it skips older ones, which the CLI still reads with `--at`. `--snapshots none` is the default, so existing builds and file sizes do not change.
+- **Version picker.** A board whose history has snapshots gets a **Version** menu in the toolbar: **Current**, then the named versions, newest first. Each is a link that sets `?version=`, such as `?version=v0.7.0`, or the short commit of an untagged version, and keeps the filters, so it works without JavaScript and a link to a version can be shared. `getStoryMapPage` reads `version` and shows that snapshot through the same projection and filters. An unknown version shows the current map.
+- **At a version**, the board has a banner that names the version, with **What changed since**, which opens a panel with the `story-map diff` summary between that version and the current map, and **Back to the current map**. Each story in the panel opens its panel on the current map. History after the version is left out, so dates and **Changed** read as they did then, and the Actions tab does not link to lines in today's file.
+- **One story's versions.** A story's panel has **See this story in earlier versions** beside **Last updated**. It opens the Version menu on the named versions that changed the story, with what changed in each, through `?versionsOf=`.
+- **Internal only.** Customers never see the picker or the snapshots, and the customer view ignores `?version` and `?versionsOf`. Snapshots can hold names in `updatedBy`, so keep the history file outside the static asset directory, as for [status history](#show-status-history).
+- **The preview** reads snapshots from `--history` the same way, and its Export menu exports the version shown. With `--at`, the banner picks the version, so the board has no Version picker.
+
 ### Look up the evidence for a story
 
 `story-map evidence` reports what has already happened on each story, without changing anything, so you can check the map against the repository before you trust it. Name the stories, or leave the IDs out to check every active story:

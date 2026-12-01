@@ -1,4 +1,4 @@
-import { Fragment, useId, version } from "react";
+import { Fragment, useId } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { activeStoryStatuses, customerStoryStatuses, isActiveStatus, isDeliveredStatus, storyStatusLabels, storyStatuses, type StoryStatus, type StoryStatusFilter } from "./status.js";
 import { releaseEstimatesText } from "./export.js";
@@ -12,6 +12,8 @@ import { releaseLaneProgress } from "./release-progress.js";
 import { analyticsWindow, storyMapAnalytics, type AnalyticsMeasure, type AnalyticsMilestone, type AnalyticsPeriod, type AnalyticsTotals } from "./analytics.js";
 import { storyMapAuthor, storyMapCommit, storyMapLicense, storyMapRepositoryUrl, storyMapVersion } from "./version.js";
 import { present } from "./present.js";
+import { CloseButton, popoverTarget } from "./react-parts.js";
+import { VersionBanner, VersionChangesPanel, VersionMenu, versionMenuAnchor, type VersionHrefs } from "./react-versions.js";
 import type { InternalReleaseLabel, InternalStoryCard, PersonaJobLabel, PersonaLabel, ReleaseEstimates, StoryChangeEntry, StoryDependency, StoryHistoryEntry, StoryMapLabel, StoryMapRecentUpdates, StoryMapView, StoryTestLink } from "./view.js";
 
 /** Windows offered by the “Changed in” filter, in days. Matches `changedWithinOptions`. */
@@ -392,16 +394,6 @@ function HistoryList({ entries, settings, labelledBy, links }: { entries: StoryH
       })}
     </ol>
   );
-}
-
-// React 19 knows the popover attributes by their camelCase names. React 18 passes
-// them through only when they are spelled in lowercase.
-const reactMajor = Number(version.split(".")[0]);
-function popoverTarget(id: string, action?: "hide"): Record<string, string> {
-  const [target, targetAction] = reactMajor >= 19
-    ? ["popoverTarget", "popoverTargetAction"]
-    : ["popovertarget", "popovertargetaction"];
-  return action ? { [target]: id, [targetAction]: action } : { [target]: id };
 }
 
 interface SourceLink {
@@ -894,8 +886,10 @@ interface PanelActionsInfo {
   tabHref?: string;
 }
 
-function StoryDetail({ story, panelId, permalink, activityTitle, step, releaseTitle, internal, sourceBaseUrl, links, settings, stalledAfterWeeks, testsIndexed, changesIndexed, lookup, personaPanelIds, storyPanelIds, releaseTitles, webAgents, repository, editing, actions }: {
+function StoryDetail({ story, panelId, permalink, activityTitle, step, releaseTitle, internal, sourceBaseUrl, links, settings, stalledAfterWeeks, testsIndexed, changesIndexed, lookup, personaPanelIds, storyPanelIds, releaseTitles, webAgents, repository, editing, actions, versionsHref }: {
   story: InternalStoryCard;
+  /** The board with the Version menu open on the named versions that changed this story. */
+  versionsHref?: string;
   /** Where the **Actions** menu saves, when the board can save. */
   editing?: StoryMapPersonaEditing;
   actions?: PanelActionsInfo;
@@ -1061,16 +1055,25 @@ function StoryDetail({ story, panelId, permalink, activityTitle, step, releaseTi
       {internal && story.brief && (
         <AgentBrief brief={story.brief} panelId={panelId} />
       )}
-      {internal && (story.lastEdit
-        ? (
-          <p className="esm-updater">
-            Last updated <LastEditTime edit={story.lastEdit} settings={settings} links={links} />
-            {story.lastEdit.by && ` by ${story.lastEdit.by}`}
-          </p>
-        )
-        : story.updatedBy && <p className="esm-updater">Last updated by {story.updatedBy}</p>)}
+      {internal && <LastUpdated story={story} settings={settings} links={links} versionsHref={versionsHref} />}
     </div>
   );
+}
+
+/** “Last updated 2 days ago by Sam”, with a link to the versions that changed the story when the board has snapshots. */
+function LastUpdated({ story, settings, links, versionsHref }: { story: InternalStoryCard; settings: DateSettings; links: RepositoryLinker; versionsHref?: string }) {
+  const versionsLink = versionsHref && <a className="esm-version-story-link" href={versionsHref}>See this story in earlier versions</a>;
+  if (story.lastEdit) {
+    return (
+      <p className="esm-updater">
+        Last updated <LastEditTime edit={story.lastEdit} settings={settings} links={links} />
+        {story.lastEdit.by && ` by ${story.lastEdit.by}`}
+        {versionsLink && <>{" · "}{versionsLink}</>}
+      </p>
+    );
+  }
+  if (story.updatedBy) return <p className="esm-updater">Last updated by {story.updatedBy}{versionsLink && <>{" · "}{versionsLink}</>}</p>;
+  return versionsLink ? <p className="esm-updater">{versionsLink}</p> : null;
 }
 
 /** The last edit's time, linked to its pull request, or its commit when there is none, when the board has a repository URL. */
@@ -1412,17 +1415,6 @@ function AgentBrief({ brief, panelId }: { brief: string; panelId: string }) {
 /** “0.7.5” from “0.7.5: Evidence and claims for agents”, or the whole title when it has no version. */
 function releaseShortName(title: string) {
   return /^\s*(v?\d+(?:\.\d+)*)\s*:/i.exec(title)?.[1] ?? title;
-}
-
-function CloseButton({ panelId }: { panelId: string }) {
-  return (
-    // biome-ignore lint/a11y/noAutofocus: opening a panel moves focus into it, as a dialog does, so Escape and Tab work from there.
-    <button type="button" className="esm-close" aria-label="Close" autoFocus {...popoverTarget(panelId, "hide")}>
-      <svg className="esm-icon" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-        <path d="m4 4 8 8M12 4l-8 8" />
-      </svg>
-    </button>
-  );
 }
 
 function DraftLabel() {
@@ -2915,6 +2907,8 @@ function filterParams(filter: NonNullable<StoryMapView["filter"]>, preservedPara
   for (const status of filter.status ?? []) params.append("status", status);
   if (filter.changedWithinDays) params.set("changed", `${filter.changedWithinDays}d`);
   if (filter.released) params.set("released", "1");
+  // The version shown is kept by every link, so the filters and tabs stay at that version.
+  if (filter.version) params.set("version", filter.version);
   // Expanded activities are a layout, not a filter, so every link keeps them.
   if (filter.expand?.length) params.set("expand", filter.expand.join(","));
   return params;
@@ -2928,6 +2922,35 @@ function expandHref(filter: NonNullable<StoryMapView["filter"]>, preservedParams
   else if (expand.length) params.set("expand", expand.join(","));
   if (story) params.set("story", story);
   return `?${params}`;
+}
+
+/** The long date the version banner shows, such as “27 November 2026”, in the board's locale and time zone. */
+function longDates(settings: DateSettings) {
+  return new Intl.DateTimeFormat(settings.locale, { dateStyle: "long", timeZone: settings.date.resolvedOptions().timeZone });
+}
+
+/** The Version menu's links, keeping the board's filters, tabs and host parameters. */
+function boardVersionHrefs(filter: NonNullable<StoryMapView["filter"]>, preservedParams?: Readonly<Record<string, string>>): VersionHrefs & { versionsOf: (story: string) => string } {
+  const base = boardParams(filter, preservedParams);
+  const href = (change: (params: URLSearchParams) => void, hash = "") => {
+    const params = new URLSearchParams(base);
+    change(params);
+    return `?${params}${hash}`;
+  };
+  return {
+    version: (id, story) => href(params => {
+      params.delete("version");
+      if (id) params.set("version", id);
+      if (story) params.set("story", story);
+    }),
+    showAll: href(() => {}),
+    story: id => href(params => {
+      params.delete("version");
+      params.set("story", id);
+    }, `#${storyMapAnchorId({ story: id })}`),
+    // No story parameter, so the story's panel does not open over the menu.
+    versionsOf: story => href(params => params.set("versionsOf", story), `#${versionMenuAnchor}`),
+  };
 }
 
 /** One column of the grid: an activity, or one step of an expanded activity, or its No step column. */
@@ -3143,8 +3166,10 @@ function hiddenSummary({ blocked, cut }: { blocked: number; cut: number }) {
   return [blocked && `${blocked} blocked`, cut && `${cut} cut`].filter(Boolean).join(" and ");
 }
 
-function FilterToolbar({ filter, shown, preservedParams, showChanged, internal, stalledAfterWeeks, exportHref, personas, customerPersonas, activities, hasSteps }: {
+function FilterToolbar({ filter, shown, preservedParams, showChanged, internal, stalledAfterWeeks, exportHref, personas, customerPersonas, activities, hasSteps, versionMenu }: {
   filter: NonNullable<StoryMapView["filter"]>;
+  /** The Version menu, on internal boards whose history has snapshots. */
+  versionMenu?: ReactNode;
   /** True when an activity has steps, so the toolbar offers Expand all and Collapse all. */
   hasSteps?: boolean;
   /** The view's activities, to name the chosen ones. */
@@ -3194,6 +3219,8 @@ function FilterToolbar({ filter, shown, preservedParams, showChanged, internal, 
           {(filter.activity ?? []).map(activity => <input key={activity} type="hidden" name="activity" value={activity} />)}
           {/* Nor do expanded activities: their tiles' links set them, and the form keeps them. */}
           {filter.expand?.length ? <input type="hidden" name="expand" value={filter.expand.join(",")} /> : null}
+          {/* Nor does the version: the Version menu's links set it. */}
+          {filter.version ? <input type="hidden" name="version" value={filter.version} /> : null}
           <StatusMenu status={filter.status} internal={internal} stalled={!!stalledAfterWeeks} hintId={hintId} />
           {personas.length > 0 && <PersonaMenu personas={personas} chosen={filter.persona ?? []} hintId={hintId} />}
           {customerPersonas.length > 1 && <PersonaMenu personas={customerPersonas} chosen={filter.persona ?? []} hintId={hintId} />}
@@ -3211,6 +3238,7 @@ function FilterToolbar({ filter, shown, preservedParams, showChanged, internal, 
           )}
           {internal && <ReleasedSwitch on={!!filter.released} hintId={hintId} />}
           <button type="submit" className="esm-button esm-apply">Apply</button>
+          {versionMenu}
           {hasSteps && (
             <span className="esm-expand-links">
               <a className="esm-button" href={expandHref(filter, preservedParams, "all")}>Expand all</a>
@@ -3270,10 +3298,20 @@ export function StoryMapBoard({
   const testsIndexed = map.audience === "internal" && map.testsIndexed === true;
   const changesIndexed = map.audience === "internal" && map.changesIndexed === true;
   const filtering = isFiltering(map.filter);
-  const settings = dateFormatters(locale, timeZone, now ?? new Date());
+  const versions = map.audience === "internal" ? map.versions : undefined;
+  const shownVersion = versions?.shown;
+  // At an earlier version, times read as they did then, as the view's history does.
+  const settings = dateFormatters(locale, timeZone, now ?? (shownVersion ? new Date(shownVersion.at) : new Date()));
   const links = repositoryLinker(repositoryUrl, repositoryLinks);
   const repository = githubRepository(repositoryUrl);
-  const permalink = (target: { story: string } | { release: string }) => storyMapPermalink(target, { base: permalinkBase, preservedParams });
+  // A permalink at an earlier version opens that version for whoever follows it.
+  const linkParams = shownVersion ? { ...preservedParams, version: shownVersion.id } : preservedParams;
+  const permalink = (target: { story: string } | { release: string }) => storyMapPermalink(target, { base: permalinkBase, preservedParams: linkParams });
+  const versionHrefs = versions && map.filter ? boardVersionHrefs(map.filter, preservedParams) : undefined;
+  const versionsPanelId = `${baseId}-version-changes`;
+  // An earlier version is not the file edits save to, so its board has no edit controls.
+  const personaEditingShown = shownVersion ? false : personaEditing;
+  const storyEditingShown = shownVersion ? false : storyEditing;
 
   const activityTitles = new Map(map.activities.map(activity => [activity.id, activity.title]));
   const releaseTitles = new Map(map.releases.map(release => [release.id, release.title]));
@@ -3442,7 +3480,10 @@ export function StoryMapBoard({
             actions={countStoryMapActions(actionGroups)}
           />
         )}
-        {personasTab && <PersonasPage personas={personaList} filter={tabs} preservedParams={preservedParams} baseId={baseId} editing={personaEditing} />}
+        {shownVersion && versionHrefs && (
+          <VersionBanner shown={shownVersion} panelId={versionsPanelId} currentHref={versionHrefs.version()} longDate={longDates(settings)} />
+        )}
+        {personasTab && <PersonasPage personas={personaList} filter={tabs} preservedParams={preservedParams} baseId={baseId} editing={personaEditingShown} />}
         {analyticsTab && map.audience === "internal" && <AnalyticsPage map={map} filter={tabs} preservedParams={preservedParams} settings={settings} baseId={baseId} />}
         {actionsTab && map.audience === "internal" && (
           <ActionsPage
@@ -3469,6 +3510,7 @@ export function StoryMapBoard({
             customerPersonas={[...lookup.customer.values()]}
             activities={map.activities}
             hasSteps={activitySteps.size > 0}
+            versionMenu={versions && versionHrefs ? <VersionMenu versions={versions} hrefs={versionHrefs} date={settings.date} /> : undefined}
           />
         )}
         {!otherTab && hideInactive && (
@@ -3576,10 +3618,12 @@ export function StoryMapBoard({
           releaseTitles={releaseTitles}
           webAgents={webAgents}
           repository={repository}
-          editing={internal ? storyEditing || undefined : undefined}
+          editing={internal ? storyEditingShown || undefined : undefined}
           actions={internal ? { groups: actionGroups, links: actionLinks, tabHref: itemActionsHref(story.id) } : undefined}
+          versionsHref={versionHrefs?.versionsOf(story.id)}
         />
       ))}
+      {shownVersion && versionHrefs && <VersionChangesPanel shown={shownVersion} panelId={versionsPanelId} hrefs={versionHrefs} date={settings.date} />}
       {!otherTab && personaList.map(persona => (
         <PersonaDetail
           key={persona.id}
