@@ -177,6 +177,7 @@ test("ESM-141: a stale story or release link says so and shows the same view as 
   // A stale story with a good release falls back to the release.
   assert.match(board(linked(), "view=dependencies&story=GONE-9&release=finance-follow-up"), /names story GONE-9, which this map does not have, so it shows Finance follow-up instead/);
   assert.doesNotMatch(fresh, /esm-dep-stale/);
+  assert.doesNotMatch(board(linked(), "view=dependencies&story=BUILDER-102&release=gone"), /esm-dep-stale/, "a focused story ignores the release");
 });
 
 test("ESM-141: the status filter narrows the graph, says what it left out, and links back to every status", () => {
@@ -192,6 +193,7 @@ test("ESM-141: the status filter narrows the graph, says what it left out, and l
   assert.match(html, /href="\?view=dependencies&amp;story=BUILDER-102&amp;depth=direct&amp;status=planned"/);
   // Nothing in or behind the release matches.
   const none = board(linked(), "view=dependencies&release=builder-mvp&status=blocked");
+  assert.match(none, /No stories in or behind Builder workflow match the status filter</);
   assert.match(none, /No story in or behind Builder workflow has a status the filter chooses\. <a href="\?view=dependencies&amp;release=builder-mvp">Show every status<\/a>/);
 });
 

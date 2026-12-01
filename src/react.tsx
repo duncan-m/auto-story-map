@@ -2599,8 +2599,8 @@ function DependencySegments<T extends string>({ label, choices, current, href }:
 }
 
 /** What the toolbar says the view holds, so it never implies every prerequisite is in the release. */
-function dependencyScopeNote(graph: DependencyGraph | undefined, name: string, story: InternalStoryCard | undefined) {
-  if (!graph) return story ? `No stories linked to ${story.id}` : `No stories in ${name}`;
+function dependencyScopeNote(graph: DependencyGraph | undefined, name: string, filtered: boolean) {
+  if (!graph) return filtered ? `No stories in or behind ${name} match the status filter` : `No stories in ${name}`;
   const outside = `${plural(graph.outside, "story", "stories")} from other releases`;
   if (graph.focus) return `${plural(graph.focus.prerequisites, "prerequisite")} · ${plural(graph.focus.dependents, "story", "stories")} waiting for ${graph.focus.id} · ${outside}`;
   return `${plural(graph.inRelease, "story", "stories")} in ${name} · ${plural(graph.outside, "prerequisite")} from other releases`;
@@ -2705,7 +2705,7 @@ function DependenciesPage({ map, scope, filter, preservedParams, storyPanelIds, 
         </form>
         <DependencySegments label="Depth" choices={dependencyDepthChoices} current={scope.depth} href={depth => href({ depth })} />
         <DependencySegments label="Show as" choices={dependencyShowChoices} current={scope.show} href={show => href({ show })} />
-        <p className="esm-toolbar-label esm-dep-scope">{dependencyScopeNote(graph, releaseLabel, story)}</p>
+        <p className="esm-toolbar-label esm-dep-scope">{dependencyScopeNote(graph, releaseLabel, !!scope.status)}</p>
       </div>
       <div className="esm-dep-body">
         <div className="esm-dep-main">

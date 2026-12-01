@@ -250,7 +250,8 @@ export function filterStoryMapView<View extends StoryMapView>(
   const linkedRelease = filters.release !== undefined ? view.releases.find(item => item.id === filters.release)?.id : undefined;
   const stale = {
     ...(filters.story !== undefined && !linkedStory ? { story: filters.story } : {}),
-    ...(filters.release !== undefined && !linkedRelease ? { release: filters.release } : {}),
+    // A focused story decides the view, so a stale release alongside it changes nothing.
+    ...(filters.release !== undefined && !linkedRelease && !linkedStory ? { release: filters.release } : {}),
   };
   // Only activities with steps can expand, and only internal views have steps.
   const wantedExpand = filters.expand === "all" ? undefined : listed(filters.expand);
