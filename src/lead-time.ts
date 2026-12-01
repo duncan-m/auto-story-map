@@ -115,8 +115,12 @@ export function leadTimeBuckets(values: readonly number[], p85Ms: number | undef
   return buckets;
 }
 
-/** The map's first readable version: its commit, which every story it held was added in. */
-function firstVersion(stories: readonly InternalStoryCard[]) {
+/**
+ * The map's first readable version: its commit, which every story it held was added in. The
+ * history file records it from 0.8.3; older files fall back to the earliest change.
+ */
+function firstVersion(stories: readonly InternalStoryCard[], recorded?: { at: string; commit: string }) {
+  if (recorded) return { time: Date.parse(recorded.at), commit: recorded.commit };
   let first: { time: number; commit: string } | undefined;
   for (const story of stories) {
     for (const entry of story.history ?? []) {
@@ -189,13 +193,13 @@ function measureShipDelay(story: InternalStoryCard, firstCommit: string | undefi
  * and its `history`. The same map and history always give the same result.
  */
 export function storyMapLeadTimes(
-  view: { stories: readonly InternalStoryCard[]; history: { generatedAt: string; complete: boolean } },
+  view: { stories: readonly InternalStoryCard[]; history: { generatedAt: string; complete: boolean; firstVersion?: { at: string; commit: string } } },
   options: StoryMapLeadTimesOptions = {},
 ): StoryMapLeadTimes {
   const milestone = options.milestone ?? "merged";
   const complete = analyticsCompleteStatuses(milestone);
   // The first version is the whole map's, not the release's, so a release added later still has a known start.
-  const first = firstVersion(view.stories);
+  const first = firstVersion(view.stories, view.history.firstVersion);
   const inScope = view.stories.filter(story => options.release === undefined || story.release === options.release);
   const unmeasured: Record<LeadTimeGap, number> = { "before-history": 0, "added-complete": 0, "not-in-history": 0 };
   const stories: StoryLeadTime[] = [];

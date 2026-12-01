@@ -187,6 +187,17 @@ test("ESM-116: propose_edit refuses what edit refuses, and offers no persona edi
   assert.equal(await read(), map, "nothing was written");
 });
 
+test("ESM-136: propose_edit neither offers nor accepts release-baseline, because only a person sets a baseline", async t => {
+  const { root, read } = await repository(t);
+  const { client } = await connect(t, { root });
+  const { tools } = await client.listTools();
+  const ops = tools.find(tool => tool.name === "propose_edit").inputSchema.properties.operations.items.oneOf.map(option => option.properties.op.const);
+  assert.ok(!ops.includes("release-baseline"), "release-baseline is not offered");
+  const refused = await client.callTool({ name: "propose_edit", arguments: { operations: [{ op: "release-baseline", release: "later", date: "2026-11-03" }], write: true } });
+  assert.equal(refused.isError, true);
+  assert.equal(await read(), map, "nothing was written");
+});
+
 test("ESM-116: every path a tool is given stays inside the repository root", async t => {
   const { root } = await repository(t);
   const outside = await mkdtemp(join(tmpdir(), "story-map-mcp-outside-"));

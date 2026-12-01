@@ -241,6 +241,36 @@ export const releaseImpact = defineCommand({
   },
 });
 
+/** Today's UTC calendar day, such as 2026-12-02. */
+const utcToday = () => new Date().toISOString().slice(0, 10);
+
+/**
+ * Sets the day a release's scope was agreed (ESM-136), defaulting to today in UTC. Only a person
+ * runs it with --write: the review of its pull request is the team's agreement.
+ */
+export const releaseBaseline = defineCommand({
+  parse(rest: string[]) {
+    let date: string | undefined;
+    const releases: string[] = [];
+    const common = parseEditArgs(rest, (name, value) => {
+      if (name !== "--date") return false;
+      date = value();
+      return true;
+    }, releases);
+    if (!common || releases.length !== 1) return null;
+    return { ...common, operations: [{ op: "release-baseline", release: releases[0], date: date ?? utcToday() } as StoryMapEditOperation] };
+  },
+  async run(options) {
+    const [operation] = options.operations as Extract<StoryMapEditOperation, { op: "release-baseline" }>[];
+    // The baseline is the scope at the end of its UTC day, so later changes today still join it.
+    if (operation.date === utcToday()) {
+      const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      console.error(`note: the baseline is the scope at the end of ${operation.date} UTC, so changes later today still join it. If the scope was agreed earlier, use --date ${yesterday}.`);
+    }
+    await runEdit(options, async () => options.operations);
+  },
+});
+
 /** Records the person's answers to the product choices: delivery plans in `settings.plans`, the story ID policy in `settings.storyIds`, the upgrade review's mode in `settings.upgrade`, and how validate treats plans' architecture sections in `settings.architectureDecisions`. */
 export const settings = defineCommand({
   parse(rest: string[]) {

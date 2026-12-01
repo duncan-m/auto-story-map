@@ -651,7 +651,7 @@ releases:
     summary: Teams install one Claude Code plugin that brings the story map skill, the MCP server, checks that run while Claude works, and commands to start a story and fill in its pull request.
     notes: |
       Planning proposal only. Packages what hosts already get from init --skill (ESM-117) and story-map mcp (ESM-116), and adds hooks and commands that only a plugin can offer. Built in this repository under plugins/story-map, released in step with the npm package.
-      Installed first from this repository's own marketplace (ESM-200), then submitted to Claude's plugin directory (ESM-207), which needs a person with a paid Claude plan to submit it.
+      Installed first from this repository's own marketplace (ESM-225), then submitted to Claude's plugin directory (ESM-207), which needs a person with a paid Claude plan to submit it.
       Not included: a hosted MCP connector for claude.ai chat, which would need its own architecture decision.
       Moved ahead of slice editing, now 0.10.0 and 0.10.1.
       Plan: docs/plans/claude-code-plugin.md
@@ -2384,9 +2384,11 @@ stories:
     title: Show burn-up and burn-down in Analytics
     activity: track
     release: v0-8-3
-    status: planned
+    status: merged
     estimate: 8
     priority: should
+    tokens: 34170964
+    estimatedCostUsd: 12.01
     dependsOn:
       - ESM-131
       - ESM-174
@@ -2405,9 +2407,11 @@ stories:
     title: Report throughput and velocity
     activity: track
     release: v0-8-3
-    status: planned
+    status: merged
     estimate: 3
     priority: could
+    tokens: 2113132
+    estimatedCostUsd: 1.53
     dependsOn:
       - ESM-131
       - ESM-174
@@ -2470,9 +2474,11 @@ stories:
     title: Baseline releases and expose scope changes
     activity: track
     release: v0-8-4
-    status: planned
+    status: merged
     estimate: 5
     priority: could
+    tokens: 12153109
+    estimatedCostUsd: 4.86
     dependsOn:
       - ESM-130
       - ESM-131
@@ -2505,7 +2511,7 @@ stories:
       Decisions, agreed by the owner on 30 November 2026: a date in the map rather than a Git tag or a saved list of stories; a UTC day rather than a commit;
       Estimated later points shown apart from growth; a baseline dated today taking changes until midnight UTC, with a warning from the command;
       no prompt to set a baseline; and view tabs in Analytics. The map format change is agreed too.
-      Still open: whether the agreed 5 points still holds for this scope, which the team confirms before the story starts.
+      The owner agreed the 5-point estimate for this scope in chat on 1 December 2026.
     sources:
       - docs/plans/delivery-metrics.md#7-baseline-releases-and-expose-scope-changes
       - docs/plans/delivery-metrics.md#delivery-intelligence-mockup-084
@@ -2513,9 +2519,11 @@ stories:
     title: Display cumulative flow and bottlenecks
     activity: track
     release: v0-8-4
-    status: planned
+    status: merged
     estimate: 8
     priority: could
+    tokens: 28635698
+    estimatedCostUsd: 8.96
     dependsOn:
       - ESM-130
       - ESM-131
@@ -2589,9 +2597,11 @@ stories:
     title: Focus dependency views on a release or story
     activity: explore
     release: v0-8-1
-    status: planned
+    status: merged
     estimate: 5
     priority: could
+    tokens: 15697578
+    estimatedCostUsd: 5.86
     dependsOn:
       - ESM-140
     jobs:
@@ -3496,8 +3506,33 @@ stories:
       Not included: editing the pull request from the board.
     sources:
       - docs/plans/visual-slice-editing.md#15-open-a-live-proposal-from-its-pull-request
-  # Proposed Claude Code plugin (planning only)
   - id: ESM-200
+    title: Record when a story leaves the map in the history
+    activity: track
+    release: icebox
+    status: planned
+    dependsOn:
+      - ESM-136
+      - ESM-138
+    jobs:
+      - get-oriented
+      - agree-first-release-plan
+    summary: |-
+      The history does not record when a story leaves the map, so delivery views cannot show it.
+      With that event, the Scope view counts a deleted story as removed, and the Flow view shows a renumbered story leaving and rejoining.
+      Done when: story-map history records it, both views label it, and older history files still read.
+      Not included: undoing a removal.
+    notes: |-
+      Plan: docs/plans/delivery-metrics.md#7-baseline-releases-and-expose-scope-changes and docs/plans/delivery-metrics.md#8-display-cumulative-flow-and-bottlenecks, which record why these two behaviours were left out of ESM-136 and ESM-138.
+      The owner accepted leaving them out in chat on 1 December 2026: "Yes, accept them".
+
+      This adds an event to the history file, a saved format, so a person must agree that decision before the story goes in-progress.
+      No estimate yet: the team agrees one before the story starts.
+    sources:
+      - docs/plans/delivery-metrics.md#7-baseline-releases-and-expose-scope-changes
+      - docs/plans/delivery-metrics.md#8-display-cumulative-flow-and-bottlenecks
+  # Proposed Claude Code plugin (planning only)
+  - id: ESM-225
     title: Install the story map plugin in Claude Code
     activity: set-up
     release: claude-code-plugin
@@ -3523,7 +3558,7 @@ stories:
     release: claude-code-plugin
     status: planned
     dependsOn:
-      - ESM-200
+      - ESM-225
       - ESM-163
     jobs:
       - update-the-map
@@ -3540,7 +3575,7 @@ stories:
     release: claude-code-plugin
     status: planned
     dependsOn:
-      - ESM-200
+      - ESM-225
       - ESM-106
       - ESM-126
     jobs:
@@ -3559,7 +3594,7 @@ stories:
     release: claude-code-plugin
     status: planned
     dependsOn:
-      - ESM-200
+      - ESM-225
       - ESM-145
       - ESM-163
     jobs:
@@ -3577,7 +3612,7 @@ stories:
     release: claude-code-plugin
     status: planned
     dependsOn:
-      - ESM-200
+      - ESM-225
     jobs:
       - keep-setup-current
     summary: |-
@@ -3593,7 +3628,7 @@ stories:
     release: claude-code-plugin
     status: planned
     dependsOn:
-      - ESM-200
+      - ESM-225
       - ESM-206
     personas:
       - founder

@@ -1,6 +1,7 @@
 import { analyticsCompleteStatuses, type AnalyticsMilestone } from "./analytics.js";
 import type { StoryMapHistory } from "./history.js";
 import type { StoryStatus } from "./status.js";
+import type { StoryHistoryEntry, StoryMapViewHistory } from "./view.js";
 
 /**
  * Historical scope and completion (ESM-131): each story's release, status and estimate as they
@@ -20,6 +21,28 @@ export interface ScopeHistoryStory {
 /** The parts of the history file the calculation reads. */
 export type ScopeHistoryInput = Pick<StoryMapHistory, "events" | "complete" | "generatedAt">
   & Partial<Pick<StoryMapHistory, "scopeEvents" | "firstVersion" | "skippedCount">>;
+
+/**
+ * Rebuilds the parts of the history file the calculation reads from an internal view: the status
+ * events from each story's `history`, and the rest from the view's `history`. Stories deleted from
+ * the map are not in the view, and the calculation leaves them out anyway.
+ */
+export function scopeHistoryOfView(view: {
+  stories: readonly { id: string; history?: readonly StoryHistoryEntry[] }[];
+  history: StoryMapViewHistory;
+}): ScopeHistoryInput {
+  // Each story's history is newest first, so reversing it gives the file's order back.
+  const events = view.stories.flatMap(story => [...(story.history ?? [])].reverse().map(entry => ({ storyId: story.id, ...entry })));
+  const { generatedAt, complete, firstVersion, skippedCount, scopeEvents } = view.history;
+  return {
+    events,
+    generatedAt,
+    complete,
+    ...(firstVersion ? { firstVersion } : {}),
+    ...(skippedCount ? { skippedCount } : {}),
+    ...(scopeEvents ? { scopeEvents } : {}),
+  };
+}
 
 /** A story's place in the map at one time. */
 export interface StoryScopeState {
@@ -451,6 +474,21 @@ function changesBetween(
   return isIn ? staying(before, after, context) : [leaving(before, after, context)];
 }
 
+/**
+ * Every change to a release's scope and completion that the stories' timelines record, oldest
+ * first. Changes at the same time keep the order of the stories, then of their changes.
+ */
+export function releaseScopeChanges(timelines: Pick<StoryTimelines, "stories">, release: string, milestone: AnalyticsMilestone = "merged"): ReleaseScopeChange[] {
+  const complete = analyticsCompleteStatuses(milestone);
+  const changes: ReleaseScopeChange[] = [];
+  for (const timeline of timelines.stories) {
+    timeline.entries.forEach((entry, index) => {
+      changes.push(...changesBetween(timeline.entries[index - 1], entry, timeline.storyId, release, complete));
+    });
+  }
+  return changes.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+}
+
 /** The first and last day of a series, as the start of each UTC day. */
 function seriesRange(options: ReleaseScopeSeriesOptions, fallback: string | undefined) {
   const first = options.from !== undefined ? dayOf(toTime(options.from, "from")) : fallback ? dayOf(Date.parse(fallback)) : undefined;
@@ -515,17 +553,8 @@ export function releaseScopeSeries(
 ): ReleaseScopeSeries {
   const { release } = options;
   const milestone = options.milestone ?? "merged";
-  const complete = analyticsCompleteStatuses(milestone);
   const timelines = storyTimelines(stories, history);
-
-  // Every change to the release, oldest first.
-  const changes: ReleaseScopeChange[] = [];
-  for (const timeline of timelines.stories) {
-    timeline.entries.forEach((entry, index) => {
-      changes.push(...changesBetween(timeline.entries[index - 1], entry, timeline.storyId, release, complete));
-    });
-  }
-  changes.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const changes = releaseScopeChanges(timelines, release, milestone);
   const firstStoryAt = changes.find(change => change.scope.stories > 0)?.at;
   const range = seriesRange(options, firstStoryAt ?? timelines.knownFrom);
   const days = seriesDays(timelines, changes, range, { release, milestone, generatedAt: Date.parse(history.generatedAt) });

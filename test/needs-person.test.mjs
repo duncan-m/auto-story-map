@@ -165,7 +165,7 @@ test("ESM-162: needsPersonChanges is exported for other comparisons, and each ru
   const after = map(document => { document.stories[0].estimate = 1; });
   const diff = diffStoryMaps(before, after);
   assert.deepEqual(needsPersonChanges(before, after, diff), diff.needsPerson);
-  assert.deepEqual([...needsPersonRules], ["draft-confirmed", "estimate-changed", "story-removed", "possible-renumber", "customer-copy-changed", "settings-changed"]);
+  assert.deepEqual([...needsPersonRules], ["draft-confirmed", "estimate-changed", "baseline-changed", "story-removed", "possible-renumber", "customer-copy-changed", "settings-changed"]);
   for (const rule of needsPersonRules) assert.ok(isStoryMapRuleId(rule), `${rule} is in storyMapRules`);
 });
 

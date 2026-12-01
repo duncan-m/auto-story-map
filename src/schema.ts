@@ -151,6 +151,8 @@ function formatSchemas(strict: boolean) {
       .describe("Optional internal release notes: plain text up to 800 characters. Blank lines separate paragraphs. No Markdown."),
     impact: z.array(impactItem).max(releaseImpactMaxItems).optional()
       .describe("Optional, recommended. Up to 10 expected outcomes of the release. Internal only."),
+    baselineDate: z.iso.date({ error: "Use a calendar date such as 2026-12-02." }).optional()
+      .describe("Optional. The UTC day the team agreed the release's scope, such as 2026-12-02. Internal only. The scope at the end of that day is rebuilt from the history file, and changes after it are shown as scope changes. Only a person sets it, in a reviewed pull request, by hand or with story-map release-baseline."),
   }).describe("Releases run top to bottom in delivery order.");
 
   const story = object({

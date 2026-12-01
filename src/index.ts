@@ -35,12 +35,18 @@ export type {
   StoryTestLink,
   StoryMapView,
   StoryMapViewer,
+  StoryMapViewHistory,
+  StoryMapViewScopeEvent,
 } from "./view.js";
 export { changedWithinOptions, filterStoryMapView, readStoryMapFilters } from "./filter.js";
 export { analyticsCompleteStatuses, analyticsMeasures, analyticsMilestones, analyticsPeriods, analyticsWindow, storyCompletedAt, storyMapAnalytics } from "./analytics.js";
 export type { AnalyticsBucket, AnalyticsMeasure, AnalyticsMilestone, AnalyticsPeriod, AnalyticsTotals, StoryMapAnalytics, StoryMapAnalyticsOptions } from "./analytics.js";
-export { releaseScopeAt, releaseScopeSeries, releaseScopeSeriesMaxDays, scopeChangeKinds, storyStateAt, storyTimelines } from "./scope-history.js";
+export { releaseScopeAt, releaseScopeChanges, releaseScopeSeries, releaseScopeSeriesMaxDays, scopeChangeKinds, storyStateAt, storyTimelines } from "./scope-history.js";
 export type { ReleaseScopeChange, ReleaseScopeDay, ReleaseScopeSeries, ReleaseScopeSeriesOptions, ReleaseScopeSnapshot, ScopeChangeKind, ScopeHistoryInput, ScopeHistoryStory, ScopeTotals, ScopeTotalsWithStories, StoryScopeState, StoryTimeline, StoryTimelineEntry, StoryTimelines } from "./scope-history.js";
+export { baselineChangeKinds, releaseBaseline } from "./release-baseline.js";
+export type { BaselineChange, BaselineChangeKind, BaselineGap, BaselineKindTotals, ReleaseBaseline } from "./release-baseline.js";
+export { flowDefaultDays, flowMaxDays, flowWaitingStatuses, storyMapFlow } from "./flow.js";
+export type { FlowDay, FlowWaitingStatus, FlowWaitingStory, StoryMapFlow, StoryMapFlowOptions } from "./flow.js";
 export type { ChangedWithinDays, FilterOptions, StoryMapFilters, StoryMapPage } from "./filter.js";
 export { storyMapAnchorId, storyMapPermalink } from "./permalink.js";
 export { briefBranchMaxLength, briefBuiltNearbyMaxItems, releaseBriefMaxBytes, storyBriefMaxBytes, storyMapBrief, storyMapBriefBranch, storyMapBriefDetails } from "./brief.js";

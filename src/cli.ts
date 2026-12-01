@@ -4,7 +4,7 @@ import brief from "./commands/brief.js";
 import { claim, claims, unclaim } from "./commands/claim.js";
 import confirm from "./commands/confirm.js";
 import diff from "./commands/diff.js";
-import { add, edit, releaseImpact, settings } from "./commands/edit.js";
+import { add, edit, releaseBaseline, releaseImpact, settings } from "./commands/edit.js";
 import evidence from "./commands/evidence.js";
 import exportMap from "./commands/export.js";
 import history from "./commands/history.js";
@@ -48,6 +48,7 @@ const usage = `Usage:
   story-map edit --from <edits.json> [common edit options]
   story-map add --title <text> --activity <ID> [--step <ID>] --release <ID> [--id <ID>] [--status <status> [--reason <text>]] [--summary <text>] [--notes <text>] [--source <source>] [--job <ID>] [--persona <ID>] [--dependency <ID>] [common edit options]
   story-map release-impact <release ID> --metric <text> --expected <text> [--solves <text>] [common edit options]
+  story-map release-baseline <release ID> [--date <YYYY-MM-DD>] [common edit options]
   story-map settings [--plans <folder>|off] [--story-ids next|lowest-free] [--upgrade simple|advanced] [--architecture-decisions recommended|required] [common edit options]
   story-map plan [--map <path>] [--release <ID>] [<ID> ...]
   story-map confirm [--format text|json] [--map <path>] [--write] <job ID> | <persona ID> | <release ID> --impact <n>|all | --all-in <persona ID>
@@ -322,8 +323,10 @@ releases
   [draft]. A release with planned or in-progress stories also gets a
   suggested order: its unfinished stories and their unfinished prerequisites
   from other releases, as steps that follow the recorded dependencies, with
-  its dependency risks. The order is not a priority. Takes the same options
-  as story.
+  its dependency risks. The order is not a priority. A release with a
+  baselineDate shows its scope at the end of that UTC day, the net change
+  since and each change, newest first, worked out from --history. Takes the
+  same options as story.
 
 actions
   Lists what the map is waiting for, as the board's Actions tab does: every
@@ -543,8 +546,8 @@ edit
                      remove-source, add-job, remove-job, add-persona,
                      remove-persona, add-dependency, remove-dependency,
                      customer-title, customer-summary, add,
-                     release-impact, plans, story-ids, upgrade-mode and
-                     architecture-decisions.
+                     release-impact, release-baseline, plans, story-ids,
+                     upgrade-mode and architecture-decisions.
 
   Common edit options:
   --write            Save the change, only when the edited map is valid.
@@ -575,6 +578,18 @@ release-impact
   Adds an expected impact item to a release, always with draft: true. Only a
   person confirms it, with story-map confirm. Takes the common edit options
   in story-map help edit.
+
+release-baseline
+  Sets the release's baselineDate: the UTC day the team agreed its scope,
+  today unless --date says otherwise. The scope at the end of that day is
+  rebuilt from the history file, and story-map releases --history, the
+  release panel and the Analytics tab's Scope view show each change since.
+  Moving the baseline replaces the date. Only a person sets it, in a reviewed
+  pull request: agents never run it with --write. A dry run unless --write
+  is given. Takes the common edit options in story-map help edit.
+
+  --date <YYYY-MM-DD>  The day the scope was agreed. Changes later that day
+                       join the baseline, so a baseline set today says so.
 
 settings
   Records the person's answer to whether to use delivery plans, in the map's
@@ -684,7 +699,7 @@ help
   Prints this text, or just the section for <command>.`;
 
 // biome-ignore lint/suspicious/noExplicitAny: each command has its own options type, and Command is invariant in it, so no narrower type holds them all.
-const commands: Record<string, Command<any>> = { init, upgrade, validate, diff, versions, "pr-check": prCheck, history, tests, export: exportMap, story, stories, releases, actions, evidence, brief, survey, claim, claims, unclaim, tokens, preview, mcp, edit, add, "release-impact": releaseImpact, settings, plan, confirm };
+const commands: Record<string, Command<any>> = { init, upgrade, validate, diff, versions, "pr-check": prCheck, history, tests, export: exportMap, story, stories, releases, actions, evidence, brief, survey, claim, claims, unclaim, tokens, preview, mcp, edit, add, "release-impact": releaseImpact, "release-baseline": releaseBaseline, settings, plan, confirm };
 
 /** The usage line and section for one command, or null for an unknown one. */
 function commandUsage(name: string): string | null {

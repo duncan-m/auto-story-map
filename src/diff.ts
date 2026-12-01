@@ -139,9 +139,11 @@ export interface PersonaContextChanges {
   confirmed: StoryDiffRef[];
 }
 
-/** Changes to a release’s notes or expected impact. Impact items are matched by `metric`. */
+/** Changes to a release’s notes, expected impact or baseline. Impact items are matched by `metric`. */
 export interface ReleaseDetailChange extends StoryDiffRef {
   notes?: "added" | "changed" | "removed";
+  /** The release's `baselineDate` was set, moved or removed. Absent when it did not change. */
+  baseline?: Change<string | undefined>;
   impact: {
     /** Metrics of new impact items. */
     added: string[];
@@ -294,8 +296,9 @@ function releaseDetailChange(previous: Release | undefined, release: Release): R
     if (item.actual && before.actual !== item.actual) impact.actualRecorded.push({ metric: item.metric, actual: item.actual });
   }
   impact.removed = [...old.keys()].filter(metric => !current.has(metric));
-  const changed = notes || Object.values(impact).some(list => list.length);
-  return changed ? { id: release.id, title: release.title, ...(notes ? { notes } : {}), impact } : undefined;
+  const baseline = previous?.baselineDate === release.baselineDate ? undefined : { from: previous?.baselineDate, to: release.baselineDate };
+  const changed = notes || baseline || Object.values(impact).some(list => list.length);
+  return changed ? { id: release.id, title: release.title, ...(notes ? { notes } : {}), ...(baseline ? { baseline } : {}), impact } : undefined;
 }
 
 /** Compares two versions of a map. Pass `null` for `before` when the map is new. */
@@ -597,6 +600,7 @@ export function formatStoryMapDiff(diff: StoryMapDiff): string {
     for (const change of diff.releaseDetails) {
       const parts: string[] = [];
       if (change.notes) parts.push(`notes ${change.notes}`);
+      if (change.baseline) parts.push(`baseline ${change.baseline.from ?? "none"} → ${change.baseline.to ?? "none"}`);
       const metrics = (list: string[]) => list.map(metric => `“${text(metric)}”`).join(", ");
       if (change.impact.added.length) parts.push(`added impact ${metrics(change.impact.added)}`);
       if (change.impact.changed.length) parts.push(`changed impact ${metrics(change.impact.changed)}`);
@@ -679,6 +683,7 @@ export function formatStoryMapDiff(diff: StoryMapDiff): string {
 export const needsPersonLabels: Record<NeedsPersonChange["rule"], string> = {
   "draft-confirmed": "Draft confirmed",
   "estimate-changed": "Estimate",
+  "baseline-changed": "Baseline",
   "story-removed": "Story removed",
   "possible-renumber": "Possible renumber",
   "customer-copy-changed": "Customer copy",

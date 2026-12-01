@@ -1,6 +1,6 @@
 # Plan: Claude Code plugin
 
-Status: proposed. The work is ESM-200 and ESM-203 to ESM-207 in the **0.9.0: Claude Code plugin** release of the map. None has an agreed estimate yet.
+Status: proposed. The work is ESM-203 to ESM-207 and ESM-225 in the **0.9.0: Claude Code plugin** release of the map. None has an agreed estimate yet.
 
 Hosts that use Claude Code get the story map rules from the `AGENTS.md` section or the skill from `init --skill` (ESM-117), and its tools from `story-map mcp` (ESM-116). Each host sets these up by hand, in each repository, and the MCP server also needs the MCP SDK installed. After that, every check the rules ask for depends on the agent remembering it: validate after a map edit, claim before starting, `pr-check` and the **Tokens used** and **Story map changes** sections before the pull request. A missed step shows up only when CI fails, and the agent then spends another round reading the log and pushing again.
 
@@ -8,7 +8,7 @@ A Claude Code plugin brings these together in one install: the skill, the MCP se
 
 Items are numbered in the order they should be built:
 
-1. [Install the story map plugin in Claude Code](#1-install-the-story-map-plugin-in-claude-code) (ESM-200)
+1. [Install the story map plugin in Claude Code](#1-install-the-story-map-plugin-in-claude-code) (ESM-225)
 2. [Release the plugin with each package version](#2-release-the-plugin-with-each-package-version) (ESM-206)
 3. [Check the map automatically while Claude works](#3-check-the-map-automatically-while-claude-works) (ESM-203)
 4. [Start a story with one command](#4-start-a-story-with-one-command) (ESM-204)
@@ -33,7 +33,7 @@ Planned, and overlapping:
 
 ## 1. Install the story map plugin in Claude Code
 
-ESM-200. A host installs the plugin with two commands, `/plugin marketplace add duncan-m/auto-story-map` and `/plugin install story-map@auto-story-map`, and Claude Code then has the story map skill and the MCP tools in that repository.
+ESM-225. A host installs the plugin with two commands, `/plugin marketplace add duncan-m/auto-story-map` and `/plugin install story-map@auto-story-map`, and Claude Code then has the story map skill and the MCP tools in that repository.
 
 The plugin lives in this repository:
 
@@ -126,7 +126,7 @@ No mockup: the plugin adds no board UI. Its commands and hooks print text in Cla
 
 ## Architecture decisions
 
-Proposal, not yet agreed. The plugin is a new package that hosts install, so it is a consequential decision and a person agrees it before ESM-200 goes `in-progress`.
+Proposal, not yet agreed. The plugin is a new package that hosts install, so it is a consequential decision and a person agrees it before ESM-225 goes `in-progress`.
 
 - **Where it runs.** In Claude Code on the developer's computer, and in Cowork sessions that run there. The plugin is a folder in this repository, distributed from this repository's marketplace and later the directory. It runs the existing package, installed into the plugin's own copy, and adds no service.
 - **Data and contracts.**
@@ -148,7 +148,7 @@ Proposal, not yet agreed. The plugin is a new package that hosts install, so it 
 | B. Which job does ESM-207 serve? | Add a draft job for the Solo Builder, finding and installing the tools for their agent, marked `draft: true` for a person to confirm. Until then the story names the persona only. |
 | C. Should the pull request hook stop the command, or only warn? | Stop it, with the `pr-check` output as the reason, because CI would fail the pull request anyway. |
 | D. How does a host whose map is not at `product/story-map.yaml` use the plugin? | Read `settings` and the map path the same way the CLI does, and document how to pass `--map` to the MCP server. |
-| E. Who submits the plugin to the directory? | The repository owner, from their own paid account, once ESM-200 to ESM-206 are merged. |
+| E. Who submits the plugin to the directory? | The repository owner, from their own paid account, once ESM-225 to ESM-206 are merged. |
 | F. Is the problem big enough for ESM-203 and ESM-205? | Measure the last 30 merged pull requests first: CI failures from `validate` and `pr-check`, missing **Tokens used** or **Story map changes** sections, and stories started without a claim. Record the numbers in the release impact. |
 
 ## Not now
@@ -162,7 +162,7 @@ Proposal, not yet agreed. The plugin is a new package that hosts install, so it 
 
 | Story | Points |
 | --- | --- |
-| ESM-200: Install the story map plugin in Claude Code | not agreed |
+| ESM-225: Install the story map plugin in Claude Code | not agreed |
 | ESM-206: Release the plugin with each package version | not agreed |
 | ESM-203: Check the map automatically while Claude works | not agreed |
 | ESM-204: Start a story with one command | not agreed |
@@ -170,4 +170,4 @@ Proposal, not yet agreed. The plugin is a new package that hosts install, so it 
 | ESM-207: List the plugin in Claude's plugin directory | not agreed |
 | **Total** | **not agreed** |
 
-ESM-200 and ESM-206 are the smallest useful release. ESM-203 and ESM-205 depend on decision F and can move to a later release on their own. ESM-207 waits for a person to submit it, so it can follow after the rest have shipped.
+ESM-225 and ESM-206 are the smallest useful release. ESM-203 and ESM-205 depend on decision F and can move to a later release on their own. ESM-207 waits for a person to submit it, so it can follow after the rest have shipped.

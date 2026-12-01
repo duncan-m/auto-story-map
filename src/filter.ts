@@ -2,7 +2,10 @@ import { isStoryMapActionItemType, isStoryMapActionKind, type StoryMapActionFilt
 import { activeStoryStatuses, customerStoryStatuses, isActiveStatus, storyStatuses, type StoryStatusFilter } from "./status.js";
 import { jobStatement } from "./personas.js";
 import { dependencyGraphDepths, dependencyGraphShows, type DependencyGraphDepth, type DependencyGraphShow } from "./dependency-graph.js";
-import { analyticsMeasures, analyticsMilestones, analyticsPeriods, analyticsViews, type AnalyticsMeasure, type AnalyticsMilestone, type AnalyticsPeriod, type AnalyticsView } from "./analytics.js";
+import {
+  analyticsBurns, analyticsMeasures, analyticsMilestones, analyticsPeriods, analyticsUnits, analyticsViews, analyticsWeekChoices,
+  type AnalyticsBurn, type AnalyticsMeasure, type AnalyticsMilestone, type AnalyticsPeriod, type AnalyticsUnits, type AnalyticsView, type AnalyticsWeeks,
+} from "./analytics.js";
 import type { InternalActivityLabel, InternalStoryCard, StoryMapLabel, StoryMapView } from "./view.js";
 
 /** The values `show` can take: each page's own views. */
@@ -35,12 +38,16 @@ export interface StoryMapFilters {
    * tab, which counts every story whatever the other filters say. Internal views only; otherwise it is ignored.
    */
   view?: StoryMapPage;
-  /** How far upstream the Dependencies tab's graph goes: `chain` (the default) or `direct`. */
+  /** How far the Dependencies tab's graph follows links: `chain` (the default) or `direct`. */
   depth?: DependencyGraphDepth;
+  /** `all` shows every story in the Dependencies tab's graph, where a large one leaves out merged and shipped prerequisites. */
+  nodes?: "all";
   /**
    * The open page's view: on the Dependencies tab, a `graph` (the default) or a `list`; on the
-   * Analytics tab, `periods` (Delivered, the default) or `lead` (Lead time). Each page ignores the
-   * other's values. On the Analytics tab, `release` narrows the Lead time view to one release.
+   * Analytics tab, `periods` (Delivered, the default), `release` (Release progress), `scope`
+   * (Scope since baseline), `lead` (Lead time) or `flow` (Cumulative flow). Each page ignores the
+   * other's values. On the Analytics tab, `release` chooses the release Release progress and Scope
+   * show, and narrows the Lead time and Flow views to it.
    */
   show?: StoryMapShow;
   /** The Analytics tab's period: `day` (the default), `week` or `month`, in UTC. */
@@ -49,6 +56,12 @@ export interface StoryMapFilters {
   completed?: AnalyticsMilestone;
   /** The measure the Analytics tab charts: `stories` (the default), `points`, `tokens` or `spend`. */
   chart?: AnalyticsMeasure;
+  /** Release progress's chart: `up` (burn-up, the default) or `down` (burn-down). */
+  burn?: AnalyticsBurn;
+  /** Release progress's units: `stories` (the default) or `points`. */
+  units?: AnalyticsUnits;
+  /** Weeks Release progress, and Delivered by week, show: 8 (the default) or 12, from `window`. */
+  weeks?: AnalyticsWeeks;
   /**
    * What the Actions tab narrows its list to: a kind, a release, one story, release or persona,
    * and whether only actions a person must take. Internal views only; unknown values are ignored.
@@ -108,13 +121,14 @@ function readStatuses(value: unknown): StoryStatusFilter[] {
 
 /**
  * Reads the board’s `q`, `status`, `changed` (`1d`, `7d`, `14d` or `30d`),
- * `persona`, `job`, `activity` and `view` parameters, the Analytics tab's `show`, `period`, `completed` and `chart`,
+ * `persona`, `job`, `activity` and `view` parameters, the Analytics tab's `show`, `period`, `completed`, `chart`, `burn`, `units` and `window`,
  * and a permalink's `story` or `release`. `status` can repeat, once for each chosen
  * status or `stalled`, and `status=all` chooses every status. `persona`, `job`
  * and `activity` repeat, once for each ID. `view=personas` opens the Personas
  * tab, `view=actions` the Actions tab, which reads `action-kind`, `action-item-type`, `action-release`,
  * `action-item` and `needs-person=1`, `view=analytics` the Analytics tab, and `view=dependencies` the
- * Dependencies tab, which reads `release`, `depth` (`chain` or `direct`) and `show` (`graph` or `list`). `released=1` puts shipped stories in one Released lane.
+ * Dependencies tab, which reads `release` or `story` to focus on, `depth` (`chain` or `direct`), `show` (`graph` or `list`),
+ * `status` and `nodes=all`. `released=1` puts shipped stories in one Released lane.
  * `expand` lists activity IDs to expand into their steps, separated by commas or repeated, or is `all`. Unknown values are ignored.
  */
 export function readStoryMapFilters(params: URLSearchParams): StoryMapFilters {
@@ -130,7 +144,11 @@ export function readStoryMapFilters(params: URLSearchParams): StoryMapFilters {
   const period = analyticsPeriods.find(value => value === params.get("period"));
   const completed = analyticsMilestones.find(value => value === params.get("completed"));
   const chart = analyticsMeasures.find(value => value === params.get("chart"));
+  const burn = analyticsBurns.find(value => value === params.get("burn"));
+  const units = analyticsUnits.find(value => value === params.get("units"));
+  const weeks = analyticsWeekChoices.find(value => String(value) === params.get("window"));
   const depth = dependencyGraphDepths.find(value => value === params.get("depth"));
+  const nodes = params.get("nodes") === "all" ? "all" as const : undefined;
   // Each page has its own `show` values, so only the open page's are read, and another page's never leak in.
   const showValues: readonly string[] = view === "analytics" ? analyticsViews : view === "dependencies" ? dependencyGraphShows : [];
   const show = showValues.find(value => value === params.get("show")) as StoryMapShow | undefined;
@@ -160,7 +178,11 @@ export function readStoryMapFilters(params: URLSearchParams): StoryMapFilters {
     ...(period ? { period } : {}),
     ...(completed ? { completed } : {}),
     ...(chart ? { chart } : {}),
+    ...(burn ? { burn } : {}),
+    ...(units ? { units } : {}),
+    ...(weeks ? { weeks } : {}),
     ...(depth ? { depth } : {}),
+    ...(nodes ? { nodes } : {}),
     ...(show ? { show } : {}),
     ...(Object.keys(actions).length ? { actions } : {}),
     ...(story ? { story } : {}),
@@ -243,6 +265,11 @@ export function filterStoryMapView<View extends StoryMapView>(
   // A permalink only counts for a story or release the viewer can see.
   const linkedStory = filters.story !== undefined ? view.stories.find(item => item.id === filters.story)?.id : undefined;
   const linkedRelease = filters.release !== undefined ? view.releases.find(item => item.id === filters.release)?.id : undefined;
+  const stale = {
+    ...(filters.story !== undefined && !linkedStory ? { story: filters.story } : {}),
+    // A focused story decides the view, so a stale release alongside it changes nothing.
+    ...(filters.release !== undefined && !linkedRelease && !linkedStory ? { release: filters.release } : {}),
+  };
   // Only activities with steps can expand, and only internal views have steps.
   const wantedExpand = filters.expand === "all" ? undefined : listed(filters.expand);
   const expand = internal
@@ -295,7 +322,10 @@ export function filterStoryMapView<View extends StoryMapView>(
           completed: analyticsMilestones.find(value => value === filters.completed) ?? "merged",
           chart: analyticsMeasures.find(value => value === filters.chart) ?? "stories",
           show: analyticsViews.find(value => value === filters.show) ?? "periods",
-          // On the Analytics tab a release narrows the Lead time view instead of opening a panel.
+          burn: analyticsBurns.find(value => value === filters.burn) ?? "up",
+          units: analyticsUnits.find(value => value === filters.units) ?? "stories",
+          weeks: analyticsWeekChoices.find(value => value === filters.weeks) ?? 8,
+          // On the Analytics tab a release chooses Release progress's release and narrows Lead time, instead of opening a panel.
           ...(linkedRelease ? { release: linkedRelease } : {}),
         },
       } : {}),
@@ -304,6 +334,12 @@ export function filterStoryMapView<View extends StoryMapView>(
         dependencies: {
           depth: dependencyGraphDepths.find(value => value === filters.depth) ?? "chain",
           show: dependencyGraphShows.find(value => value === filters.show) ?? "graph",
+          // The tab shows every status by default, so the board's default statuses still narrow it when chosen.
+          ...(requested.length && !storyStatuses.every(choice => requested.includes(choice)) ? { status: requested } : {}),
+          ...(filters.nodes === "all" ? { nodes: "all" as const } : {}),
+          ...(linkedStory ? { story: linkedStory } : {}),
+          // Only internal viewers get the tab, so only they are told a link names a story or release the view lacks.
+          ...(stale.story || stale.release ? { stale } : {}),
         },
       } : {}),
       ...(linkedStory && !everyStory ? { story: linkedStory } : {}),

@@ -207,6 +207,9 @@ export function buildStoryMapJsonExport(view: StoryMapView, options: StoryMapJso
     ...(view.stories.some(story => story.readiness)
       ? ["A planned or in-progress story's readiness is worked out from the recorded dependsOn links only: ready when every prerequisite is merged or shipped, waiting when one is not, and at-risk when one is cut, blocked or unfinished in a later release. readiness.blocking lists the unfinished direct prerequisites. Links nobody recorded are unknown, so ready does not prove a story is independent. Readiness is not a status and is never written to the map."]
       : []),
+    ...(view.releases.some(release => release.baseline)
+      ? ["A release's baseline is its scope at the end of its baselineDate, in UTC, rebuilt from the history, with each change since, newest first. A gap says why the scope then is not known. Status changes on the way to delivery are not scope changes."]
+      : []),
     ...(view.releases.some(release => release.deliveryOrder)
       ? ["A release's deliveryOrder lists its planned and in-progress stories, and the unfinished prerequisites they reach in other releases, as steps that follow the recorded dependsOn links. Stories in the same step can be built in parallel and are in map order: the order is not a priority, a claim or approval to build, and it has no dates or critical path. deliveryOrder.risks lists cut, blocked and later-release prerequisites."]
       : []),
@@ -221,7 +224,8 @@ export function buildStoryMapJsonExport(view: StoryMapView, options: StoryMapJso
     exportedAt,
     provenance: {
       generator: { name: "auto-story-map", version: storyMapVersion, ...(storyMapCommit ? { commit: storyMapCommit } : {}) },
-      ...(view.history ? { history: { ...view.history } } : {}),
+      // Only when the history was made and whether it is complete: the export is not a copy of the history file.
+      ...(view.history ? { history: { generatedAt: view.history.generatedAt, complete: view.history.complete } } : {}),
       ...(testsIndexed && view.testsGeneratedAt ? { tests: { generatedAt: view.testsGeneratedAt } } : {}),
       ...(options.mapVersion ? { mapVersion: options.mapVersion } : {}),
       notes: provenanceNotes,
