@@ -2571,7 +2571,7 @@ stories:
     title: Focus dependency views on a release or story
     activity: explore
     release: v0-8-1
-    status: planned
+    status: in-progress
     estimate: 5
     priority: could
     dependsOn:

@@ -26,8 +26,10 @@ export interface DependencyGraphNode {
   title: string;
   status: StoryStatus;
   release: string;
-  /** False for a prerequisite from another release. */
+  /** False for a story from another release: another than the release shown, or the focused story's. */
   inRelease: boolean;
+  /** True for the story the view is focused on. */
+  focus?: boolean;
   readiness?: StoryReadinessState;
   /** How many direct prerequisites are not merged or shipped yet. */
   waitingFor: number;
@@ -65,7 +67,34 @@ export interface DependencyGraph {
   /** How many nodes are in the release, and how many come from other releases. */
   inRelease: number;
   outside: number;
+  /** The story the view is focused on, with how many of its prerequisites and dependents the graph shows. */
+  focus?: { id: string; prerequisites: number; dependents: number };
+  /** Stories the `keep` filter leaves out. */
+  filtered: number;
+  /** Merged and shipped stories left out because the graph was larger than its limit. */
+  truncated: number;
 }
+
+/** What the graph covers and leaves out. Every option is optional. */
+export interface DependencyGraphOptions {
+  /** How far the links are followed. Defaults to `chain`. */
+  depth?: DependencyGraphDepth;
+  /**
+   * Focuses on this story instead of the release: the story, its prerequisites and the stories
+   * waiting for it, from any release. Another release's stories are those outside the story's own.
+   */
+  story?: string;
+  /** Leaves out the stories it returns false for, such as by status. The focused story always stays. */
+  keep?: (story: DependencyGraphStory) => boolean;
+  /**
+   * Above this many stories, merged and shipped stories outside the focus are left out, and so are
+   * the links reached only through them. Unfinished prerequisites always stay, so no blocking link is hidden.
+   */
+  limit?: number;
+}
+
+/** How many stories a graph shows before it leaves out merged and shipped prerequisites. */
+export const dependencyGraphLimit = 20;
 
 /** Node size and spacing in pixels: the mockup's, a little taller so a two-line title fits above a readiness label. */
 export const dependencyGraphSizes = { nodeWidth: 198, nodeHeight: 104, gapX: 36, gapY: 16, padding: 18 } as const;
@@ -73,17 +102,26 @@ export const dependencyGraphSizes = { nodeWidth: 198, nodeHeight: 104, gapX: 36,
 /** Down-and-up passes of the crossing reduction. A few are enough for a map this size. */
 const sweeps = 4;
 
-/** The stories in the graph: the release's, except cut ones, then the prerequisites they reach. */
-function graphScope(stories: readonly DependencyGraphStory[], releaseId: string, depth: DependencyGraphDepth, prerequisitesOf: (id: string) => string[]) {
-  const roots = stories.filter(story => story.release === releaseId && story.status !== "cut").map(story => story.id);
+/**
+ * The stories reached from the roots: their prerequisites, then the stories waiting for them, one link
+ * away or every link away. Only stories `through` accepts are added, and only they lead on.
+ */
+function graphScope(roots: readonly string[], depth: DependencyGraphDepth, links: readonly ((id: string) => string[])[], through: (id: string) => boolean) {
   const scope = new Set(roots);
-  let frontier = roots;
-  while (frontier.length) {
-    const next = frontier.flatMap(prerequisitesOf).filter(id => !scope.has(id));
-    for (const id of next) scope.add(id);
-    frontier = depth === "chain" ? next : [];
-  }
-  return scope;
+  const reached = links.map(next => {
+    const found = new Set<string>();
+    let frontier = roots;
+    while (frontier.length) {
+      const step = [...new Set(frontier.flatMap(next))].filter(id => !scope.has(id) && through(id));
+      for (const id of step) {
+        scope.add(id);
+        found.add(id);
+      }
+      frontier = depth === "chain" ? step : [];
+    }
+    return found;
+  });
+  return { scope, reached };
 }
 
 /** Each story's column: the longest path from a story with no prerequisite in the graph. `visiting` guards against a cycle in an unvalidated map. */
@@ -141,24 +179,57 @@ function edgePath(from: { x: number; y: number }, to: { x: number; y: number }) 
   return { path: `M${x1} ${y1} C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`, arrow: `M${x2} ${y2} l-8 -4.5 v9 z` };
 }
 
+/** Each story's known prerequisites, once each and never itself, and the stories waiting for it. */
+function storyLinks(stories: readonly DependencyGraphStory[]) {
+  const byId = new Map(stories.map(story => [story.id, story]));
+  const prerequisites = new Map(stories.map(story => [
+    story.id,
+    [...new Set((story.dependsOn ?? []).map(item => item.id))].filter(id => id !== story.id && byId.has(id)),
+  ]));
+  const prerequisitesOf = (id: string) => prerequisites.get(id) ?? [];
+  const dependents = new Map<string, string[]>(stories.map(story => [story.id, []]));
+  for (const story of stories) for (const id of prerequisitesOf(story.id)) dependents.get(id)?.push(story.id);
+  return { byId, prerequisitesOf, dependentsOf: (id: string) => dependents.get(id) ?? [] };
+}
+
 /**
- * Lays out a release's stories and the prerequisites they depend on as a layered graph: columns by
+ * The stories a graph shows: the roots and the stories linked to them, less those `keep` leaves out.
+ * Above `limit`, only unfinished stories lead on, so no blocking link is hidden. Counts what each left out.
+ */
+function visibleScope(
+  byId: ReadonlyMap<string, DependencyGraphStory>,
+  roots: readonly string[],
+  links: readonly ((id: string) => string[])[],
+  { depth, keep, limit }: { depth: DependencyGraphDepth; keep: (id: string) => boolean; limit: number },
+) {
+  const visible = (through: (id: string) => boolean) => {
+    const { scope, reached } = graphScope(roots, depth, links, through);
+    const shown = (ids: Set<string>) => new Set([...ids].filter(keep));
+    return { all: scope.size, scope: shown(scope), reached: reached.map(shown) };
+  };
+  const everything = visible(() => true);
+  const narrowed = everything.scope.size > limit ? visible(id => !isDeliveredStatus((byId.get(id) as DependencyGraphStory).status)) : everything;
+  return { ...narrowed, filtered: everything.all - everything.scope.size, truncated: everything.scope.size - narrowed.scope.size };
+}
+
+/**
+ * Lays out a release's stories, or one story, and the stories linked to them as a layered graph: columns by
  * longest path from a story with no prerequisite, rows ordered to reduce crossings, arrows from each
- * prerequisite to the story waiting for it. Returns undefined when the release has no stories to show.
+ * prerequisite to the story waiting for it. Returns undefined when there are no stories to show.
  */
 export function dependencyGraph(
   stories: readonly DependencyGraphStory[],
   releaseId: string,
-  { depth = "chain" }: { depth?: DependencyGraphDepth } = {},
+  { depth = "chain", story: focusId, keep = () => true, limit = Number.POSITIVE_INFINITY }: DependencyGraphOptions = {},
 ): DependencyGraph | undefined {
-  const byId = new Map(stories.map(story => [story.id, story]));
+  const { byId, prerequisitesOf, dependentsOf } = storyLinks(stories);
   const position = new Map(stories.map((story, index) => [story.id, index]));
-  const allPrerequisites = new Map(stories.map(story => [
-    story.id,
-    [...new Set((story.dependsOn ?? []).map(item => item.id))].filter(id => id !== story.id && byId.has(id)),
-  ]));
-  const prerequisitesOf = (id: string) => allPrerequisites.get(id) ?? [];
-  const scope = graphScope(stories, releaseId, depth, prerequisitesOf);
+  const focus = focusId === undefined ? undefined : byId.get(focusId);
+  const home = focus?.release ?? releaseId;
+  const roots = focus ? [focus.id] : stories.filter(story => story.release === releaseId && story.status !== "cut").map(story => story.id);
+  const links = focus ? [prerequisitesOf, dependentsOf] : [prerequisitesOf];
+  const kept = (id: string) => id === focus?.id || keep(byId.get(id) as DependencyGraphStory);
+  const { scope, reached, filtered, truncated } = visibleScope(byId, roots, links, { depth, keep: kept, limit });
   if (!scope.size) return undefined;
 
   const ids = [...scope].sort((a, b) => (position.get(a) ?? 0) - (position.get(b) ?? 0));
@@ -184,7 +255,8 @@ export function dependencyGraph(
       title: story.title,
       status: story.status,
       release: story.release,
-      inRelease: story.release === releaseId,
+      inRelease: story.release === home,
+      ...(id === focus?.id ? { focus: true } : {}),
       ...(story.readiness ? { readiness: story.readiness.state } : {}),
       waitingFor: story.readiness?.blocking.length ?? 0,
       prerequisites: inScope(id),
@@ -208,6 +280,9 @@ export function dependencyGraph(
     height: padding * 2 + tallest * nodeHeight + (tallest - 1) * gapY,
     inRelease,
     outside: nodes.length - inRelease,
+    ...(focus ? { focus: { id: focus.id, prerequisites: reached[0]?.size ?? 0, dependents: reached[1]?.size ?? 0 } } : {}),
+    filtered,
+    truncated,
   };
 }
 
