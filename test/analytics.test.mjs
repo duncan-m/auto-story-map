@@ -217,7 +217,7 @@ test("ESM-174: reads the Analytics tab's parameters and keeps every story on it"
   assert.deepEqual(page.stories.map(story => story.id), ["S-1", "S-2", "S-3"]);
   assert.equal(page.filter.view, "analytics");
   assert.equal(page.filter.query, "S-3");
-  assert.deepEqual(page.filter.analytics, { period: "day", completed: "merged", chart: "stories" });
+  assert.deepEqual(page.filter.analytics, { period: "day", completed: "merged", chart: "stories", show: "periods" });
   // The story map keeps filtering as before.
   assert.deepEqual(filterStoryMapView(internal, { query: "S-3" }).stories.map(story => story.id), ["S-3"]);
 });

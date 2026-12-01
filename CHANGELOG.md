@@ -24,6 +24,14 @@ Breaking changes: a release or activity brief with nothing to build prints one l
 - The history file gains two optional fields, `scopeEvents` and `firstVersion`, and `StoryScopeEvent`, `StoryMapHistoryStart` and the four event types are exported. `events` is unchanged, so boards from earlier releases still read new files, and files from earlier releases still parse.
 - Internal release labels in the view gain an optional `noHistory`, true when the history records nothing about the release's stories beyond their being added already merged, shipped or cut. The board's `esm-release-count` chip on internal release lanes is replaced by `esm-lane-progress`, so host CSS that styles the chip there needs updating.
 
+### Delivery intelligence
+
+- **See how long stories take (ESM-135):** The internal Analytics tab has a row of views, **Delivered** and a new **Lead time**. Lead time shows how long stories took from entering the map to merged or shipped, and from merged to shipped, with the median, 85th percentile, a chart of the spread and each story, for one release or all of them. Stories added already complete, or in the map before the history starts, are listed as not measured, never as zero. See [Measure lead time](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#measure-lead-time).
+
+**For developers**
+
+- `readStoryMapFilters` and `filterStoryMapView` take `show`, `periods` or `lead`. The filter state's `analytics` gains `show`, and `release` when the Analytics tab names a release the view has. The board adds the classes `esm-analytics-views`, `esm-analytics-view` and the Lead time view's own, only on the Analytics tab.
+
 ### Map versions and confirming impact
 
 - **Read the map as it was at a version:** `story-map stories`, `story`, `releases`, `export` and `preview` take `--at <ref or date>`, such as `--at v0.7.0` or `--at 2026-10-01`, and name the version they show. The preview shows a banner with a link back to the current map (ESM-113).

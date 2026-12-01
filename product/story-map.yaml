@@ -2426,7 +2426,7 @@ stories:
     title: Measure lead time
     activity: track
     release: v0-8-4
-    status: planned
+    status: in-progress
     estimate: 5
     priority: could
     dependsOn:
