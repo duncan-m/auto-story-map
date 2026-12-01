@@ -1,6 +1,6 @@
 # Plan: Trim the CI checks that repeat each other
 
-Status: planned. The work is ESM-198 and ESM-199 in the **0.8.1: Dependency planning and graph** release of the map. None has an agreed estimate yet.
+Status: planned. The work is ESM-198 and ESM-199 in the **0.8.1: Dependency planning and graph** release of the map. Their estimates, 1 point for ESM-198 and 2 for ESM-199, were agreed by Duncan Malcolm, the repository owner, in chat on 1 December 2026.
 
 Two parts of CI do work another part already does. The React 18 and React 19 cells of `ci.yml` run the same test suite, and OSV-Scanner and Trivy both check the lockfile for vulnerable dependencies. The repeated tests only cost runner minutes, since every PR job finishes in about two minutes in parallel. The repeated scan costs more: Trivy fails every PR when a new advisory names any fixable dependency, including PRs that didn't touch it, which is the case ESM-194's docs had to explain. A Claude Code session reviewed the workflows on 30 November 2026, and the owner asked for this plan from its findings.
 
@@ -94,8 +94,8 @@ No mockup: neither story changes the board or any other UI. Both change CI workf
 
 | Story | Points |
 | --- | --- |
-| ESM-198: Run the test suite once per Node version in CI | not agreed |
-| ESM-199: Fail a pull request only for the vulnerable dependencies it adds | not agreed |
-| **Total** | **not agreed** |
+| ESM-198: Run the test suite once per Node version in CI | 1 |
+| ESM-199: Fail a pull request only for the vulnerable dependencies it adds | 2 |
+| **Total** | **3** |
 
 Both are small CI changes placed beside ESM-193 and ESM-194 in 0.8.1. Neither ships in the package, so either can move to any release without affecting hosts.
