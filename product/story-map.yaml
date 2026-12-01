@@ -2719,6 +2719,7 @@ stories:
     activity: review
     release: v0-8-1
     status: planned
+    estimate: 1
     jobs:
       - plan-and-build
     summary: |-
@@ -2734,6 +2735,7 @@ stories:
     activity: review
     release: v0-8-1
     status: planned
+    estimate: 2
     jobs:
       - plan-and-build
     summary: |-
