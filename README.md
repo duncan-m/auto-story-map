@@ -140,7 +140,7 @@ What each version needs from you:
 
 | Version | What it adds | Upgrade steps |
 | --- | --- | --- |
-| 0.8.4 | Dependency order and graph, earlier map versions, activity steps, a scheduled audit, delivery analytics and combined filters | Host CSS or end-to-end tests that target the board's old filter controls or release lane chip need updating. Follow the [0.8.4 upgrade steps][upgrade-084]. |
+| 0.8.4 | Dependency order and graph, earlier map versions, activity steps, a scheduled audit, delivery analytics and combined filters | Host CSS or end-to-end tests that target the board's old filter controls or release lane chip need updating, as does host code that switches over `StoryMapDraftTarget` or runs `story-map brief`. Follow the [0.8.4 upgrade steps][upgrade-084]. |
 | 0.7.11 | Delivery plans, the upgrade review, map rules in CI, briefs from the command line, review and architecture checks, an Analytics tab and a Released lane | Host code that switches over validate's severities or compares its text needs updating, and the board scrolls with the page. Follow the [0.7.11 upgrade steps][upgrade-0711]. |
 | 0.7.6 | An Actions tab, triage and persona editing without the YAML, priorities, readiness, and an MCP server and skill for agents | None |
 | 0.7.5 | Agent briefs, evidence and claims for agents, story dependencies and tokens used | None |
