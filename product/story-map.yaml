@@ -2718,7 +2718,7 @@ stories:
     title: Stop repeating the test suite in one CI cell
     activity: review
     release: v0-8-1
-    status: planned
+    status: in-progress
     jobs:
       - plan-and-build
     summary: |-
@@ -2733,7 +2733,7 @@ stories:
     title: Fail a pull request only for the vulnerable dependencies it adds
     activity: review
     release: v0-8-1
-    status: planned
+    status: in-progress
     jobs:
       - plan-and-build
     summary: |-
