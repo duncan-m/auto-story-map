@@ -2547,7 +2547,9 @@ stories:
     title: Combine the story map filters into one menu
     activity: explore
     release: v0-8-4
-    status: planned
+    status: merged
+    tokens: 15261313
+    estimatedCostUsd: 5.77
     jobs:
       - get-oriented
       - agree-first-release-plan
