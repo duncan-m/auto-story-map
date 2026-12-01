@@ -2342,7 +2342,7 @@ stories:
     title: Calculate historical scope and completion
     activity: track
     release: v0-8-3
-    status: planned
+    status: merged
     estimate: 8
     priority: should
     dependsOn:

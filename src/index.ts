@@ -39,6 +39,8 @@ export type {
 export { changedWithinOptions, filterStoryMapView, readStoryMapFilters } from "./filter.js";
 export { analyticsCompleteStatuses, analyticsMeasures, analyticsMilestones, analyticsPeriods, analyticsWindow, storyCompletedAt, storyMapAnalytics } from "./analytics.js";
 export type { AnalyticsBucket, AnalyticsMeasure, AnalyticsMilestone, AnalyticsPeriod, AnalyticsTotals, StoryMapAnalytics, StoryMapAnalyticsOptions } from "./analytics.js";
+export { releaseScopeAt, releaseScopeSeries, releaseScopeSeriesMaxDays, scopeChangeKinds, storyStateAt, storyTimelines } from "./scope-history.js";
+export type { ReleaseScopeChange, ReleaseScopeDay, ReleaseScopeSeries, ReleaseScopeSeriesOptions, ReleaseScopeSnapshot, ScopeChangeKind, ScopeHistoryInput, ScopeHistoryStory, ScopeTotals, ScopeTotalsWithStories, StoryScopeState, StoryTimeline, StoryTimelineEntry, StoryTimelines } from "./scope-history.js";
 export type { ChangedWithinDays, FilterOptions, StoryMapFilters, StoryMapPage } from "./filter.js";
 export { storyMapAnchorId, storyMapPermalink } from "./permalink.js";
 export { briefBranchMaxLength, briefBuiltNearbyMaxItems, releaseBriefMaxBytes, storyBriefMaxBytes, storyMapBrief, storyMapBriefBranch, storyMapBriefDetails } from "./brief.js";
