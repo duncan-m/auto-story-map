@@ -256,6 +256,7 @@ test("ESM-131: with no history recorded, every day is unknown, and a bad range i
   assert.deepEqual(range.days.map(day => [day.date, day.unknown]), [["2026-11-05", "before-history"], ["2026-11-06", "before-history"]]);
 
   assert.throws(() => releaseScopeSeries(stories, history, { release: "mvp", from: "not a date" }), /'not a date' is not a date for from/);
+  assert.throws(() => releaseScopeSeries(stories, history, { release: "mvp", from: "2026-11-06", to: "2026-11-01" }), /from date is after its to date/);
   assert.throws(() => releaseScopeSeries(stories, history, { release: "mvp", from: "2000-01-01", to: "2026-11-06" }),
     new RegExp(`at most ${releaseScopeSeriesMaxDays} days`));
 });
@@ -309,4 +310,46 @@ test("ESM-131: the series agrees with a history built from Git, through moves, r
   assert.deepEqual(series.days[3].changes.map(brief), [["BUILDER-101", "reopened"], ["FINANCE-201", "moved-out", "finance-follow-up"]]);
   assert.equal(series.days[3].changes[0].pullRequest, 4);
   assertInvariants(series);
+});
+
+test("ESM-131: a story added back after it was deleted takes the status it came back with", () => {
+  const readded = parseStoryMapHistory({
+    version: 1,
+    generatedAt: at(5, 12),
+    complete: true,
+    firstVersion: { commit: c(1), at: at(1) },
+    events: [
+      { ...base("A", 1, 1), type: "added", to: "planned" },
+      { ...base("A", 3, 3), type: "added", to: "merged" },
+    ],
+    scopeEvents: [],
+  });
+  const series = releaseScopeSeries([{ id: "A", release: "mvp", status: "merged" }], readded, { release: "mvp", from: "2026-11-01", to: "2026-11-03" });
+  assert.deepEqual(series.days.map(day => totals(day.snapshot.completed)), [[0, 0, 0, ""], [0, 0, 0, ""], [1, 0, 0, "A"]]);
+  assert.deepEqual(series.days[2].changes.map(brief), [["A", "completed"]]);
+  assertInvariants(series);
+});
+
+test("ESM-131: changes from two commits in the same second keep each commit's changes together", () => {
+  const sameSecond = parseStoryMapHistory({
+    version: 1,
+    generatedAt: at(5, 12),
+    complete: true,
+    firstVersion: { commit: c(1), at: at(1) },
+    events: [
+      { ...base("A", 1, 1), type: "added", to: "planned" },
+      { ...base("A", 2, 2), type: "status", from: "planned", to: "in-progress" },
+      { ...base("A", 3, 2), type: "status", from: "in-progress", to: "merged" },
+    ],
+    scopeEvents: [
+      { ...base("A", 2, 2), type: "estimate", to: 3 },
+      { ...base("A", 3, 2), type: "estimate", from: 3, to: 5 },
+    ],
+  });
+  const timelines = storyTimelines([{ id: "A", release: "mvp", status: "merged", estimate: 5 }], sameSecond);
+  assert.deepEqual(timelines.stories[0].entries.map(({ commit, status, estimate }) => [commit, status, estimate ?? null]), [
+    [c(1), "planned", null],
+    [c(2), "in-progress", 3],
+    [c(3), "merged", 5],
+  ]);
 });

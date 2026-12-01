@@ -136,13 +136,17 @@ function storySteps(statusEvents: readonly StatusEvent[], changes: readonly Scop
   const steps: Step[] = [];
   const step = (event: Appearance, set: Step["set"]) =>
     steps.push({ time: Date.parse(event.at), at: event.at, commit: event.commit, pullRequest: event.pullRequest, set });
-  for (const event of statusEvents) if (event.type === "status") step(event, { status: event.to });
+  // A story deleted and added back has a second `added` event, with the status it came back with.
+  const added = statusEvents.find(event => event.type === "added");
+  for (const event of statusEvents) if (event !== added) step(event, { status: event.to });
   for (const event of changes) {
     if (event.type === "release") step(event, { release: event.to });
     else if (event.type === "estimate") step(event, event.to !== undefined ? { estimate: event.to } : { clearEstimate: true });
   }
-  // Stable, so changes at the same time keep the order the history lists them in.
-  return steps.sort((a, b) => a.time - b.time);
+  // Changes at the same time keep their commit together, in the order the history first lists each commit.
+  const rank = new Map<string, number>();
+  steps.forEach((item, index) => { if (!rank.has(item.commit)) rank.set(item.commit, index); });
+  return steps.sort((a, b) => a.time - b.time || (rank.get(a.commit) ?? 0) - (rank.get(b.commit) ?? 0));
 }
 
 /** Applies each step to the entry before it. Changes from one commit make one entry. */
@@ -199,15 +203,23 @@ export function storyTimelines(stories: readonly ScopeHistoryStory[], history: S
   };
 }
 
+/** Each timeline's parsed entry times, so a series of many days parses them once. */
+const entryTimes = new WeakMap<readonly StoryTimelineEntry[], number[]>();
+
 /**
  * A story's state just before `time`, so a change at exactly `time` is not yet in it. Undefined
  * when the story was not in the map yet, as far as the history knows.
  */
 export function storyStateAt(timeline: StoryTimeline, time: Date | string | number): StoryTimelineEntry | undefined {
   const limit = typeof time === "number" ? time : typeof time === "string" ? Date.parse(time) : time.getTime();
+  let times = entryTimes.get(timeline.entries);
+  if (!times) {
+    times = timeline.entries.map(entry => Date.parse(entry.at));
+    entryTimes.set(timeline.entries, times);
+  }
   let found: StoryTimelineEntry | undefined;
-  for (const entry of timeline.entries) {
-    if (Date.parse(entry.at) >= limit) break;
+  for (const [index, entry] of timeline.entries.entries()) {
+    if (times[index] >= limit) break;
     found = entry;
   }
   return found;
@@ -443,6 +455,7 @@ function changesBetween(
 function seriesRange(options: ReleaseScopeSeriesOptions, fallback: string | undefined) {
   const first = options.from !== undefined ? dayOf(toTime(options.from, "from")) : fallback ? dayOf(Date.parse(fallback)) : undefined;
   const last = dayOf(options.to !== undefined ? toTime(options.to, "to") : (options.now ?? new Date()).getTime());
+  if (first !== undefined && first > last) throw new RangeError("The series' from date is after its to date.");
   if (first !== undefined && (last - first) / dayMs + 1 > releaseScopeSeriesMaxDays) {
     throw new RangeError(`A series can hold at most ${releaseScopeSeriesMaxDays} days.`);
   }
