@@ -1,6 +1,6 @@
 # Plan: see earlier versions of the map
 
-Status: in progress. ESM-113 and ESM-114 are merged, and ESM-115 is planned. The work is ESM-113, ESM-114 and ESM-115 in the **0.8.2: Map versions, steps and audit** release of the map. The estimates are agreed.
+Status: in progress. ESM-113 and ESM-114 are merged, and ESM-115 is planned. Its decisions and mockup were agreed by Duncan Malcolm, the repository owner, in chat on 1 December 2026, so it can go `in-progress`. The work is ESM-113, ESM-114 and ESM-115 in the **0.8.2: Map versions, steps and audit** release of the map. The estimates are agreed.
 
 The map already has a version every time it changes, because it lives in Git. But only an agent or someone at ease with Git can use those versions today: `story-map diff` compares the map with one ref, and the history file records each story's status changes. A product manager can't easily answer "what did the plan look like when we agreed 0.7.0?", "what changed in the map last month?" or "which stories did we drop since the last review?" without checking out an old commit.
 
@@ -65,7 +65,7 @@ This item needs items 1 and 2: it shows the same read through the same projectio
 
 ![Mockup of the internal board with a Version picker open in the toolbar, the board as of tag v0.7.6 with a banner and a What changed since link, a What changed since panel with the diff summary, and the ESM-115 story panel with a link to see the story in earlier versions](map-versions-mockup.png)
 
-The mockup is [map-versions-mockup.html](map-versions-mockup.html), built on the real `styles.css` and the board markup that `story-map preview` renders, filtered to Explore the board for the Product Manager with Shipped as Released on. The first board is the current map. The second is the map at tag v0.7.6, drawn by today's board in the same way, so it has the Released lane although v0.7.6 did not. The versions, dates and commits are the repository's real tags. The What changed since panel holds the real `story-map diff v0.7.6` output, and the story panel is the real ESM-115 panel with its history. The picker, the banner, the panel's layout, the story panel's link and their styles are proposed. To refresh the image, open it in a browser at 1360 px wide and take a full-page screenshot.
+The mockup is [map-versions-mockup.html](map-versions-mockup.html), built on the real `styles.css` and the board markup that `story-map preview` renders, filtered to Explore the board for the Product Manager with Shipped as Released on. The first board is the current map. The second is the map at tag v0.7.6, drawn by today's board in the same way, so it has the Released lane although v0.7.6 did not. The versions, dates and commits are the repository's real tags. The What changed since panel holds the real `story-map diff v0.7.6` output, and the story panel is the real ESM-115 panel with its history. The picker, the banner, the panel's layout, the story panel's link and their styles were agreed by the owner on 1 December 2026. To refresh the image, open it in a browser at 1360 px wide and take a full-page screenshot.
 
 What it shows:
 
@@ -75,7 +75,7 @@ What it shows:
 4. **What changed since** opens a panel with the `formatStoryMapDiff` summary between that version and the current map (ESM-114), and each story in it opens its panel.
 5. The story panel's "See this story in earlier versions" link, beside Last updated, opens the picker filtered to the named versions that changed the story.
 
-Which versions count as named is still open, under [Decisions to make](#decisions-to-make). The mockup shows tags only.
+Named versions are tagged versions and release-shipped versions, as agreed under [Decisions to make](#decisions-to-make). The mockup shows tags only.
 
 ## Architecture decisions
 
@@ -86,17 +86,17 @@ Following [Record architecture decisions](../ENGINEERING-OVERVIEW.md#record-arch
 - **Boundaries.** [Project, then filter, then render](../ENGINEERING-OVERVIEW.md#security-boundaries-to-preserve): a snapshot goes through the same projection, and the customer view ignores `?version`. **History contains names**: snapshots can carry `updatedBy`, so they stay in the internal history file, outside static assets. **Git arguments are not shell input**: `--at` takes refs, so refs starting with `-` are rejected. **Bounded input**: at most 30 snapshots. **Permalinks reveal nothing new**: an unknown `?version` gives the current board.
 - **Reversibility.** Items 1 and 2 are new flags and a new command, removed in a release with a changelog note. Item 3 is the harder one: hosts that build their history file with `--snapshots named` keep files with snapshots in them, so the parser has to accept the field from then on. `--snapshots none` is the default, so a host that never turns it on is unaffected.
 
-Consequential decision, a **proposal** for a person to agree before ESM-115 goes `in-progress`: store named versions' maps in the history file as `snapshots`.
+Consequential decision, agreed by Duncan Malcolm, the repository owner, in chat on 1 December 2026, so ESM-115 can go `in-progress`: store named versions' maps in the history file as `snapshots`.
 
 - **Consumers:** hosts that build the history file, which grows by up to 30 maps when they turn it on; the board, which reads snapshots to show an earlier version; and any host code that parses the history file.
 - **Alternative considered:** reading the old map from Git when the board is viewed. Not chosen, because the board renders on the host's server and may have no Git checkout, as the history file already assumes.
-- **Agreed by:** not yet.
+- **Agreed by:** Duncan Malcolm, the repository owner, in chat on 1 December 2026.
 - **Revisit if** history files with snapshots become too large to load per request, or hosts want every version on the board rather than named ones.
 
 ## Decisions to make
 
-- **Which versions the board offers.** Proposed: named versions only, because a list of every commit is noise for most viewers and makes the history file large. Every version stays available from the CLI.
-- **Release-shipped versions.** Proposed: count the first version after every story in a release lane is shipped as a named version, even without a tag, so products that don't tag releases still get useful entries.
+- **Which versions the board offers.** Agreed by the owner on 1 December 2026: named versions only, because a list of every commit is noise for most viewers and makes the history file large. Every version stays available from the CLI.
+- **Release-shipped versions.** Agreed by the owner on 1 December 2026: count the first version after every story in a release lane is shipped as a named version, even without a tag, so products that don't tag releases still get useful entries.
 
 ## Not planned
 
