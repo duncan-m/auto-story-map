@@ -9,7 +9,12 @@ import {
   historyNameMaxLength,
   historyReasonMaxLength,
   historySkippedMaxItems,
+  historySnapshotsMaxItems,
+  historySnapshotTagMaxLength,
+  historySnapshotTagsMaxItems,
   type SkippedStoryMapVersion,
+  type StoryMapHistorySnapshots,
+  type StoryMapSnapshot,
   type StoryChange,
   type StoryHistoryEvent,
   type StoryLastEdit,
@@ -39,6 +44,11 @@ export interface BuildHistoryOptions {
    * `[bot]` are always bots. Changes they author are credited to whoever merged them.
    */
   botNames?: readonly string[];
+  /**
+   * `named` keeps the map at each named version, the newest `historySnapshotsMaxItems`, in
+   * `snapshots`, for the board's Version picker. `none`, the default, keeps none.
+   */
+  snapshots?: StoryMapHistorySnapshots;
 }
 
 export class StoryMapHistoryError extends Error {}
@@ -65,6 +75,18 @@ export async function git(cwd: string, args: string[], maxBuffer = 64 * 1024 * 1
 }
 
 const separator = "\u001f";
+
+/** The tags that point at each commit, newest first, with annotated tags followed to their commit. */
+export async function tagsByCommit(cwd: string) {
+  const output = await git(cwd, ["for-each-ref", "--sort=-creatordate", "--format=%(objectname) %(*objectname) %(refname:short)", "refs/tags"]);
+  const tags = new Map<string, string[]>();
+  for (const line of output.split("\n").filter(Boolean)) {
+    const [object, peeled, name] = line.split(" ");
+    const commit = peeled || object;
+    tags.set(commit, [...(tags.get(commit) ?? []), name]);
+  }
+  return tags;
+}
 
 /** The `git log` format `parseCommits` reads. */
 export const commitFormat = ["%H", "%P", "%cI", "%an", "%cn", "%s", "%b"].join("%x1f");
@@ -263,6 +285,62 @@ function canonical(value: unknown): string {
   return JSON.stringify(value);
 }
 
+/** Releases with at least one story that is not cut, whose stories other than cut ones are all shipped. */
+export function shippedReleaseIds(map: Pick<StoryMapDocument, "stories">) {
+  const open = new Set<string>();
+  const shipped = new Set<string>();
+  for (const story of map.stories) {
+    if (story.status === "shipped") shipped.add(story.release);
+    else if (story.status !== "cut") open.add(story.release);
+  }
+  return new Set([...shipped].filter(id => !open.has(id)));
+}
+
+/**
+ * Collects the named versions' maps as history walks the versions oldest first, keeping the newest
+ * `historySnapshotsMaxItems`. A version is named when a tag points at it, or when a release's stories
+ * are first all shipped there. A shallow clone's oldest version has no earlier one, so only its tags name it.
+ */
+function snapshotCollector(tags: ReadonlyMap<string, readonly string[]>) {
+  const kept: StoryMapSnapshot[] = [];
+  let skipped = 0;
+  let shippedBefore = new Set<string>();
+  let namedBefore = new Map<string, string>();
+  return {
+    add(commit: Commit, map: StoryMapDocument, baseline: boolean) {
+      const shipped = shippedReleaseIds(map);
+      const newlyShipped = baseline ? [] : map.releases.filter(release => shipped.has(release.id) && !shippedBefore.has(release.id));
+      shippedBefore = shipped;
+      // A tag too long for the format is left out rather than cut, since its name is how the board links to it.
+      const named = (tags.get(commit.sha) ?? [])
+        .filter(tag => Array.from(tag).length <= historySnapshotTagMaxLength).slice(0, historySnapshotTagsMaxItems);
+      if (!named.length && !newlyShipped.length) return;
+      const stories = new Map(map.stories.map(story => [story.id, canonical(story)]));
+      const storyIds = [
+        ...map.stories.filter(story => namedBefore.get(story.id) !== stories.get(story.id)).map(story => story.id),
+        ...[...namedBefore.keys()].filter(id => !stories.has(id)),
+      ].slice(0, 1000);
+      namedBefore = stories;
+      kept.unshift({
+        commit: commit.sha,
+        at: new Date(commit.committedAt).toISOString(),
+        ...(named.length ? { tags: named } : {}),
+        ...(newlyShipped.length ? { shippedReleases: newlyShipped.map(release => ({ id: release.id, title: release.title.slice(0, 500) })) } : {}),
+        storyIds,
+        // The walk adds earlier versions of dropped stories to its own copy, so keep the map as it was read.
+        map: { ...map, stories: [...map.stories] } as unknown as Record<string, unknown>,
+      });
+      if (kept.length > historySnapshotsMaxItems) {
+        kept.pop();
+        skipped++;
+      }
+    },
+    result() {
+      return { snapshots: kept, ...(skipped ? { snapshotsSkipped: skipped } : {}) };
+    },
+  };
+}
+
 /**
  * Reads the map’s Git history and records when each story was added, each
  * status change and each story’s last edit, using the first-parent history of
@@ -304,6 +382,7 @@ export async function buildStoryMapHistory(options: BuildHistoryOptions = {}): P
     }
   };
   let previous: StoryMapDocument | null = null;
+  const snapshots = options.snapshots === "named" ? snapshotCollector(await tagsByCommit(cwd)) : undefined;
   // In a shallow clone, the oldest version is only a starting point: its stories were added before the history begins.
   let baselineOnly = shallow;
 
@@ -321,6 +400,7 @@ export async function buildStoryMapHistory(options: BuildHistoryOptions = {}): P
       // format no longer has is dropped, and so is a story that still does not validate.
       const loaded = loadHistoricalStoryMap(source);
       current = loaded.map;
+      snapshots?.add(commit, loaded.map, baselineOnly);
       // A dropped story is unknown in this version, not removed. Keep its last
       // known version so it is not recorded as added again later.
       const kept = new Set(current.stories.map(story => story.id));
@@ -409,5 +489,6 @@ export async function buildStoryMapHistory(options: BuildHistoryOptions = {}): P
     ...(moreChanges.length ? { moreChanges } : {}),
     ...(firstVersion ? { firstVersion } : {}),
     scopeEvents,
+    ...(snapshots ? snapshots.result() : {}),
   };
 }
