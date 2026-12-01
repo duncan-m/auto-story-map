@@ -23,7 +23,7 @@ Export the map as JSON and an agent can review your stories and tests and sugges
 
 - The story map is a validated YAML file in your repo, with a JSON Schema for editor autocomplete.
 - A board for React hosts puts activities across the top and releases down the side, with cards showing each story's status, personas, estimate and readiness. Activities can [expand into steps](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#split-an-activity-into-steps).
-- Search, one **Filters** menu for status, persona and recent change, with a chip for each filter that is on, and permalinks to stories, releases and filtered views.
+- Search, one **Filters** menu for status, persona and recent change, with a chip for each filter that is on, filter by job from the Personas tab, collapse release lanes, and share permalinks to stories, releases and filtered views.
 - A **Released** lane gathers everything shipped, and a **Version** menu [shows the map as it was](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#switch-the-board-to-an-earlier-version) at an earlier tagged version.
 - The board works without client-side JavaScript. The optional `board.js` applies filters as soon as you choose them.
 
