@@ -2452,9 +2452,11 @@ stories:
     title: Baseline releases and expose scope changes
     activity: track
     release: v0-8-4
-    status: planned
+    status: merged
     estimate: 5
     priority: could
+    tokens: 12153109
+    estimatedCostUsd: 4.86
     dependsOn:
       - ESM-130
       - ESM-131
@@ -2487,7 +2489,7 @@ stories:
       Decisions, agreed by the owner on 30 November 2026: a date in the map rather than a Git tag or a saved list of stories; a UTC day rather than a commit;
       Estimated later points shown apart from growth; a baseline dated today taking changes until midnight UTC, with a warning from the command;
       no prompt to set a baseline; and view tabs in Analytics. The map format change is agreed too.
-      Still open: whether the agreed 5 points still holds for this scope, which the team confirms before the story starts.
+      The owner agreed the 5-point estimate for this scope in chat on 1 December 2026.
     sources:
       - docs/plans/delivery-metrics.md#7-baseline-releases-and-expose-scope-changes
       - docs/plans/delivery-metrics.md#delivery-intelligence-mockup-084
@@ -2495,9 +2497,11 @@ stories:
     title: Display cumulative flow and bottlenecks
     activity: track
     release: v0-8-4
-    status: planned
+    status: merged
     estimate: 8
     priority: could
+    tokens: 28635698
+    estimatedCostUsd: 8.96
     dependsOn:
       - ESM-130
       - ESM-131

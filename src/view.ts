@@ -6,6 +6,7 @@ import type { AnalyticsMeasure, AnalyticsMilestone, AnalyticsPeriod, AnalyticsVi
 import type { DependencyGraphDepth, DependencyGraphShow } from "./dependency-graph.js";
 import type { StoryChange, StoryHistoryEvent, StoryLastEdit, StoryMapHistory } from "./history.js";
 import { releaseDeliveryOrder, type ReleaseDeliveryOrder } from "./delivery-order.js";
+import { releaseBaseline, type ReleaseBaseline } from "./release-baseline.js";
 import { storyMapReadiness, type StoryReadiness } from "./readiness.js";
 import { defaultStalledAfterWeeks, loadStoryMap, type EstimatePoints, type StoryPriority, type ReleaseImpact, type StoryMapDocument, type StoryMapJob, type StoryMapJobStep, type StoryMapPersonaContext } from "./schema.js";
 import type { StoryMapTests, StoryTestEntry } from "./tests-index.js";
@@ -97,6 +98,12 @@ export interface InternalReleaseLabel extends StoryMapLabel {
   deliveryOrder?: ReleaseDeliveryOrder;
   /** The release's agent brief, when the view was asked for briefs and the release has planned or in-progress stories. */
   brief?: string;
+  /**
+   * The release's baseline from its `baselineDate`: the scope on the day the team agreed it,
+   * rebuilt from the history, and each change since (ESM-136). Absent when it has no baseline.
+   * Customers never receive it.
+   */
+  baseline?: ReleaseBaseline;
 }
 
 /**
@@ -287,8 +294,12 @@ interface StoryMapBaseView {
   title: string;
   summary?: string;
   filter?: StoryMapFilterState;
-  /** Present on internal views when the host supplied history. */
-  history?: { generatedAt: string; complete: boolean };
+  /**
+   * Present on internal views when the host supplied history. `firstVersion` and `scopeEvents`
+   * are the history file's, for the Analytics tab's Flow view (ESM-138), and absent in files
+   * written before 0.8.3.
+   */
+  history?: Pick<StoryMapHistory, "generatedAt" | "complete"> & Partial<Pick<StoryMapHistory, "firstVersion" | "scopeEvents">>;
 }
 
 /** How far back from the latest update `recentUpdates` looks for the releases that changed. */
@@ -604,6 +615,7 @@ export function getStoryMapForViewer<Viewer extends StoryMapViewer>(
         ...releaseEstimates(estimates.get(release.id)),
         ...(charted && releasesWithStories.has(release.id) && !chartedReleases.has(release.id) ? { noHistory: true as const } : {}),
         ...deliveryOrderField(releaseDeliveryOrder(map, release.id, readiness)),
+        ...(release.baselineDate ? { baseline: releaseBaseline(map.stories, history, release.id, release.baselineDate, { now: options.now }) } : {}),
       })),
       stories: map.stories.map(story => {
         const entries = byStory.get(story.id);
@@ -644,7 +656,14 @@ export function getStoryMapForViewer<Viewer extends StoryMapViewer>(
           ...(storyMoreChanges !== undefined ? { moreChanges: storyMoreChanges } : {}),
         };
       }),
-      ...(history ? { history: { generatedAt: history.generatedAt, complete: history.complete } } : {}),
+      ...(history ? {
+        history: {
+          generatedAt: history.generatedAt,
+          complete: history.complete,
+          ...(history.firstVersion ? { firstVersion: { ...history.firstVersion } } : {}),
+          ...(history.scopeEvents ? { scopeEvents: history.scopeEvents.map(event => ({ ...event })) } : {}),
+        },
+      } : {}),
       ...(stalledAfterWeeks > 0 ? { stalledAfterWeeks } : {}),
       ...(recentUpdates ? { recentUpdates } : {}),
       ...(options.tests ? { testsIndexed: true as const, testsGeneratedAt: options.tests.generatedAt } : {}),

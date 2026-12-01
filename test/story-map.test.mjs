@@ -1043,7 +1043,8 @@ test("only internal viewers see history, and it drives the “changed in” filt
   const now = new Date("2026-11-20T12:00:00Z");
 
   const internal = getStoryMapForViewer(current, engineer, { history });
-  assert.deepEqual(internal.history, { generatedAt: history.generatedAt, complete: true });
+  // The scope changes and where the history starts come too, for the Analytics tab's Flow view (ESM-138).
+  assert.deepEqual(internal.history, { generatedAt: history.generatedAt, complete: true, firstVersion: history.firstVersion, scopeEvents: history.scopeEvents });
   const drafting = internal.stories.find(story => story.id === "BUILDER-101");
   assert.equal(drafting.lastChangedAt, "2026-11-12T15:30:00.000Z");
   assert.deepEqual(drafting.history.map(entry => [entry.type, entry.to, entry.by]), [["status", "shipped", "Bob Builder"], ["added", "in-progress", "Alex Morgan"]]);

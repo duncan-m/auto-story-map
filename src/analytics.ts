@@ -13,10 +13,11 @@ export const analyticsMilestones = ["merged", "shipped"] as const;
 export type AnalyticsMilestone = (typeof analyticsMilestones)[number];
 
 /**
- * The Analytics tab's views, by their `show` parameter: `periods` is Delivered, the default, and
- * `lead` is Lead time. Other values, such as a later release's views, open Delivered.
+ * The Analytics tab's views, by their `show` parameter: `periods` is Delivered, the default,
+ * `scope` is Scope since a release's baseline, `lead` is Lead time and `flow` is Flow. Other
+ * values open Delivered.
  */
-export const analyticsViews = ["periods", "lead"] as const;
+export const analyticsViews = ["periods", "scope", "lead", "flow"] as const;
 export type AnalyticsView = (typeof analyticsViews)[number];
 
 /** The measures the Analytics tab can chart. */

@@ -679,6 +679,11 @@ a.esm-lane-progress:focus-visible { outline: 2px solid var(--esm-accent); outlin
 .esm-impact .esm-detail-context { margin-top: 6px; }
 .esm-release-progress { margin: 0; }
 .esm-release-estimate-note { margin: 4px 0 0; color: var(--esm-muted); font-size: .875rem; }
+/* The release panel's baseline line (ESM-136), linking to the Analytics tab's Scope view. */
+.esm-release-baseline { margin: 10px 0 0; padding: 8px 12px; border-left: 3px solid var(--esm-accent); border-radius: 0 8px 8px 0; background: var(--esm-canvas); color: var(--esm-ink); font-size: .875rem; line-height: 1.5; }
+.esm-release-baseline a { color: var(--esm-accent-ink); }
+.esm-release-baseline-none { border-left-color: var(--esm-line); color: var(--esm-muted); }
+.esm-release-baseline code { font-size: .8125rem; overflow-wrap: anywhere; }
 .esm-release-group { margin-top: 12px; }
 .esm-release-group h5 { margin: 0 0 6px; font-size: inherit; font-weight: 400; }
 .esm-release-stories { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
@@ -1003,6 +1008,7 @@ button.esm-persona-chip:hover { background: var(--esm-hover); }
 .esm-analytics-finding strong { color: var(--esm-accent-ink); }
 .esm-analytics-part > .esm-analytics-coverage { margin: 20px 0 0; color: var(--esm-faint); font-size: .8125rem; }
 .esm-analytics-fixed { table-layout: fixed; min-width: 760px; }
+.esm-analytics-table[data-text-columns="3"] :is(th, td):nth-child(-n+3) { text-align: left; }
 .esm-analytics-table .esm-analytics-story, .esm-analytics-table .esm-analytics-note { white-space: normal; text-align: left; overflow-wrap: anywhere; }
 .esm-analytics-story a { color: var(--esm-ink); text-decoration: none; }
 .esm-analytics-story a:hover { color: var(--esm-accent-ink); text-decoration: underline; }
@@ -1010,6 +1016,44 @@ button.esm-persona-chip:hover { background: var(--esm-hover); }
 .esm-analytics-none { color: var(--esm-faint); font-style: italic; }
 .esm-analytics-more { margin: 12px 0 0; }
 .esm-analytics-more > summary { padding: 6px 0; font-size: .875rem; }
+/* Two sections of one view, such as Flow's chart and its waiting stories, sit well apart. */
+.esm-analytics-part + .esm-analytics-part { margin-top: 64px; padding-top: 8px; border-top: 1px solid var(--esm-line); }
+/* Points sit on one muted line under the tiles, since they matter less on a first read. */
+.esm-analytics-points { max-width: 90ch; margin: -24px 0 32px; color: var(--esm-muted); font-size: .875rem; line-height: 1.55; }
+/* The Scope and Flow charts. The tables under them are the accessible data. */
+.esm-analytics-figure { margin: 0 0 32px; }
+.esm-scope-chart, .esm-flow-chart { display: block; width: 100%; height: auto; overflow: visible; }
+.esm-chart-grid { stroke: var(--esm-line); stroke-width: 1; }
+.esm-chart-tick { fill: var(--esm-faint); font-size: 13px; font-weight: 600; }
+.esm-chart-scroll:focus-visible { outline: 2px solid var(--esm-accent); outline-offset: 2px; }
+.esm-chart-unknown { fill: var(--esm-canvas); }
+.esm-scope-line { fill: none; stroke: var(--esm-accent); stroke-width: 2.5; stroke-linejoin: round; }
+.esm-scope-base { stroke: var(--esm-ink); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.esm-scope-growth { fill: var(--esm-accent); opacity: .12; }
+.esm-flow-band { opacity: .85; stroke: var(--esm-paper); stroke-width: .5; }
+.esm-flow-band[data-status="planned"] { fill: var(--esm-status-planned); opacity: .35; }
+.esm-flow-band[data-status="in-progress"] { fill: var(--esm-status-in-progress); }
+.esm-flow-band[data-status="blocked"] { fill: var(--esm-status-blocked); }
+.esm-flow-band[data-status="merged"] { fill: var(--esm-status-merged); }
+.esm-flow-band[data-status="shipped"] { fill: var(--esm-status-shipped); }
+.esm-flow-band[data-status="cut"] { fill: var(--esm-status-cut); opacity: .35; }
+.esm-chart-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; color: var(--esm-muted); font-size: .8125rem; }
+.esm-chart-key span { display: inline-flex; align-items: center; gap: 6px; }
+.esm-chart-key i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; background: var(--esm-line); }
+.esm-chart-key i[data-key="scope"] { height: 3px; background: var(--esm-accent); }
+.esm-chart-key i[data-key="base"] { height: 0; border-top: 2px dashed var(--esm-ink); border-radius: 0; background: none; }
+.esm-chart-key i[data-key="growth"] { background: var(--esm-accent); opacity: .25; }
+.esm-chart-key i[data-key="unknown"] { background: var(--esm-canvas); box-shadow: inset 0 0 0 1px var(--esm-line); }
+.esm-chart-key i[data-status="planned"] { background: var(--esm-status-planned); opacity: .5; }
+.esm-chart-key i[data-status="in-progress"] { background: var(--esm-status-in-progress); }
+.esm-chart-key i[data-status="blocked"] { background: var(--esm-status-blocked); }
+.esm-chart-key i[data-status="merged"] { background: var(--esm-status-merged); }
+.esm-chart-key i[data-status="shipped"] { background: var(--esm-status-shipped); }
+.esm-chart-key i[data-status="cut"] { background: var(--esm-status-cut); opacity: .5; }
+.esm-scope-kind { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--esm-canvas); color: var(--esm-ink); font-size: .75rem; font-weight: 700; }
+.esm-scope-kind[data-kind="added"], .esm-scope-kind[data-kind="moved-in"] { background: var(--esm-activity-bg); color: var(--esm-accent-ink); }
+.esm-scope-kind[data-kind="moved-out"], .esm-scope-kind[data-kind="cut"] { color: var(--esm-status-cut); }
+.esm-scope-kind + .esm-analytics-cov { margin-top: 2px; }
 .esm-persona-picker { display: none; }
 .esm-persona-picker .esm-avatar { box-shadow: none; }
 .esm-persona-main { display: grid; align-content: start; gap: 32px; min-width: 0; padding: 22px 24px 24px; }
@@ -1173,6 +1217,9 @@ button.esm-persona-chip:hover { background: var(--esm-hover); }
   .esm-analytics { padding: 0 12px 16px; }
   .esm-analytics-coverage { margin-bottom: 20px; }
   .esm-analytics-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 28px; }
+  /* The Scope and Flow charts keep readable labels and scroll sideways, like the tables. */
+  .esm-chart-scroll { overflow-x: auto; }
+  .esm-scope-chart, .esm-flow-chart { min-width: 720px; }
   .esm-analytics-chart, .esm-analytics-axis { gap: 4px; padding: 0; }
   .esm-analytics-bar { font-size: .6875rem; }
   .esm-analytics-axis { margin-bottom: 28px; font-size: .6875rem; }
