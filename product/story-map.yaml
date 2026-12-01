@@ -1141,9 +1141,11 @@ stories:
     title: Switch the board to an earlier version
     activity: explore
     release: v0-8-2
-    status: in-progress
+    status: merged
     estimate: 8
     priority: could
+    tokens: 35210815
+    estimatedCostUsd: 12.78
     dependsOn:
       - ESM-113
       - ESM-114
