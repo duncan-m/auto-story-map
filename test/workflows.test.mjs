@@ -129,7 +129,7 @@ const evaluate = (expression, matrix) => {
 test("ESM-198: each Node version runs the tests without coverage in one cell", () => {
   const { workflow } = workflows.find(({ name }) => name === "ci.yml");
   const job = workflow.jobs["library-and-package"];
-  assert.equal(job.name, "Node ${{ matrix.node }} / React ${{ matrix.react }}", "the cell names are required checks");
+  assert.match(job.name, /^Node \$\{\{ matrix\.node \}\} \/ React \$\{\{ matrix\.react \}\}$/, "the cell names are required checks");
   const { node: nodes, react: reacts } = job.strategy.matrix;
   const runs = command => job.steps.filter(step => step.run?.trim() === command);
   const [plain] = runs("npm test");
