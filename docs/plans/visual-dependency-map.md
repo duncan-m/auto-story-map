@@ -156,6 +156,14 @@ Let the viewer choose a release or focus on a story, with direct neighbours by d
 - Large sets show truncation and expansion without hiding a blocking link.
 - Tests named `ESM-141:` cover deep chains, filters, missing and obsolete selections and mixed releases.
 
+### As built
+
+- **Where.** The same layout in `src/dependency-graph.ts` takes a `story` to focus on, a `keep` filter and a `limit`, and the tab's toolbar gains **Release** and **Story**, a story menu grouped by release, and the board's **Status** menu. The story panel's Dependencies section links to `?view=dependencies&story=<ID>`, without the map's status filter.
+- **Story focus.** The story, its prerequisites and the stories waiting for it, one link away with **Direct** or every link away with **Full chain**, in both directions. It does not add the other prerequisites of the stories waiting for it. Other releases are counted from the focused story's release, whose suggested order stays beside the graph.
+- **Status filter.** `status`, as on the map, but every status by default. The links are followed through the stories it leaves out, and the tab counts them.
+- **Truncation.** Above 20 stories, a size the current map's largest graph (0.9.1, 22 stories) just passes, the graph follows only unfinished stories past the release's own, so every blocking link stays. `nodes=all`, a parameter the plan did not name, shows it whole. A new release or story starts truncated again.
+- **Stale links.** An unknown `story` or `release` gives the same view as none, with a note naming the ID. Only internal viewers reach the tab, so only they see it. Customers' filter state treats an internal-only story as an unknown one.
+
 ## Architecture decisions
 
 Following [Record architecture decisions](../ENGINEERING-OVERVIEW.md#record-architecture-decisions). ESM-139 has shipped, and ESM-140 to ESM-143 are planned.

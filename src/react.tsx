@@ -5,7 +5,7 @@ import { releaseEstimatesText } from "./export.js";
 import { jobStepGaps, withoutFinalPunctuation } from "./personas.js";
 import { deliveryOrderCaveat, deliveryOutsideText, deliveryRiskText, deliveryStepLabel } from "./delivery-order.js";
 import { storyReadinessLabels, storyReadinessText } from "./readiness.js";
-import { defaultDependencyRelease, dependencyGraph, dependencyGraphSizes, type DependencyGraph, type DependencyGraphDepth, type DependencyGraphNode, type DependencyGraphShow } from "./dependency-graph.js";
+import { defaultDependencyRelease, dependencyGraph, dependencyGraphLimit, dependencyGraphSizes, type DependencyGraph, type DependencyGraphDepth, type DependencyGraphNode, type DependencyGraphShow, type DependencyGraphStory } from "./dependency-graph.js";
 import { storyMapAnchorId, storyMapPermalink } from "./permalink.js";
 import { filterStoryMapActions, countStoryMapActions, storyMapActionItemTypes, type StoryMapAction, type StoryMapActionFilter, type StoryMapActionGroup } from "./actions.js";
 import type { ReleaseImpact, StoryMapJob } from "./schema.js";
@@ -542,11 +542,12 @@ function ReadinessLabel({ readiness }: { readiness: NonNullable<InternalStoryCar
  * The stories a story depends on and the stories waiting for it, after the story's readiness. A story on the board
  * opens its panel. One a filter hides is still listed, as text.
  */
-function DependenciesSection({ story, panelId, storyPanelIds, releaseTitles }: {
+function DependenciesSection({ story, panelId, storyPanelIds, releaseTitles, graphHref }: {
   story: InternalStoryCard;
   panelId: string;
   storyPanelIds: ReadonlyMap<string, string>;
   releaseTitles: ReadonlyMap<string, string>;
+  graphHref?: string;
 }) {
   const headingId = `${panelId}-dependencies`;
   const list = (dependencies: StoryDependency[], suffix: string, title: string) => (
@@ -582,6 +583,7 @@ function DependenciesSection({ story, panelId, storyPanelIds, releaseTitles }: {
       )}
       {!!story.dependsOn?.length && list(story.dependsOn, "on", "Depends on")}
       {!!story.dependents?.length && list(story.dependents, "waiting", "Waiting for this story")}
+      {graphHref && <p className="esm-dependencies-graph"><a href={graphHref}>Show in Dependencies</a></p>}
     </section>
   );
 }
@@ -888,10 +890,12 @@ interface PanelActionsInfo {
   tabHref?: string;
 }
 
-function StoryDetail({ story, panelId, permalink, activityTitle, step, releaseTitle, internal, sourceBaseUrl, links, settings, stalledAfterWeeks, testsIndexed, changesIndexed, lookup, personaPanelIds, storyPanelIds, releaseTitles, webAgents, repository, editing, actions, versionsHref }: {
+function StoryDetail({ story, panelId, permalink, activityTitle, step, releaseTitle, internal, sourceBaseUrl, links, settings, stalledAfterWeeks, testsIndexed, changesIndexed, lookup, personaPanelIds, storyPanelIds, releaseTitles, webAgents, repository, editing, actions, versionsHref, dependenciesHref }: {
   story: InternalStoryCard;
   /** The board with the Version menu open on the named versions that changed this story. */
   versionsHref?: string;
+  /** The Dependencies tab focused on this story, when the board reads its parameters. */
+  dependenciesHref?: string;
   /** Where the **Actions** menu saves, when the board can save. */
   editing?: StoryMapPersonaEditing;
   actions?: PanelActionsInfo;
@@ -1018,7 +1022,7 @@ function StoryDetail({ story, panelId, permalink, activityTitle, step, releaseTi
       </dl>
       {internal && actions && <ItemActions groups={actions.groups} type="story" id={story.id} panelId={panelId} links={actions.links} tabHref={actions.tabHref} />}
       {internal && hasDependencies(story) && (
-        <DependenciesSection story={story} panelId={panelId} storyPanelIds={storyPanelIds} releaseTitles={releaseTitles} />
+        <DependenciesSection story={story} panelId={panelId} storyPanelIds={storyPanelIds} releaseTitles={releaseTitles} graphHref={dependenciesHref} />
       )}
       {internal && !!story.history?.length && (
         <section className="esm-detail-section">
@@ -2383,32 +2387,74 @@ function LeadTimeTable({ result, scope, milestoneWord, lead, captionId, storyHre
   );
 }
 
-/** The Dependencies tab's release, graph and choices, worked out once for the page and the story panels it opens. */
+/** The Dependencies tab's release or story, graph and choices, worked out once for the page and the story panels it opens. */
 interface DependenciesScope {
   release?: InternalReleaseLabel;
+  /** The story the tab focuses on, whose release is `release`. */
+  story?: InternalStoryCard;
   graph?: DependencyGraph;
   depth: DependencyGraphDepth;
   show: DependencyGraphShow;
+  status?: readonly StoryStatusFilter[];
+  all: boolean;
 }
 
-/** The release the Dependencies tab shows, by the `release` parameter or the default, and its graph. */
+type DependenciesChoices = NonNullable<NonNullable<StoryMapView["filter"]>["dependencies"]>;
+
+/** The release or story the Dependencies tab shows, by the `story` or `release` parameter or the default, and its graph. */
 function dependenciesScope(map: Extract<StoryMapView, { audience: "internal" }>, filter: NonNullable<StoryMapView["filter"]>): DependenciesScope {
   const stories = map.stories as InternalStoryCard[];
-  const { depth, show } = filter.dependencies ?? { depth: "chain", show: "graph" };
-  const releaseId = filter.release ?? defaultDependencyRelease(map.releases, stories);
+  const { depth, show, status, nodes, story: storyId }: DependenciesChoices = filter.dependencies ?? { depth: "chain", show: "graph" };
+  const story = storyId === undefined ? undefined : stories.find(item => item.id === storyId);
+  const releaseId = story?.release ?? filter.release ?? defaultDependencyRelease(map.releases, stories);
   const release = map.releases.find(item => item.id === releaseId);
-  return { release, graph: release && dependencyGraph(stories, release.id, { depth }), depth, show };
+  const chosen = status && new Set(status);
+  // The graph hands back the stories it was given, so each is an internal card.
+  const keep = chosen && ((item: DependencyGraphStory) => chosen.has(item.status) || (chosen.has("stalled") && !!(item as InternalStoryCard).stalled));
+  const all = nodes === "all";
+  const graph = release && dependencyGraph(stories, release.id, { depth, story: story?.id, keep, limit: all ? undefined : dependencyGraphLimit });
+  return { release, story, graph, depth, show, status, all };
 }
 
-/** The Dependencies tab with these choices, keeping the board's other parameters. Defaults are left out of the link. */
-function dependenciesHref(filter: NonNullable<StoryMapView["filter"]>, preservedParams: Readonly<Record<string, string>> | undefined, scope: DependenciesScope, choice: { depth?: DependencyGraphDepth; show?: DependencyGraphShow }) {
+/** What a Dependencies link changes: `story: null` goes back to the release, and `status: null` shows every status. */
+interface DependenciesChoice {
+  depth?: DependencyGraphDepth;
+  show?: DependencyGraphShow;
+  release?: string;
+  story?: string | null;
+  status?: null;
+  all?: boolean;
+}
+
+/** The Dependencies tab's own parameters for these choices, after the board's. Defaults are left out of the link. */
+function dependenciesParams(filter: NonNullable<StoryMapView["filter"]>, preservedParams: Readonly<Record<string, string>> | undefined, scope: DependenciesScope, choice: DependenciesChoice = {}) {
   const params = boardParams(filter, preservedParams);
+  // The tab's statuses replace the board's, which are left out when they are the board's default.
+  params.delete("status");
   params.set("view", "dependencies");
-  if (scope.release) params.set("release", scope.release.id);
+  const story = choice.story === null ? undefined : choice.story ?? scope.story?.id;
+  const release = choice.release ?? scope.release?.id;
+  if (story) params.set("story", story);
+  else if (release) params.set("release", release);
   const depth = choice.depth ?? scope.depth;
   const show = choice.show ?? scope.show;
   if (depth !== "chain") params.set("depth", depth);
   if (show !== "graph") params.set("show", show);
+  if (choice.status !== null) for (const value of scope.status ?? []) params.append("status", value);
+  if (choice.all ?? scope.all) params.set("nodes", "all");
+  return params;
+}
+
+function dependenciesHref(filter: NonNullable<StoryMapView["filter"]>, preservedParams: Readonly<Record<string, string>> | undefined, scope: DependenciesScope, choice: DependenciesChoice) {
+  return `?${dependenciesParams(filter, preservedParams, scope, choice)}`;
+}
+
+/** The Dependencies tab focused on a story, for its panel's link. It shows every status, whatever the board filters. */
+function storyDependenciesHref(filter: NonNullable<StoryMapView["filter"]>, preservedParams: Readonly<Record<string, string>> | undefined, story: string) {
+  const params = boardParams(filter, preservedParams);
+  params.delete("status");
+  params.set("view", "dependencies");
+  params.set("story", story);
   return `?${params}`;
 }
 
@@ -2424,7 +2470,7 @@ function dependencyReadinessText(node: DependencyGraphNode) {
 /** What a screen reader hears for a node: its ID, title, status, readiness, release and prerequisites. */
 function dependencyNodeLabel(node: DependencyGraphNode, releaseName: (id: string) => string) {
   const state = [storyStatusLabels[node.status], node.readiness && storyReadinessLabels[node.readiness]].filter(Boolean).join(", ");
-  const where = node.inRelease ? "In this release." : `From ${releaseName(node.release)}.`;
+  const where = `${node.focus ? "The focused story. " : ""}${node.inRelease ? "In this release." : `From ${releaseName(node.release)}.`}`;
   const after = node.prerequisites.length ? ` Depends on ${listNames(node.prerequisites)}.` : "";
   return `${node.id}, ${node.title}. ${state}. ${where}${after}`;
 }
@@ -2457,6 +2503,7 @@ function DependencyGraphCanvas({ graph, releaseName, storyPanelIds, label }: {
           const props = {
             className: "esm-dep-node",
             "data-in-release": node.inRelease ? "" : undefined,
+            "data-focus": node.focus ? "" : undefined,
             "data-status": node.status,
             style: { left: node.x, top: node.y, width: nodeWidth, height: nodeHeight },
           };
@@ -2500,7 +2547,7 @@ function DependencyList({ graph, releaseName, storyPanelIds, caption }: {
           {graph.nodes.map(node => {
             const target = storyPanelIds.get(node.id);
             return (
-              <tr key={node.id} data-in-release={node.inRelease ? "" : undefined}>
+              <tr key={node.id} data-in-release={node.inRelease ? "" : undefined} data-focus={node.focus ? "" : undefined}>
                 <th scope="row">
                   {target
                     ? <button type="button" className="esm-dep-list-story" aria-haspopup="dialog" {...popoverTarget(target)}><span className="esm-card-id">{node.id}</span></button>
@@ -2531,10 +2578,92 @@ function DependencyList({ graph, releaseName, storyPanelIds, caption }: {
   );
 }
 
+const dependencyFocusChoices: readonly ["release" | "story", string][] = [["release", "Release"], ["story", "Story"]];
+
+/** Links shown as a segmented control. A choice with no link is shown as text. */
+function DependencySegments<T extends string>({ label, choices, current, href }: { label: string; choices: readonly [T, string][]; current: T; href: (value: T) => string | undefined }) {
+  return (
+    <ul className="esm-segments" aria-label={label}>
+      {choices.map(([value, text]) => {
+        const link = href(value);
+        return (
+          <li key={value}>
+            {link
+              ? <a className="esm-segment" href={link} aria-current={value === current ? "true" : undefined}>{text}</a>
+              : <span className="esm-segment" aria-disabled="true">{text}</span>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** What the toolbar says the view holds, so it never implies every prerequisite is in the release. */
+function dependencyScopeNote(graph: DependencyGraph | undefined, name: string, filtered: boolean) {
+  if (!graph) return filtered ? `No stories in or behind ${name} match the status filter` : `No stories in ${name}`;
+  const outside = `${plural(graph.outside, "story", "stories")} from other releases`;
+  if (graph.focus) return `${plural(graph.focus.prerequisites, "prerequisite")} · ${plural(graph.focus.dependents, "story", "stories")} waiting for ${graph.focus.id} · ${outside}`;
+  return `${plural(graph.inRelease, "story", "stories")} in ${name} · ${plural(graph.outside, "prerequisite")} from other releases`;
+}
+
+/** The release and story to choose from: every release, and every story grouped by its release. */
+function DependencyFocusSelect({ map, scope, hintId }: { map: Extract<StoryMapView, { audience: "internal" }>; scope: DependenciesScope; hintId: string }) {
+  if (!scope.story) {
+    return (
+      <select className="esm-select" name="release" aria-label="Release" aria-describedby={hintId} defaultValue={scope.release?.id}>
+        {map.releases.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+      </select>
+    );
+  }
+  const stories = map.stories as InternalStoryCard[];
+  return (
+    <select className="esm-select esm-dep-story-select" name="story" aria-label="Story" aria-describedby={hintId} defaultValue={scope.story.id}>
+      {map.releases.map(release => {
+        const inRelease = stories.filter(story => story.release === release.id);
+        return inRelease.length > 0 && (
+          <optgroup key={release.id} label={release.title}>
+            {inRelease.map(story => <option key={story.id} value={story.id}>{`${story.id} ${story.title}`}</option>)}
+          </optgroup>
+        );
+      })}
+    </select>
+  );
+}
+
+/** The notes above the graph: a stale link, a status filter or truncation that leaves stories out, or no links. */
+function DependencyNotes({ scope, name, hrefs }: { scope: DependenciesScope; name: string; hrefs: { allStatuses: string; all: string; fewer: string } }) {
+  const { graph, story } = scope;
+  const notes: ReactNode[] = [];
+  if (graph?.filtered) {
+    notes.push(<>{`The status filter leaves out ${plural(graph.filtered, "story", "stories")} linked here, so some arrows between the stories shown may be missing. `}<a href={hrefs.allStatuses}>Show every status</a></>);
+  }
+  if (graph?.truncated) {
+    notes.push(<>{`${plural(graph.truncated, "merged or shipped story", "merged or shipped stories")} ${graph.truncated === 1 ? "is" : "are"} left out to keep the graph readable. Every unfinished prerequisite is still shown. `}<a href={hrefs.all}>{`Show all ${graph.nodes.length + graph.truncated} stories`}</a></>);
+  } else if (scope.all && graph && graph.nodes.length > dependencyGraphLimit) {
+    notes.push(<>{`Showing all ${graph.nodes.length} stories. `}<a href={hrefs.fewer}>Leave out merged and shipped prerequisites</a></>);
+  }
+  if (graph && !graph.edges.length) {
+    notes.push(<>
+      {story
+        ? `${story.id} records no dependency, and no story waits for it${graph.filtered ? " among the statuses chosen" : ""}, so the graph has no arrows. Missing links are unknown, not independence. Record one with `
+        : `No story in or behind ${name} records a dependency yet, so the graph has no arrows. Missing links are unknown, not independence. Record one with `}
+      <code>story-map edit &lt;ID&gt; --add-dependency &lt;ID&gt;</code>.
+    </>);
+  }
+  return <>{notes.map((note, index) => <p key={index} className="esm-dep-note" role="note">{note}</p>)}</>;
+}
+
+/** Says that the link names a story or release the map does not have, and what the tab shows instead. */
+function StaleDependencyLink({ stale, name }: { stale?: { story?: string; release?: string }; name: string }) {
+  if (!stale) return null;
+  const missing = [stale.story && `story ${stale.story}`, stale.release && `release ${stale.release}`].filter(Boolean).join(" or ");
+  return <p className="esm-dep-note esm-dep-stale" role="note">{`This link names ${missing}, which this map does not have, so it shows ${name} instead. The link may be out of date.`}</p>;
+}
+
 /**
- * The Dependencies tab: a release's stories and the prerequisites they depend on, as a graph or a
- * list, beside the release's suggested order and risks. Read-only: links are recorded in the map.
- * Internal only, and worked out from the links each time.
+ * The Dependencies tab: a release's stories and the prerequisites they depend on, or one story's
+ * prerequisites and the stories waiting for it, as a graph or a list, beside the release's suggested
+ * order and risks. Read-only: links are recorded in the map. Internal only, and worked out from the links each time.
  */
 function DependenciesPage({ map, scope, filter, preservedParams, storyPanelIds, baseId }: {
   map: Extract<StoryMapView, { audience: "internal" }>;
@@ -2544,54 +2673,58 @@ function DependenciesPage({ map, scope, filter, preservedParams, storyPanelIds, 
   storyPanelIds: ReadonlyMap<string, string>;
   baseId: string;
 }) {
-  const { release, graph } = scope;
+  const { release, graph, story } = scope;
   if (!release) return <p className="esm-empty">This map has no releases yet, so there are no dependencies to show.</p>;
   const releaseTitles = new Map(map.releases.map(item => [item.id, releaseShortName(item.title)]));
   const releaseName = (id: string) => releaseTitles.get(id) ?? id;
-  const name = releaseShortName(release.title);
-  const params = boardParams(filter, preservedParams);
-  params.set("view", "dependencies");
-  if (scope.depth !== "chain") params.set("depth", scope.depth);
-  if (scope.show !== "graph") params.set("show", scope.show);
-  const segments = <T extends string>(label: string, choices: readonly [T, string][], current: T, href: (value: T) => string) => (
-    <ul className="esm-segments" aria-label={label}>
-      {choices.map(([value, text]) => <li key={value}><a className="esm-segment" href={href(value)} aria-current={value === current ? "true" : undefined}>{text}</a></li>)}
-    </ul>
-  );
-  const scopeNote = graph
-    ? `${plural(graph.inRelease, "story", "stories")} in ${name} · ${plural(graph.outside, "prerequisite")} from other releases`
-    : `No stories in ${name}`;
-  const noLinks = !!graph && !graph.edges.length;
+  const releaseLabel = releaseShortName(release.title);
+  const name = story ? story.id : releaseLabel;
+  const href = (choice: DependenciesChoice) => dependenciesHref(filter, preservedParams, scope, choice);
+  // The form sends the focus and statuses itself, and a new choice starts with a readable graph.
+  const params = dependenciesParams(filter, preservedParams, scope, { status: null, all: false });
+  for (const key of ["release", "story"]) params.delete(key);
+  const stories = map.stories as InternalStoryCard[];
+  const firstStory = (stories.find(item => item.release === release.id && item.status !== "cut") ?? stories[0])?.id;
   const label = `Dependencies of ${name}`;
+  const hintId = `${baseId}-dependencies-hint`;
   return (
     <>
       <div className="esm-toolbar esm-dep-toolbar">
+        <DependencySegments
+          label="Focus on"
+          choices={dependencyFocusChoices}
+          current={story ? "story" : "release"}
+          href={value => value === "release" ? href({ story: null }) : firstStory && href({ story: story?.id ?? firstStory })}
+        />
         <form className="esm-filters" method="get" aria-label="Dependencies options">
           {[...params].map(([key, value], index) => <input key={`${key}-${index}`} type="hidden" name={key} value={value} />)}
-          <select className="esm-select" name="release" aria-label="Release" defaultValue={release.id}>
-            {map.releases.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-          </select>
+          <span className="esm-visually-hidden" id={hintId} data-esm-filter-hint="" />
+          <DependencyFocusSelect map={map} scope={scope} hintId={hintId} />
+          <StatusMenu status={scope.status ?? storyStatuses} internal stalled={!!map.stalledAfterWeeks} hintId={hintId} />
           <button type="submit" className="esm-button esm-apply">Show</button>
         </form>
-        {segments("Depth", dependencyDepthChoices, scope.depth, depth => dependenciesHref(filter, preservedParams, scope, { depth }))}
-        {segments("Show as", dependencyShowChoices, scope.show, show => dependenciesHref(filter, preservedParams, scope, { show }))}
-        <p className="esm-toolbar-label esm-dep-scope">{scopeNote}</p>
+        <DependencySegments label="Depth" choices={dependencyDepthChoices} current={scope.depth} href={depth => href({ depth })} />
+        <DependencySegments label="Show as" choices={dependencyShowChoices} current={scope.show} href={show => href({ show })} />
+        <p className="esm-toolbar-label esm-dep-scope">{dependencyScopeNote(graph, releaseLabel, !!scope.status)}</p>
       </div>
       <div className="esm-dep-body">
         <div className="esm-dep-main">
-          {!graph && <p className="esm-empty">{`${name} has no stories yet, so there are no dependencies to show. Choose another release.`}</p>}
-          {noLinks && (
-            <p className="esm-dep-note" role="note">
-              {`No story in or behind ${name} records a dependency yet, so the graph has no arrows. Missing links are unknown, not independence. Record one with `}
-              <code>story-map edit &lt;ID&gt; --add-dependency &lt;ID&gt;</code>.
+          <StaleDependencyLink stale={filter.dependencies?.stale} name={name} />
+          {!graph && (
+            <p className="esm-empty">
+              {scope.status
+                ? <>{`No story in or behind ${name} has a status the filter chooses. `}<a href={href({ status: null })}>Show every status</a></>
+                : `${name} has no stories yet, so there are no dependencies to show. Choose another release.`}
             </p>
           )}
+          <DependencyNotes scope={scope} name={name} hrefs={{ allStatuses: href({ status: null }), all: href({ all: true }), fewer: href({ all: false }) }} />
           {graph && (scope.show === "list"
             ? <DependencyList graph={graph} releaseName={releaseName} storyPanelIds={storyPanelIds} caption={label} />
             : <>
               <DependencyGraphCanvas graph={graph} releaseName={releaseName} storyPanelIds={storyPanelIds} label={label} />
               <ul className="esm-dep-key" aria-label="Key">
-                <li><i data-key="in-release" aria-hidden="true" />{`In ${name}`}</li>
+                {story && <li><i data-key="focus" aria-hidden="true" />{`${story.id}, the focused story`}</li>}
+                <li><i data-key="in-release" aria-hidden="true" />{`In ${releaseLabel}`}</li>
                 <li><i data-key="other" aria-hidden="true" />Other release</li>
                 <li><i data-key="unmet" aria-hidden="true" />Not done yet</li>
                 <li><i data-key="met" aria-hidden="true" />Merged or shipped</li>
@@ -2602,7 +2735,7 @@ function DependenciesPage({ map, scope, filter, preservedParams, storyPanelIds, 
           <DeliveryOrderSection release={release} panelId={`${baseId}-dependencies`} storyPanelIds={storyPanelIds} releaseTitles={releaseTitles} />
           {(!release.deliveryOrder || release.deliveryOrder.noLinks) && (
             <p className="esm-delivery-note">
-              {release.deliveryOrder ? `No order to suggest: no story in ${name} records a dependency.` : `No order to suggest: ${name} has no planned or in-progress stories.`}
+              {release.deliveryOrder ? `No order to suggest: no story in ${releaseLabel} records a dependency.` : `No order to suggest: ${releaseLabel} has no planned or in-progress stories.`}
             </p>
           )}
         </aside>
@@ -4118,6 +4251,7 @@ export function StoryMapBoard({
           editing={internal ? storyEditingShown || undefined : undefined}
           actions={internal ? { groups: actionGroups, links: actionLinks, tabHref: itemActionsHref(story.id) } : undefined}
           versionsHref={versionHrefs?.versionsOf(story.id)}
+          dependenciesHref={tabs && storyDependenciesHref(tabs, preservedParams, story.id)}
         />
       ))}
       {shownVersion && versionHrefs && <VersionChangesPanel shown={shownVersion} panelId={versionsPanelId} hrefs={versionHrefs} date={settings.date} />}

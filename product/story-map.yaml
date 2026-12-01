@@ -2571,9 +2571,11 @@ stories:
     title: Focus dependency views on a release or story
     activity: explore
     release: v0-8-1
-    status: planned
+    status: merged
     estimate: 5
     priority: could
+    tokens: 15697578
+    estimatedCostUsd: 5.86
     dependsOn:
       - ESM-140
     jobs:
