@@ -1278,6 +1278,16 @@ test("ESM-911: the persona popover shows the core job and links to the persona's
   assert.match(personaPanelFor(render(page(map, "")), "Finance reviewer"), /<span>No other jobs<\/span>/);
 });
 
+test("ESM-226: a long job's chip is shortened at a word, and several jobs are counted", () => {
+  const map = parse(tagged(document => {
+    document.personas[0].jobs[1].motivation = "to send it for approval in one step, with the prices and the notes attached";
+  }));
+  const long = render(page(map, "job=send-estimate"));
+  assert.match(long, /<a class="esm-chip" href="\?" title="When my estimate is ready, I want to send it for approval in one step, with the prices and the notes attached, so that I do not chase finance by email\.">Job: to send it for approval in one step, with the…<span/);
+  const several = render(page(map, "job=send-estimate&job=price-materials"));
+  assert.match(several, /<a class="esm-chip" href="\?">Jobs: 2<span/);
+});
+
 test("ESM-911, ESM-226: the step links' activity filter is kept by the form and shows as a chip that removes it", () => {
   const html = render(page(parse(withSteps()), "job=price-materials&activity=prepare"));
   assert.match(html, /<input type="hidden" name="activity" value="prepare"\/>/);

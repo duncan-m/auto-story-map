@@ -284,6 +284,8 @@ test("ESM-226: each filter that is on shows as a chip that removes it, and the F
   // The default statuses and more read as Active and the others.
   const wider = renderToStaticMarkup(createElement(StoryMapBoard, { map: getStoryMapPage(map, engineer, { searchParams: new URLSearchParams("status=planned&status=in-progress&status=merged&status=shipped&status=blocked") }) }));
   assert.match(wider, /<a class="esm-chip" href="\?">Status: Active and Blocked<span/);
+  const mixed = renderToStaticMarkup(createElement(StoryMapBoard, { map: getStoryMapPage(map, engineer, { searchParams: new URLSearchParams("status=planned&status=merged&status=cut") }) }));
+  assert.match(mixed, /<a class="esm-chip" href="\?">Status: 3 statuses<span/);
 
   // With no filter on, the button has no count and there is no chip or summary line.
   const plain = renderToStaticMarkup(createElement(StoryMapBoard, { map: getStoryMapPage(map, engineer, { history, searchParams: new URLSearchParams() }) }));
