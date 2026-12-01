@@ -44,9 +44,10 @@ export interface StoryMapFilters {
   nodes?: "all";
   /**
    * The open page's view: on the Dependencies tab, a `graph` (the default) or a `list`; on the
-   * Analytics tab, `periods` (Delivered, the default), `release` (Release progress) or `lead`
-   * (Lead time). Each page ignores the other's values. On the Analytics tab, `release` chooses the
-   * release Release progress shows and narrows the Lead time view to it.
+   * Analytics tab, `periods` (Delivered, the default), `release` (Release progress), `scope`
+   * (Scope since baseline), `lead` (Lead time) or `flow` (Cumulative flow). Each page ignores the
+   * other's values. On the Analytics tab, `release` chooses the release Release progress and Scope
+   * show, and narrows the Lead time and Flow views to it.
    */
   show?: StoryMapShow;
   /** The Analytics tab's period: `day` (the default), `week` or `month`, in UTC. */

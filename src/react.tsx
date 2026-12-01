@@ -13,10 +13,13 @@ import { releaseLaneProgress } from "./release-progress.js";
 import { analyticsWindow, storyMapAnalytics, type AnalyticsBucket, type AnalyticsBurn, type AnalyticsMeasure, type AnalyticsMilestone, type AnalyticsPeriod, type AnalyticsTotals, type AnalyticsUnits, type AnalyticsView, type AnalyticsWeeks, type StoryMapAnalytics } from "./analytics.js";
 import { defaultBurnRelease, releaseBurn } from "./burn.js";
 import { ReleaseProgressView } from "./react-burn.js";
+import { baselineGapText, baselineScopeText, baselineSinceText } from "./release-baseline.js";
+import { storyMapFlow } from "./flow.js";
+import { FlowView, ScopeView, type DeliveryViewContext } from "./react-delivery.js";
 import { storyMapLeadTimes, type LeadTimeBucket, type LeadTimeGap, type ShipDelayGap, type StoryLeadTime, type StoryMapLeadTimes } from "./lead-time.js";
 import { storyMapAuthor, storyMapCommit, storyMapLicense, storyMapRepositoryUrl, storyMapVersion } from "./version.js";
 import { present } from "./present.js";
-import { CloseButton, popoverTarget } from "./react-parts.js";
+import { AnalyticsRowsTable, CloseButton, plural, popoverTarget } from "./react-parts.js";
 import { VersionBanner, VersionChangesPanel, VersionMenu, versionMenuAnchor, type VersionHrefs } from "./react-versions.js";
 import type { InternalReleaseLabel, InternalStoryCard, PersonaJobLabel, PersonaLabel, ReleaseEstimates, StoryChangeEntry, StoryDependency, StoryHistoryEntry, StoryMapLabel, StoryMapRecentUpdates, StoryMapView, StoryTestLink } from "./view.js";
 
@@ -221,10 +224,6 @@ function formatRelative(at: string, settings: DateSettings) {
 }
 
 const shownReleases = 3;
-
-function plural(count: number, one: string, many = `${one}s`) {
-  return `${count} ${count === 1 ? one : many}`;
-}
 
 /**
  * “Last updated 4 hours ago by Sam. Recent changes focused on 0.6.0 (12 stories) and 0.5.0 (3 stories).”
@@ -1471,8 +1470,34 @@ function paragraphs(text: string) {
   return text.split(/\n[ \t]*\n/).map(paragraph => paragraph.trim()).filter(Boolean);
 }
 
-function ReleaseDetail({ release, panelId, permalink, stories, storyPanelIds, storyPanelIdsById, releaseTitles, filtered, webAgents, repository, actions }: {
+/**
+ * The release panel's baseline line (ESM-136): the baseline date, the scope then and the net
+ * change since, linking to the Analytics tab's Scope view, or how to set a baseline.
+ */
+function ReleaseBaselineLine({ release, locale, scopeHref }: { release: InternalReleaseLabel; locale: string; scopeHref?: string }) {
+  const baseline = release.baseline;
+  if (!baseline) {
+    return <p className="esm-release-baseline esm-release-baseline-none">No baseline. When the team agrees this release's scope, a person sets one in a pull request with <code>{`story-map release-baseline ${release.id}`}</code>.</p>;
+  }
+  const date = analyticsFormats(locale).date;
+  const link = scopeHref && <> <a href={scopeHref}>Open the Scope view in Analytics</a></>;
+  if (!baseline.scope || !baseline.totals) {
+    return <p className="esm-release-baseline"><strong>{`Baseline ${date(`${baseline.date}T00:00:00Z`)}:`}</strong>{` ${baselineGapText(baseline, date)}`}{link}</p>;
+  }
+  return (
+    <p className="esm-release-baseline">
+      <strong>{`Baseline ${date(`${baseline.date}T00:00:00Z`)}:`}</strong>
+      {` ${baselineScopeText(baseline.scope)}. Since: ${baselineSinceText(baseline.totals)}.`}{link}
+    </p>
+  );
+}
+
+function ReleaseDetail({ release, panelId, permalink, stories, storyPanelIds, storyPanelIdsById, releaseTitles, filtered, webAgents, repository, actions, locale, scopeHref }: {
   release: InternalReleaseLabel;
+  /** The board's locale, for the baseline's date. */
+  locale: string;
+  /** The Analytics tab's Scope view for the release. Undefined when the board has no tabs. */
+  scopeHref?: string;
   /** Each story's panel ID, by story ID, for the suggested order. */
   storyPanelIdsById: ReadonlyMap<string, string>;
   releaseTitles: ReadonlyMap<string, string>;
@@ -1544,6 +1569,7 @@ function ReleaseDetail({ release, panelId, permalink, stories, storyPanelIds, st
         <h4 id={`${panelId}-stories`}>Stories</h4>
         <p className="esm-release-progress">{releaseProgress(release.storyCounts)}</p>
         {release.estimates && <p className="esm-release-estimate-note">{releaseEstimateNote(release.estimates)}</p>}
+        <ReleaseBaselineLine release={release} locale={locale} {...(scopeHref ? { scopeHref } : {})} />
         {groups.map(group => (
           <div className="esm-release-group" key={group.status}>
             <h5><Status status={group.status} /></h5>
@@ -2181,6 +2207,15 @@ function laneProgressHref(filter: NonNullable<StoryMapView["filter"]>, preserved
   return `?${params}`;
 }
 
+/** An Analytics view for one release, such as the Scope view a release panel links to. */
+function analyticsViewHref(filter: NonNullable<StoryMapView["filter"]>, preservedParams: Readonly<Record<string, string>> | undefined, show: AnalyticsView, release: string) {
+  const params = boardParams(filter, preservedParams);
+  params.set("view", "analytics");
+  params.set("show", show);
+  params.set("release", release);
+  return `?${params}`;
+}
+
 /** Where an action's item opens: a story's or release's permalink, or a persona's page. */
 interface ActionLinks {
   item(action: StoryMapAction): { href?: string; label: string } | undefined;
@@ -2210,7 +2245,18 @@ function AgentIcon() {
   );
 }
 
-const analyticsViewChoices: readonly [AnalyticsView, string][] = [["periods", "Delivered"], ["release", "Release progress"], ["lead", "Lead time"]];
+const analyticsViewChoices: readonly [AnalyticsView, string][] = [["periods", "Delivered"], ["release", "Release progress"], ["scope", "Scope"], ["lead", "Lead time"], ["flow", "Flow"]];
+
+/**
+ * The release the Scope view shows: the chosen one, or else the first with a baseline, the first
+ * with work in progress, or the first release. The Scope view always shows one release.
+ */
+function scopeViewRelease(map: InternalView, chosen: string | undefined) {
+  return map.releases.find(item => item.id === chosen)
+    ?? map.releases.find(item => item.baseline)
+    ?? map.releases.find(item => item.storyCounts["in-progress"] > 0)
+    ?? map.releases[0];
+}
 
 const hourMs = 60 * 60 * 1000;
 const dayMs = 24 * hourMs;
@@ -2255,9 +2301,6 @@ const shipGapText: Readonly<Record<ShipDelayGap, string>> = {
   "before-history": "merged before the history starts",
   "not-in-history": "not in the history",
 };
-
-/** How many rows each Analytics list shows before its Show more control. */
-const analyticsListRows = 8;
 
 type InternalView = Extract<StoryMapView, { audience: "internal" }>;
 type LeadFormats = ReturnType<typeof leadTimeFormats>;
@@ -2353,7 +2396,7 @@ function LeadTimeRow({ story, milestoneWord, lead, href }: { story: StoryLeadTim
   );
 }
 
-/** Each story's lead time: the first 8 rows, then the rest behind Show more, with the headers repeated for screen readers. */
+/** Each story's lead time: the first 8 rows, then the rest behind Show more. */
 function LeadTimeTable({ result, scope, milestoneWord, lead, captionId, storyHref }: {
   result: StoryMapLeadTimes;
   scope: string;
@@ -2362,36 +2405,20 @@ function LeadTimeTable({ result, scope, milestoneWord, lead, captionId, storyHre
   captionId: string;
   storyHref: (id: string) => string | undefined;
 }) {
-  if (!result.stories.length) return null;
-  const columns = ["Story", "Entered the map", milestoneWord === "merged" ? "Merged or shipped" : "Shipped", "Lead time", "Merged to shipped"];
-  const head = (hidden: boolean) => <thead className={hidden ? "esm-visually-hidden" : undefined}><tr>{columns.map(column => <th scope="col" key={column}>{column}</th>)}</tr></thead>;
-  const colgroup = <colgroup>{["40%", "15%", "15%", "14%", "16%"].map((width, index) => <col key={index} style={{ width }} />)}</colgroup>;
-  const rows = (stories: readonly StoryLeadTime[]) => stories.map(story => {
+  const rows = result.stories.map(story => {
     const href = storyHref(story.id);
     return <LeadTimeRow key={story.id} story={story} milestoneWord={milestoneWord} lead={lead} {...(href ? { href } : {})} />;
   });
-  const rest = result.stories.slice(analyticsListRows);
   return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: the table scrolls sideways, so keyboard users need to focus it to scroll it.
-    <div className="esm-analytics-scroll" role="region" tabIndex={0} aria-labelledby={captionId}>
-      <table className="esm-analytics-table esm-analytics-fixed">
-        {colgroup}
-        <caption className="esm-visually-hidden" id={captionId}>{`Lead time for each story ${milestoneWord} in ${scope}, longest first`}</caption>
-        {head(false)}
-        <tbody>{rows(result.stories.slice(0, analyticsListRows))}</tbody>
-      </table>
-      {rest.length > 0 && (
-        <details className="esm-brief-details esm-analytics-more">
-          <summary>{`Show ${rest.length} more ${rest.length === 1 ? "story" : "stories"}`}</summary>
-          <table className="esm-analytics-table esm-analytics-fixed">
-            {colgroup}
-            <caption className="esm-visually-hidden">{`Lead time for stories ${analyticsListRows + 1} to ${result.stories.length} in ${scope}, continued`}</caption>
-            {head(true)}
-            <tbody>{rows(rest)}</tbody>
-          </table>
-        </details>
-      )}
-    </div>
+    <AnalyticsRowsTable
+      columns={["Story", "Entered the map", milestoneWord === "merged" ? "Merged or shipped" : "Shipped", "Lead time", "Merged to shipped"]}
+      widths={["40%", "15%", "15%", "14%", "16%"]}
+      rows={rows}
+      caption={`Lead time for each story ${milestoneWord} in ${scope}, longest first`}
+      continued={(from, total) => `Lead time for stories ${from} to ${total} in ${scope}, continued`}
+      captionId={captionId}
+      more={count => `Show ${count} more ${count === 1 ? "story" : "stories"}`}
+    />
   );
 }
 
@@ -2799,6 +2826,7 @@ function inProgressFirst(choices: readonly [string, string][], first: string | u
 /** Each view's menus, in order. Delivered offers a window only by week. */
 function ownAnalyticsMenus(show: AnalyticsView, period: AnalyticsPeriod) {
   if (show === "lead") return ["release", "completed"];
+  if (show === "scope" || show === "flow") return ["release"];
   if (show === "release") return ["release", "burn", "units", "window", "completed"];
   return ["period", ...(period === "week" ? ["window"] : []), "completed", "chart"];
 }
@@ -2839,8 +2867,11 @@ function AnalyticsToolbar({ map, choices, params, hintId, releaseShown }: {
   );
   const releaseChoices: [string, string][] = map.releases.map(item => [item.id, item.title]);
   const menus: Record<string, [string, string, readonly (readonly [string, string])[]]> = {
-    // Lead time can cover every release; Release progress always shows one.
-    release: show === "lead" ? ["Release", release ?? "", [["", "All releases"], ...releaseChoices]] : ["Release", releaseShown ?? "", inProgressFirst(releaseChoices, defaultBurnRelease(map.releases))],
+    // Lead time and Flow can cover every release; Release progress and Scope always show one.
+    release: show === "lead" || show === "flow" ? ["Release", release ?? "", [["", "All releases"], ...releaseChoices]]
+      // Scope always shows one release: the chosen one, or the first with a baseline.
+      : show === "scope" ? ["Release", scopeViewRelease(map, release)?.id ?? "", releaseChoices]
+      : ["Release", releaseShown ?? "", inProgressFirst(releaseChoices, defaultBurnRelease(map.releases))],
     burn: ["Chart", burn, analyticsBurnChoices],
     units: ["Units", units, analyticsUnitChoices],
     window: ["Window", String(weeks), analyticsWeekChoiceLabels],
@@ -2868,6 +2899,49 @@ function AnalyticsToolbar({ map, choices, params, hintId, releaseShown }: {
       </form>
     </div>
   );
+}
+
+/** The Analytics tab's Scope (ESM-136), Lead time (ESM-135) and Flow (ESM-138) views, with the board's formats and links. */
+function AnalyticsViewPage({ map, show, completed, release, settings, baseId, storyHref, links }: {
+  map: InternalView & { history: NonNullable<InternalView["history"]> };
+  show: "scope" | "lead" | "flow";
+  completed: AnalyticsMilestone;
+  release?: string;
+  settings: DateSettings;
+  baseId: string;
+  storyHref: (id: string) => string | undefined;
+  links: RepositoryLinker;
+}) {
+  if (show === "lead") {
+    const releaseLabel = map.releases.find(item => item.id === release);
+    return <LeadTimeView map={map} completed={completed} {...(releaseLabel ? { release: releaseLabel } : {})} settings={settings} baseId={baseId} storyHref={storyHref} />;
+  }
+  const history = map.history;
+  const formats = analyticsFormats(settings.locale);
+  const shortDay = new Intl.DateTimeFormat(settings.locale, { day: "numeric", month: "short", timeZone: "UTC" });
+  const context: DeliveryViewContext = {
+    date: formats.date,
+    day: at => shortDay.format(new Date(at)),
+    duration: leadTimeFormats(settings.locale).duration,
+    historyNote: knownFrom => historyKnownText(formats, { complete: history.complete, generatedAt: history.generatedAt, ...(knownFrom ? { knownFrom } : {}) }),
+    storyHref,
+    pullRequestHref: links.pullRequest,
+    commitHref: links.commit,
+    releaseName: id => {
+      const found = map.releases.find(item => item.id === id);
+      return found ? releaseShortName(found.title) : id;
+    },
+    baseId,
+  };
+  if (show === "scope") {
+    const chosen = scopeViewRelease(map, release);
+    if (!chosen) return <p className="esm-empty">The map has no releases yet.</p>;
+    const titles = new Map(map.stories.map(story => [story.id, story.title]));
+    return <ScopeView release={chosen.id} releaseName={releaseShortName(chosen.title)} {...(chosen.baseline ? { baseline: chosen.baseline } : {})} titles={titles} context={context} now={settings.now.getTime()} />;
+  }
+  const releaseLabel = map.releases.find(item => item.id === release);
+  const flow = storyMapFlow({ stories: map.stories, history }, { now: settings.now, ...(releaseLabel ? { release: releaseLabel.id } : {}) });
+  return <FlowView flow={flow} scopeName={releaseLabel ? releaseShortName(releaseLabel.title) : "all releases"} context={context} />;
 }
 
 /** The Delivered view's one-sentence finding, after “In the last 8 weeks:”. */
@@ -3071,18 +3145,20 @@ function DeliveredView({ map, choices, settings, baseId }: {
 }
 
 /**
- * The Analytics tab: the Delivered, Release progress and Lead time views, under one row of view
- * tabs and menus. Its options are a form, so they work without JavaScript, and board.js applies
+ * The Analytics tab: the Delivered, Release progress, Scope, Lead time and Flow views, under one
+ * row of view tabs and menus. Its options are a form, so they work without JavaScript, and board.js applies
  * them as soon as they change. Internal viewers only.
  */
-function AnalyticsPage({ map, filter, preservedParams, settings, baseId, storyHref }: {
+function AnalyticsPage({ map, filter, preservedParams, settings, baseId, storyHref, links }: {
   map: InternalView;
   filter: NonNullable<StoryMapView["filter"]>;
   preservedParams?: Readonly<Record<string, string>>;
   settings: DateSettings;
   baseId: string;
-  /** A story's permalink, for the Lead time view's links. Undefined when the board has no valid base. */
+  /** A story's permalink, for the views' links. Undefined when the board has no valid base. */
   storyHref: (id: string) => string | undefined;
+  /** Commit and pull request links, for the Scope view's changes. */
+  links: RepositoryLinker;
 }) {
   const choices: AnalyticsChoices = filter.analytics ?? { period: "day", completed: "merged", chart: "stories", show: "periods", burn: "up", units: "stories", weeks: 8 };
   const { completed, show, release } = choices;
@@ -3094,9 +3170,8 @@ function AnalyticsPage({ map, filter, preservedParams, settings, baseId, storyHr
   const toolbar = <AnalyticsToolbar map={map} choices={choices} params={params} hintId={`${baseId}-analytics-hint`} {...(burnRelease ? { releaseShown: burnRelease.id } : {})} />;
   if (!map.history) return <>{toolbar}<AnalyticsSetup baseId={baseId} /></>;
   const withHistory = { ...map, history: map.history };
-  if (show === "lead") {
-    const releaseLabel = map.releases.find(item => item.id === release);
-    return <>{toolbar}<LeadTimeView map={withHistory} completed={completed} {...(releaseLabel ? { release: releaseLabel } : {})} settings={settings} baseId={baseId} storyHref={storyHref} /></>;
+  if (show === "scope" || show === "lead" || show === "flow") {
+    return <>{toolbar}<AnalyticsViewPage map={withHistory} show={show} completed={completed} {...(release ? { release } : {})} settings={settings} baseId={baseId} storyHref={storyHref} links={links} /></>;
   }
   if (show === "release" && burnRelease) {
     const result = releaseBurn(withHistory, { release: burnRelease.id, milestone: completed, weeks: choices.weeks, now: settings.now, noHistory: !!burnRelease.noHistory });
@@ -4284,7 +4359,7 @@ export function StoryMapBoard({
         {dependencies && tabs && map.audience === "internal" && (
           <DependenciesPage map={map} scope={dependencies} filter={tabs} preservedParams={preservedParams} storyPanelIds={panelIdsByStory} baseId={baseId} />
         )}
-        {analyticsTab && map.audience === "internal" && <AnalyticsPage map={map} filter={tabs} preservedParams={preservedParams} settings={settings} baseId={baseId} storyHref={id => permalink({ story: id })} />}
+        {analyticsTab && map.audience === "internal" && <AnalyticsPage map={map} filter={tabs} preservedParams={preservedParams} settings={settings} baseId={baseId} storyHref={id => permalink({ story: id })} links={links} />}
         {actionsTab && map.audience === "internal" && (
           <ActionsPage
             groups={actionGroups}
@@ -4449,6 +4524,8 @@ export function StoryMapBoard({
           webAgents={webAgents}
           repository={repository}
           actions={{ groups: actionGroups, links: actionLinks, tabHref: itemActionsHref(release.id) }}
+          locale={settings.locale}
+          scopeHref={tabs && analyticsViewHref(tabs, preservedParams, "scope", release.id)}
         />
       ))}
     </section>

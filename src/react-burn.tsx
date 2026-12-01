@@ -2,15 +2,13 @@ import type { ReactNode } from "react";
 import type { AnalyticsBurn, AnalyticsUnits } from "./analytics.js";
 import type { ReleaseBurn, ReleaseBurnDay } from "./burn.js";
 import type { ReleaseScopeChange } from "./scope-history.js";
+import { analyticsListRows, plural } from "./react-parts.js";
 
 // The Analytics tab's Release progress view (ESM-132): a release's burn-up or burn-down as an SVG
 // line chart, with the table as its accessible data. No chart library, and no JavaScript needed.
 
-const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 const shortName = (title: string) => /^\s*(v?\d+(?:\.\d+)*)\s*:/i.exec(title)?.[1] ?? title;
 
-/** How many rows the table shows before its Show more control. */
-const listRows = 8;
 /** Above this many days the chart leaves out the day labels on the line, and the table says what changed. */
 const labelledDays = 21;
 
@@ -393,7 +391,7 @@ export function ReleaseProgressView({ result, release, releaseTitles, units, bur
   const render = (items: typeof rows): ReactNode[] => items.map(item => (Array.isArray(item)
     ? <UnknownRow key={item[0].date} days={item} columns={columns.length} formats={formats} />
     : <DayRow key={item.date} day={item} units={units} burn={burn} milestone={milestone} releaseName={releaseName} formats={formats} />));
-  const rest = rows.slice(listRows);
+  const rest = rows.slice(analyticsListRows);
   const restDays = rest.reduce((sum, item) => sum + (Array.isArray(item) ? item.length : 1), 0);
   const points = units === "stories" && last ? pointsLine(last, milestone) : null;
   const what = burn === "up" ? `Scope, completed and remaining ${units}` : `Remaining ${units}`;
@@ -417,7 +415,7 @@ export function ReleaseProgressView({ result, release, releaseTitles, units, bur
           {colgroup}
           <caption className="esm-visually-hidden" id={captionId}>{caption}</caption>
           {head(false)}
-          <tbody>{render(rows.slice(0, listRows))}</tbody>
+          <tbody>{render(rows.slice(0, analyticsListRows))}</tbody>
         </table>
         {rest.length > 0 && (
           <details className="esm-brief-details esm-analytics-more">

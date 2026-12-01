@@ -51,6 +51,8 @@ export const storyMapEditOperationSchema = z.discriminatedUnion("op", [
     dependsOn: z.array(text).optional(),
   }).strict(),
   z.object({ op: z.literal("release-impact"), release: text, metric: text, expected: text, solves: text.optional() }).strict(),
+  // Sets the day a release's scope was agreed. Only a person runs it: the review of its pull request is the agreement.
+  z.object({ op: z.literal("release-baseline"), release: text, date: z.iso.date({ error: "Use a calendar date such as 2026-12-02." }) }).strict(),
   // Records the person's answer to whether to use delivery plans: a folder, or false for no plans.
   z.object({ op: z.literal("plans"), plans: z.union([text, z.literal(false)]) }).strict(),
   // Records the person's answer to which story ID policy `add` follows.
@@ -135,7 +137,7 @@ export class StoryMapEditError extends Error {
 
 /** The order fields are written in when an edit adds one, following the guide's examples. */
 const storyKeyOrder = ["id", "title", "activity", "step", "release", "status", "statusReason", "estimate", "priority", "tokens", "estimatedCostUsd", "dependsOn", "jobs", "personas", "updatedBy", "summary", "notes", "sources", "customer"];
-const releaseKeyOrder = ["id", "title", "summary", "notes", "impact", "customer"];
+const releaseKeyOrder = ["id", "title", "summary", "notes", "impact", "baselineDate", "customer"];
 const personaKeyOrder = ["id", "title", "summary", "context", "jobs", "customer"];
 const mapKeyOrder = ["version", "id", "title", "summary", "visibility", "customer", "settings", "personas", "activities", "releases", "stories"];
 const settingsKeyOrder = ["stalledAfterWeeks", "plans", "storyIds", "upgrade", "architectureDecisions"];
@@ -530,6 +532,16 @@ export async function proposeStoryMapEdit(source: string, operations: readonly S
       const impact = [...((release.impact as unknown[] | undefined) ?? []), item];
       release.impact = impact;
       editor.appendToList("releases", release.id, "impact", item, impact);
+      return;
+    }
+
+    if (operation.op === "release-baseline") {
+      const release = intended.releases.find(item => item.id === operation.release);
+      if (!release) throw new StoryMapEditError(`There is no release ${operation.release}.`, index);
+      if (release.baselineDate === operation.date) return;
+      // Moving the baseline replaces the date. Earlier dates stay in the Git log.
+      release.baselineDate = operation.date;
+      editor.setField("releases", release.id, "baselineDate", operation.date);
       return;
     }
 

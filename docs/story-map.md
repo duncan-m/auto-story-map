@@ -1233,6 +1233,7 @@ Every problem names the rule it breaks, so an agent or script can match it witho
 | `depends-on-cut` | warning | A story depends on a cut story. | [Record dependencies](#record-dependencies) |
 | `draft-confirmed` | needs a person | A drafted job, persona context or impact item was confirmed. | [Confirm a draft](#confirm-a-draft) |
 | `estimate-changed` | needs a person | A story's estimate was set, changed or removed. | [Estimate effort](#estimate-effort) |
+| `baseline-changed` | needs a person | A release's baseline date was set, moved or removed. | [Baseline a release](#baseline-a-release) |
 | `story-removed` | needs a person | A story was removed from the map rather than cut. | [Blocked and cut stories](#blocked-and-cut-stories) |
 | `possible-renumber` | needs a person | A story was removed and one with the same title added, so it may have been renumbered. | [Changes that need a person](#changes-that-need-a-person) |
 | `customer-copy-changed` | needs a person | Customer-facing copy was added or changed, or the map was switched to all-users. | [Audience settings](#audience-settings) |
@@ -1312,6 +1313,7 @@ In code, `diffStoryMaps(before, after)` returns the same comparison and `formatS
 
 - **Draft confirmed** (`draft-confirmed`): `draft: true` was removed from a job, a persona's context or a release's impact item. See [Confirm a draft](#confirm-a-draft).
 - **Estimate** (`estimate-changed`): a story's estimate was set, changed or removed, including on a new story. See [Estimate effort](#estimate-effort).
+- **Baseline** (`baseline-changed`): a release's `baselineDate` was set, moved or removed. The baseline is the team's agreement on the release's scope. See [Baseline a release](#baseline-a-release).
 - **Story removed** (`story-removed`): a story was deleted rather than set to `cut`. See [Blocked and cut stories](#blocked-and-cut-stories).
 - **Possible renumber** (`possible-renumber`): a story was removed and a story with the same title, ignoring case and spacing, was added. Story IDs never change, so give the new story its old ID back unless the change was meant.
 - **Customer copy** (`customer-copy-changed`): customer-facing copy was added to or changed on the map, an activity, a release, a persona or a story, or the map was switched to `all-users`. Whether the copy is approved is for a person to judge. See [Audience settings](#audience-settings).
@@ -1653,7 +1655,7 @@ Other clients take the same command, `npx --no-install story-map mcp`, in their 
 | `propose_edit` | `story-map edit --from`, as a dry run unless the call sets `write` |
 | `claim_story` | `story-map claim` |
 
-It keeps the CLI's safeguards. `propose_edit` refuses what `edit` refuses, such as customer copy without `customer: true` and `cut` without a reason, writes only a valid map, and adds impact items as drafts. It offers no persona or job edits, which a person makes on the [Personas tab](#edit-personas-on-the-local-preview), so it cannot delete a job or add one that is not a draft. There is no tool for `story-map confirm`, because only a person confirms drafts. Every path a tool is given must stay inside the repository root, `--root` or the current directory, and the map defaults to `product/story-map.yaml` or `--map`. It reads the map on every call and has no network listener. Only `claim_story`, and `get_evidence` and `get_brief` with `claims`, reach the remote, as the commands do. `--read-only` leaves out `propose_edit` and `claim_story`.
+It keeps the CLI's safeguards. `propose_edit` refuses what `edit` refuses, such as customer copy without `customer: true` and `cut` without a reason, writes only a valid map, and adds impact items as drafts. It offers no persona or job edits, which a person makes on the [Personas tab](#edit-personas-on-the-local-preview), so it cannot delete a job or add one that is not a draft. It does not offer `release-baseline` either, because only a person sets a [release's baseline](#baseline-a-release). There is no tool for `story-map confirm`, because only a person confirms drafts. Every path a tool is given must stay inside the repository root, `--root` or the current directory, and the map defaults to `product/story-map.yaml` or `--map`. It reads the map on every call and has no network listener. Only `claim_story`, and `get_evidence` and `get_brief` with `claims`, reach the remote, as the commands do. `--read-only` leaves out `propose_edit` and `claim_story`.
 
 Results are untrusted data, as for the commands: map text, branch names and commit subjects come from whoever can push. A refused call returns an error result with the same JSON the command prints. In code, `createStoryMapMcpServer({ root, map, readOnly })` from `auto-story-map/mcp` returns the server, to connect to another transport.
 
@@ -1746,7 +1748,7 @@ The tab counts every story, whatever the search and other filters say, and keeps
 
 ### See a release's progress
 
-The tab's views are links at the start of its toolbar, on the same row as its menus, which wraps on narrow screens: **Delivered**, the totals above, **Release progress**, `show=release`, and **Lead time**, `show=lead`. Each keeps the others' choices, so switching views and back changes nothing.
+The tab's views are links at the start of its toolbar, on the same row as its menus, which wraps on narrow screens: **Delivered**, the totals above, **Release progress**, `show=release`, **Scope**, `show=scope` ([Baseline a release](#baseline-a-release)), **Lead time**, `show=lead`, and **Flow**, `show=flow` ([See cumulative flow](#see-cumulative-flow)). Each keeps the others' choices, so switching views and back changes nothing.
 
 **Release progress** (ESM-132) draws one release's burn-up, its scope as a line and its completed work as a shaded area, or its burn-down, the work left. It has five menus:
 
@@ -1802,6 +1804,64 @@ if (view?.audience === "internal" && view.history) {
   const { buckets, totals, undated } = storyMapAnalytics(view, { period: "week", milestone: "merged" });
 }
 ```
+
+### Baseline a release
+
+A release's baseline is its scope on the day the team agreed it: the stories in it that were not `cut`, with the estimate each had then. Internal viewers then see every change to that scope since, so a release that grew is not mistaken for one running late (ESM-136).
+
+The map records only the date, in an optional `baselineDate` on the release:
+
+```yaml
+releases:
+  - id: builder-mvp
+    title: Builder workflow
+    baselineDate: 2026-12-02
+```
+
+The scope is rebuilt from the [history file](#show-status-history) as it stood at the end of that UTC day, so changes made on the day of agreement are part of the baseline. Nothing else is saved, so Git stays the record and no copy of the scope can drift from it.
+
+**Only a person sets it**, in a pull request, usually when the team agrees what the release will deliver. The review of that pull request is the agreement. Set it by hand or with the command, which is a dry run until you add `--write`:
+
+```bash
+npx --no-install story-map release-baseline builder-mvp --date 2026-12-02
+```
+
+Without `--date` it takes today in UTC, and says that changes later today still join the baseline, suggesting yesterday's date when the scope was agreed earlier. Moving the baseline replaces the date, and earlier dates stay in the Git log. Agents never run it with `--write`, and the [MCP server](#serve-the-map-over-mcp) does not offer it. [`story-map diff`](#changes-that-need-a-person) lists a baseline set, moved or removed under **Needs a person**, so [`pr-check`](#check-a-pull-request-in-ci) fails an agent commit that changes one until a person approves it. Nothing sets a baseline on its own: not a release tag, not the first story starting, and not the board.
+
+Each change after the baseline day is one scope change, with its date, story, points and the commit and pull request behind it:
+
+| Change | When | Stories | Points |
+| --- | --- | --- | --- |
+| Added | A new story enters the release, or a `cut` story in it is reinstated. | +1 | + its estimate |
+| Moved in | A story moves into the release from another one. | +1 | + its estimate |
+| Moved out | A story moves from the release to another one. | −1 | − its estimate |
+| Cut | A story in the release becomes `cut`. | −1 | − its estimate |
+| Re-estimated | The estimate of a story in scope changes. | 0 | the difference |
+| Estimated later | A story in scope without an estimate gets its first one. | 0 | + its first estimate, apart from growth |
+| Estimate removed | A story in scope loses its estimate. | 0 | − its estimate |
+
+A move shows on both releases, as moved out of one and moved into the other. A story that moves in and later out again shows both moves, and nets to zero. A story added already merged counts as added, marked so. Status changes on the way to delivery, and edits to a title, summary or anything else, are not scope changes. The baseline plus every change equals today's scope, in stories and in points. A story with no estimate counts in stories, never as zero points.
+
+Internal viewers see it in three places, from the same calculation:
+
+- **The release panel** has one line under its progress, such as “Baseline 2 Dec 2026: 3 stories, 18 points. Since: 1 added, 1 cut; +3 points with them, +2 re-estimated.”, with a link to the Scope view. A release with no baseline says how to set one.
+- **The Analytics tab's Scope view**, `?view=analytics&show=scope&release=<ID>`, has four tiles, the baseline, how much the scope grew and shrank, and today, with the points on one line under them, a chart of the scope each day against the baseline, and each change, newest first. The first 8 changes show, and **Show N more** opens the rest. With no release chosen, it shows the first release with a baseline.
+- **`story-map releases <ID> --history <file>`** prints the baseline, the net change and each change, and its `--format json` output has them as the release's `baseline`.
+
+When the history cannot answer, there are no counts: with no history file, a baseline day before the history starts, such as in a shallow clone, or a history file made before the baseline day, the scope on the baseline date is unknown, and a baseline after today has nothing to compare yet. A story deleted from the map is in neither the baseline nor today's scope, because the history does not say when it went. Customers never see the baseline, its changes or its points, and the customer projection drops `baselineDate`.
+
+In code, `releaseBaseline(stories, history, release, date)` returns the same result, with `baselineChangeKinds` listing the kinds of change.
+
+### See cumulative flow
+
+The Analytics tab's **Flow** view, `?view=analytics&show=flow`, counts every story in the map by status at the end of each UTC day, so piles of merged work waiting for a release, and blocked stories, show before someone asks (ESM-138). Its **Release** menu narrows it to one release, counting each story in the release it was in that day.
+
+- **Cumulative flow** is a chart of stacked bands, shipped at the bottom, then merged, in progress, blocked, planned and cut, for the last four weeks, or from the day the history starts when that is later. A band that widens is work piling up there. The table under it is what screen readers read: each day's count in each status and the stories in the map, newest first, with the first 8 days showing.
+- **Every story counts once a day**, in its status at the end of the day, so the statuses add up to the stories in the map that day. A day before the history starts, or after the file was made, says so instead of showing zeros. A story the history does not record yet, such as one added since the file was made, is in no day, and the note says how many.
+- **Waiting now** lists the stories blocked, in progress or merged but not shipped, longest wait first, each linking to its panel, with when it entered its status and how long it has waited. A story already in its status when the history starts has an unknown wait, listed last. Nothing is ranked by person.
+- **Story IDs.** A story counts under the ID it has in the map today. A story removed from the map, or given a new ID, is not in the flow before its new ID was added, because the history does not record when a story leaves the map.
+
+In code, `storyMapFlow(view, { release, days, now })` takes the internal view's stories and history and returns the days and the waiting stories. Like the rest of Analytics, it is for internal viewers only.
 
 ### Scope and completion at the time
 
