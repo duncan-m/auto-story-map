@@ -1748,6 +1748,28 @@ if (view?.audience === "internal" && view.history) {
 }
 ```
 
+### Scope and completion at the time
+
+`releaseScopeSeries` gives a release's scope, completed and remaining work at the end of each UTC day, in stories and in points, from the map and the history file (ESM-131). Burn charts built from today's map hide scope that was added or cut, so this uses each story's release, status and estimate as they stood that day:
+
+```ts
+const history = parseStoryMapHistory(await readFile("story-map-history.json", "utf8"));
+const { days, undated, valuesAtTheTime } = releaseScopeSeries(document.stories, history, { release: "builder-mvp", milestone: "merged" });
+for (const { date, unknown, snapshot, changes } of days) {
+  // snapshot.scope, snapshot.completed and snapshot.remaining each have stories, points and estimated.
+}
+```
+
+- **Each day is the release at its end.** A day runs from midnight UTC, inclusive, to the next midnight, exclusive. Its snapshot counts every change before the end, and `changes` lists those during it.
+- **Remaining is scope minus completed**, in stories, points and estimates alike. Scope leaves out `cut` stories. The milestone works as it does in the tab: `merged` counts merged and shipped stories, and `shipped` counts shipped only.
+- **Scope changes are not delivery.** Each change has a kind: `added`, `moved-in`, `moved-out`, `cut`, `reinstated`, `estimated`, `re-estimated`, `unestimated`, `completed` or `reopened`, with what it did to scope and to completed work. Only `completed` and `reopened` move a story in or out of completed work in scope. A story added or moved in already merged counts as added scope and as completed on that day, marked `alreadyComplete`.
+- **Values at the time.** A story that moved to another release later still counts in the old one for the days it was there. A reopened story leaves completed work, so the series is net completed. An estimate given after a story was completed adds its points to scope and to completed work from that day only, so remaining work does not change and earlier days are not rewritten.
+- **Missing estimates are not zero.** Points add up only the stories with an estimate, and `estimated` says how many of the stories that is.
+- **Unknown days are marked.** A day that ends before the history starts is `unknown: "before-history"`, and one that starts after the file was made is `"after-history"`. Neither has a snapshot. The stories in the history's first version are listed as `added` with `start: true` on its first day, because when they were added is not known. In a shallow clone, the oldest version's stories are there from its first day.
+- **What the history cannot say.** Stories in the map that the history does not record, such as ones added since the file was made, are in `undated` and in no snapshot. A story deleted from the map is left out, because the history does not say when it went, and one added back later counts from when it was first added, through the time it was gone, with the status it came back with. A shallow history cannot tell its oldest version's stories from ones added since the file was made, so it counts both from its first day. A history file from before 0.8.3 has no `scopeEvents`, so `valuesAtTheTime` is false and every story's release and estimate are its values today. `skippedVersions` counts the versions history could not read.
+
+The series starts on the day the release first had a story, or with `from`, and ends with the day that holds `now`, or with `to`, for at most 3,660 days. `storyTimelines`, `storyStateAt` and `releaseScopeAt` are the steps it is built from, for a host's own reports: every state each story had, its state at a time, and one release's scope at a time. Like the Analytics tab, they are for internal viewers only.
+
 ## Flag stalled stories
 
 A story is stalled when it has been `in-progress` for longer than a number of weeks, 4 by default. Internal viewers see a warning on its card, such as “In progress for 6 weeks”, in place of the time since its last change. The story panel says when it became in progress and that it is stalled, and the status filter has a **Stalled** checkbox. Ticking it adds stalled stories to the other choices, so tick it on its own to see only stalled stories. Customers never see the flag.

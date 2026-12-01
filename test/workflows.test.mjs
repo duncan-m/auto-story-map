@@ -63,8 +63,102 @@ test("ESM-194: zizmor and Trivy run on every pull request and push to main", () 
   assert.equal(zizmor.with.persona, "auditor");
   assert.equal(zizmor.with["advanced-security"], false);
   assert.match(String(zizmor.with.version), /^\d+\.\d+\.\d+$/, "zizmor is pinned to an exact version");
-  const scan = security.jobs.trivy.steps.map(step => step.run ?? "").join("\n");
-  assert.match(scan, /trivy" fs --scanners vuln,secret,misconfig .*--exit-code 1/s);
+});
+
+test("ESM-199: Trivy scans only for secrets, and fails on one", () => {
+  const { trivy } = security.jobs;
+  assert.equal(trivy.name, "Trivy scans the repository", "the job name is a required check");
+  const scan = trivy.steps.map(step => step.run ?? "").join("\n");
+  assert.match(scan, /trivy" fs --scanners secret --exit-code 1 /);
+  assert.doesNotMatch(scan, /--include-dev-deps|--ignore-unfixed/);
+});
+
+test("ESM-199: both OSV-Scanner workflows fail on a vulnerability", () => {
+  for (const file of ["osv-scanner-pr.yml", "dependency-scan.yml"]) {
+    const { workflow } = workflows.find(({ name }) => name === file);
+    const [job] = Object.values(workflow.jobs);
+    assert.match(job.uses, /^google\/osv-scanner-action\//, `${file} calls Google's reusable workflow`);
+    assert.equal(job.with?.["fail-on-vuln"], true, `${file} sets fail-on-vuln`);
+  }
+  const pr = workflows.find(({ name }) => name === "osv-scanner-pr.yml").workflow;
+  assert.ok("pull_request" in pr.on, "the PR scan runs on pull requests");
+});
+
+// Evaluates a step's `if:` for one matrix cell. It handles only what ci.yml's test steps use:
+// matrix comparisons with string literals, !, &&, || and parentheses.
+const evaluate = (expression, matrix) => {
+  const tokens = expression.match(/\s*(matrix\.\w+|'[^']*'|==|!=|&&|\|\||!|\(|\))/g)?.map(token => token.trim()) ?? [];
+  assert.equal(tokens.join(""), expression.replace(/\s+/g, ""), `can't evaluate: ${expression}`);
+  let position = 0;
+  const value = token => (token.startsWith("matrix.") ? String(matrix[token.slice(7)]) : token.slice(1, -1));
+  const next = () => {
+    assert.ok(position < tokens.length, `can't evaluate, it ends too soon: ${expression}`);
+    return tokens[position++];
+  };
+  const primary = () => {
+    const token = next();
+    if (token === "!") return !primary();
+    if (token === "(") {
+      const result = or();
+      assert.equal(next(), ")", `unbalanced parentheses: ${expression}`);
+      return result;
+    }
+    const operator = tokens[position];
+    if (operator !== "==" && operator !== "!=") return Boolean(value(token));
+    position++;
+    const equal = value(token) === value(next());
+    return operator === "==" ? equal : !equal;
+  };
+  const and = () => {
+    let result = primary();
+    while (tokens[position] === "&&") {
+      position++;
+      result = primary() && result;
+    }
+    return result;
+  };
+  const or = () => {
+    let result = and();
+    while (tokens[position] === "||") {
+      position++;
+      result = and() || result;
+    }
+    return result;
+  };
+  const result = or();
+  assert.equal(position, tokens.length, `can't evaluate: ${expression}`);
+  return result;
+};
+
+test("ESM-198: each Node version runs the tests without coverage in one cell", () => {
+  const { workflow } = workflows.find(({ name }) => name === "ci.yml");
+  const job = workflow.jobs["library-and-package"];
+  assert.match(job.name, /^Node \$\{\{ matrix\.node \}\} \/ React \$\{\{ matrix\.react \}\}$/, "the cell names are required checks");
+  const { node: nodes, react: reacts } = job.strategy.matrix;
+  const runs = command => job.steps.filter(step => step.run?.trim() === command);
+  const [plain] = runs("npm test");
+  const [coverage] = runs("npm run coverage");
+  assert.ok(plain && coverage, "ci.yml runs npm test and npm run coverage");
+  const cells = nodes.flatMap(node => reacts.map(react => ({ node, react })));
+  const ran = (step, cell) => step.if === undefined || evaluate(step.if, cell);
+  for (const node of nodes) {
+    const plainCells = cells.filter(cell => cell.node === node && ran(plain, cell));
+    assert.ok(plainCells.length > 0, `Node ${node} runs npm test in no cell`);
+  }
+  for (const cell of cells) {
+    assert.ok(!(ran(plain, cell) && ran(coverage, cell)), `Node ${cell.node} / React ${cell.react} runs the tests twice`);
+  }
+  assert.deepEqual(
+    cells.filter(cell => ran(coverage, cell)),
+    [{ node: "26", react: "19" }],
+  );
+  assert.deepEqual(
+    cells.filter(cell => !ran(plain, cell) && !ran(coverage, cell)),
+    [{ node: "20", react: "18" }],
+    "only Node 20 / React 18 skips the tests, as Node 20 / React 19 repeats them",
+  );
+  const smoke = job.steps.find(step => step.run?.includes("scripts/smoke-package.sh"));
+  assert.ok(smoke && smoke.if === undefined, "every cell smoke-tests the package with its React");
 });
 
 test("ESM-194: Trivy is a release binary checked against its SHA-256", () => {
