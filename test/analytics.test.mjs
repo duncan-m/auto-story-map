@@ -150,7 +150,7 @@ test("ESM-174: missing estimates and tokens are counted as coverage, never as ze
   assert.match(row("Thu 26 Nov"), /<td>500<span class="esm-analytics-cov">1 of 2 recorded<\/span><\/td>/);
   assert.match(row("Fri 27 Nov"), /<td><span aria-hidden="true">—<\/span><span class="esm-analytics-cov">0 of 1 estimated<\/span><\/td>/);
   assert.match(row("Fri 27 Nov"), /<td><span aria-hidden="true">—<\/span><span class="esm-visually-hidden">None recorded<\/span><\/td>/);
-  assert.match(html, /<dt>Points<\/dt><dd>3<small>1 of 3 stories estimated<\/small><\/dd>/);
+  assert.match(html, /Velocity counts the 1 of 3 stories that had an estimate when they were merged\./);
 });
 
 test("ESM-174: the spend column shows its own coverage when other stories have spend than have tokens", () => {
@@ -217,7 +217,7 @@ test("ESM-174: reads the Analytics tab's parameters and keeps every story on it"
   assert.deepEqual(page.stories.map(story => story.id), ["S-1", "S-2", "S-3"]);
   assert.equal(page.filter.view, "analytics");
   assert.equal(page.filter.query, "S-3");
-  assert.deepEqual(page.filter.analytics, { period: "day", completed: "merged", chart: "stories", show: "periods" });
+  assert.deepEqual(page.filter.analytics, { period: "day", completed: "merged", chart: "stories", show: "periods", burn: "up", units: "stories", weeks: 8 });
   // The story map keeps filtering as before.
   assert.deepEqual(filterStoryMapView(internal, { query: "S-3" }).stories.map(story => story.id), ["S-3"]);
 });
@@ -259,10 +259,12 @@ test("ESM-174: the internal board shows the Analytics tab, its options as a form
   assert.match(html, /<option value="spend" selected="">Chart spend<\/option>/);
   assert.match(html, /The last 8 weeks, in UTC\. History known from/);
   assert.match(html, /History known from 1 Nov 2026, from a shallow clone, so earlier changes are missing, up to 27 Nov 2026, 10:00 UTC\./);
-  assert.match(html, /values today, not when it was completed/);
-  assert.match(html, /<caption class="esm-visually-hidden" id="[^"]+">Stories, points, tokens and spend merged or shipped each week, last 8 weeks<\/caption>/);
+  // A history file from before 0.8.3 has no values at the time, so points are today's, and the view says so.
+  assert.match(html, /Points, tokens and spend are each story’s values today, because this history file was written before 0\.8\.3\./);
+  assert.match(html, /<caption class="esm-visually-hidden" id="[^"]+">Stories, points at the time, tokens and spend merged or shipped each week, last 8 weeks<\/caption>/);
   assert.match(html, /<div class="esm-analytics-scroll" role="region" tabindex="0" aria-labelledby="[^"]+-analytics-caption">/);
-  assert.match(html, /<th scope="row">Week of 23 Nov<\/th><td>1<\/td><td>3<\/td><td>1.2m<\/td><td>\$2.50<\/td>/);
+  // The week that holds now is the one so far.
+  assert.match(html, /<th scope="row">Week of 23 Nov<\/th><td>1<span class="esm-analytics-cov">so far<\/span><\/td><td>3<\/td><td>1.2m<\/td><td>\$2.50<\/td>/);
   assert.match(html, /<tr class="esm-empty"><th scope="row">Week of 16 Nov<\/th><td>0<\/td><td>0<\/td><td>0<\/td><td>\$0.00<\/td><\/tr>/);
   assert.match(html, /<tfoot><tr><th scope="row">8 weeks<\/th><td>1<\/td>/);
   assert.match(html, /<div class="esm-analytics-chart" aria-hidden="true"/);

@@ -1043,7 +1043,12 @@ test("only internal viewers see history, and it drives the “changed in” filt
   const now = new Date("2026-11-20T12:00:00Z");
 
   const internal = getStoryMapForViewer(current, engineer, { history });
-  assert.deepEqual(internal.history, { generatedAt: history.generatedAt, complete: true });
+  // The view keeps what the Analytics tab needs from the file, and no names.
+  assert.deepEqual(
+    { generatedAt: internal.history.generatedAt, complete: internal.history.complete },
+    { generatedAt: history.generatedAt, complete: true },
+  );
+  assert.doesNotMatch(JSON.stringify(internal.history), /"by"|"mergedBy"/);
   const drafting = internal.stories.find(story => story.id === "BUILDER-101");
   assert.equal(drafting.lastChangedAt, "2026-11-12T15:30:00.000Z");
   assert.deepEqual(drafting.history.map(entry => [entry.type, entry.to, entry.by]), [["status", "shipped", "Bob Builder"], ["added", "in-progress", "Alex Morgan"]]);

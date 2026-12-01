@@ -221,7 +221,7 @@ export function buildStoryMapJsonExport(view: StoryMapView, options: StoryMapJso
     exportedAt,
     provenance: {
       generator: { name: "auto-story-map", version: storyMapVersion, ...(storyMapCommit ? { commit: storyMapCommit } : {}) },
-      ...(view.history ? { history: { ...view.history } } : {}),
+      ...(view.history ? { history: { generatedAt: view.history.generatedAt, complete: view.history.complete } } : {}),
       ...(testsIndexed && view.testsGeneratedAt ? { tests: { generatedAt: view.testsGeneratedAt } } : {}),
       ...(options.mapVersion ? { mapVersion: options.mapVersion } : {}),
       notes: provenanceNotes,

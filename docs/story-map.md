@@ -1712,26 +1712,50 @@ The command stops with an explanation when the clone is shallow. Pass `--allow-s
 
 The internal board's **Analytics** tab shows how many stories, points, tokens and how much spend were completed each day, week or month, from the map and the [status history](#show-status-history) file. It is a link, `?view=analytics`, like the [other tabs](#personas-tab), and needs the host to use [search and filters](#integrate-with-a-product). Without a history file, the tab explains how to add one and shows nothing else.
 
-Three menus choose what it shows. They are a GET form, so they work without JavaScript, and `board.js` applies a choice as soon as it changes:
+Its **Delivered** view has three or four menus. They are a GET form, so they work without JavaScript, and `board.js` applies a choice as soon as it changes:
 
-- **Period**, `period=day`, `week` or `month`: the last 8 UTC days, the last 8 weeks starting on Monday, or the last 6 months, ending with the one that holds today. Each starts at midnight UTC, inclusive, and ends at the next one, exclusive. Periods with nothing completed stay in the table.
+- **Period**, `period=day`, `week` or `month`: the last 8 UTC days, the last 8 or 12 weeks starting on Monday, or the last 6 months, ending with the one that holds today. Each starts at midnight UTC, inclusive, and ends at the next one, exclusive. Periods with nothing completed stay in the table.
+- **Window**, `window=8` or `12`, by week only: how many weeks it shows. Days and months keep their windows.
 - **Completed when**, `completed=merged` or `shipped`: `merged` counts stories that are merged or shipped, since shipping comes after merging, and `shipped` counts shipped stories only.
 - **Chart**, `chart=stories`, `points`, `tokens` or `spend`: the measure the bar chart shows. The table below it holds every measure, and is what screen readers read.
 
+Under the menus, the view names itself, says in a sentence how to read it and what this window's numbers say, then shows four tiles: **Stories**, **Velocity**, **Tokens** and **Spend**.
+
 A story counts in the period when its history last moved it into the milestone, or added it already there. A story that was reopened and completed again counts once, in the period of its latest completion, and a story that is no longer complete is not counted. Stories that were already complete in the history's first version of the map, or that became complete after the file was made, have no known completion time: the tab counts them separately and says so.
 
-The spike has limits, which the tab states:
+What the numbers mean, which the view states:
 
-- Points, tokens and spend are each story's values in the map today, from its `estimate`, [`tokens` and `estimatedCostUsd`](#record-the-tokens-used-on-a-story), not their values when it was completed.
+- **Points are velocity at the time** (ESM-133): each story's agreed `estimate` when it was completed, including one set in the commit that completed it. A story estimated only after it was completed is in no period's points, and the table counts it as “estimated later”. A history file from before 0.8.3 has no estimate changes, so points are then today's estimates, and the view says so.
+- **Velocity is a rate,** the points at the time a day, week or month, averaged over the whole periods the history covers. The period the history starts in, the one that holds today, and those before the history are left out, because they are not whole. With no whole period yet, the tile shows a dash rather than zero.
+- **Tokens and spend** are each story's values in the map today, from its [`tokens` and `estimatedCostUsd`](#record-the-tokens-used-on-a-story).
 - A story with no estimate or no tokens adds nothing to that total, and is never counted as zero. Each period shows how many of its stories have one, such as “1 of 3 estimated”, and a dash when none do.
+- **Periods before the history starts are not known,** never zero. The chart hatches them, and the table groups them in one row. The period the history starts in says from which day, and the current one says “so far”.
 - It says when the history starts, and when the file was made from a shallow clone.
-- It shows no scope change, remaining work, burn charts or release filters. The [delivery metrics plan](plans/delivery-metrics.md) adds those, and the [Lead time](#measure-lead-time) view narrows to a release.
 
 The tab counts every story, whatever the search and other filters say, and keeps them for the links back to the map. Customers never get it: `view=analytics` and its options change nothing for them, and their view never includes points, tokens or spend.
 
+### See a release's progress
+
+The tab's views are links at the start of its toolbar, on the same row as its menus, which wraps on narrow screens: **Delivered**, the totals above, **Release progress**, `show=release`, and **Lead time**, `show=lead`. Each keeps the others' choices, so switching views and back changes nothing.
+
+**Release progress** (ESM-132) draws one release's burn-up, its scope as a line and its completed work as a shaded area, or its burn-down, the work left. It has five menus:
+
+- **Release**, `release=<ID>`: it opens on the first release with a story in progress, then the first with a planned story.
+- **Chart**, `burn=up` (the default) or `down`.
+- **Units**, `units=stories` (the default) or `points`.
+- **Window**, `window=8` or `12` weeks: the chart starts on the day the release got its first story, or at the start of the window if that is later, and ends today.
+- **Completed when**, `completed=merged` or `shipped`, as on **Delivered**.
+
+It is built from [`releaseScopeSeries`](#scope-and-completion-at-the-time), so each day is the release as it stood at the end of that UTC day, with the stories, releases and estimates it had then:
+
+- **Scope change is apart from delivery.** The table lists what each day added and removed, and why, such as “2 from 0.7.5” or “ESM-503 to 0.7.4”. A story added already merged counts as added scope and as completed work. A completed story that moves out is a removal, not a reopening. The chart labels each day's additions and removals on the line when it shows 21 days or fewer.
+- **Missing history is never drawn as zero.** Days after the history file was made break the line and are one table row. A release whose stories were all done or cut before the history starts shows why there is nothing to chart, instead of a flat line.
+- **Points leave out stories with no estimate,** never counting them as zero. The table names the days they were added or completed, and the note at the foot says how many there are. Stories still count them.
+- **The table is the accessible data.** The chart is hidden from screen readers. The first 8 days show, and **Show N more days** opens the rest in place.
+
 ### Measure lead time
 
-The tab's views are links at the start of its toolbar, on the same row as its menus, which wraps on narrow screens: **Delivered**, the totals above, and **Lead time**, `show=lead`. Each keeps the other's choices, so switching views and back changes nothing. **Lead time** shows how long stories took from entering the map to the chosen milestone, and, for shipped stories, how long they waited from merged to shipped. It has two menus:
+**Lead time** shows how long stories took from entering the map to the chosen milestone, and, for shipped stories, how long they waited from merged to shipped. It has two menus:
 
 - **Release**, `release=<ID>`: only the stories in that release today, or every release.
 - **Completed when**, `completed=merged` or `shipped`, as on **Delivered**.
@@ -1755,7 +1779,7 @@ Each release lane on the internal Story map tab summarises its delivery in place
 - **The milestone is named.** A release whose done stories are all shipped says shipped. Any other says merged, which counts merged and shipped stories, as the tab does. Shipped stories are the solid part of the bar.
 - **Cut stories are left out** of the total, and counted on their own, such as “1 cut”. Blocked stories are part of what is left, in the blocked colour.
 - **No history to chart** shows when the history file records nothing about the release's stories beyond their being added already merged, shipped or cut, such as a release shipped before the history starts.
-- **A link to Analytics.** The summary links to `?view=analytics&show=release&release=<ID>` with its milestone as `completed`, for the release's progress. Until that view lands, the tab opens on its delivery totals. Without the board's parameters, the summary has no link. Its accessible name gives the counts.
+- **A link to Analytics.** The summary links to `?view=analytics&show=release&release=<ID>` with its milestone as `completed`, the release's [progress](#see-a-releases-progress). Without the board's parameters, the summary has no link. Its accessible name gives the counts.
 - **Collapsed lanes** keep it on one line, with a shorter bar.
 
 Customers keep the story count, and never see the summary or its link. The release's points line under it is unchanged, so a release whose done stories have no estimate still shows the points left.

@@ -1010,6 +1010,42 @@ button.esm-persona-chip:hover { background: var(--esm-hover); }
 .esm-analytics-none { color: var(--esm-faint); font-style: italic; }
 .esm-analytics-more { margin: 12px 0 0; }
 .esm-analytics-more > summary { padding: 6px 0; font-size: .875rem; }
+/* Release progress (ESM-132) and velocity (ESM-133). */
+.esm-analytics-points { margin: -24px 0 36px; color: var(--esm-muted); font-size: .8125rem; line-height: 1.5; }
+.esm-analytics-totals.esm-burn-tiles-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.esm-analytics-totals.esm-burn-tiles-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 600px; }
+.esm-burn { margin: 0 0 6px; }
+.esm-burn svg { display: block; width: 100%; height: auto; overflow: visible; }
+.esm-burn-grid line { stroke: var(--esm-line); }
+.esm-burn-grid text, .esm-burn-axis text { fill: var(--esm-faint); font-size: 12px; }
+.esm-burn-grid text { text-anchor: end; }
+.esm-burn-axis text { text-anchor: middle; }
+.esm-burn-done-area { fill: color-mix(in srgb, var(--esm-accent) 18%, transparent); }
+.esm-burn-done { fill: none; stroke: var(--esm-accent); stroke-width: 2.5; }
+.esm-burn-scope { fill: none; stroke: var(--esm-ink); stroke-width: 2; }
+.esm-burn-left-area { fill: color-mix(in srgb, var(--esm-status-blocked) 10%, transparent); }
+.esm-burn-left { fill: none; stroke: var(--esm-status-blocked); stroke-width: 2.5; }
+.esm-burn-point { fill: var(--esm-paper); stroke: var(--esm-ink); stroke-width: 2; }
+.esm-burn-change rect { fill: var(--esm-paper); stroke: var(--esm-card-line); }
+.esm-burn-change text { fill: var(--esm-ink); font-size: 11.5px; font-weight: 650; text-anchor: middle; }
+.esm-burn-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 36px; padding: 0 4px; color: var(--esm-muted); font-size: .8125rem; }
+.esm-burn-key span { display: inline-flex; align-items: center; gap: 7px; }
+.esm-burn-key i { display: inline-block; width: 18px; height: 0; border-top: 2.5px solid; }
+.esm-burn-key-scope { color: var(--esm-ink); }
+.esm-burn-key-done { color: var(--esm-accent); }
+.esm-burn-key-left { color: var(--esm-status-blocked); }
+.esm-burn-key .esm-burn-key-change { width: 22px; height: 14px; border: 1px solid var(--esm-card-line); border-radius: 4px; background: var(--esm-paper); }
+.esm-analytics-table td.esm-added { color: var(--esm-status-shipped); }
+.esm-analytics-table td.esm-removed { color: var(--esm-status-cut); }
+.esm-analytics-table td .esm-analytics-cov { white-space: normal; }
+.esm-analytics-table .esm-unknown th, .esm-analytics-table .esm-unknown td { color: var(--esm-faint); font-style: italic; }
+.esm-analytics-table .esm-unknown td { text-align: left; }
+.esm-analytics-bar.esm-unknown span:first-child { color: var(--esm-faint); font-weight: 500; font-style: italic; }
+.esm-analytics-bar.esm-unknown span:last-child { height: 100%; box-sizing: border-box; border: 1px dashed var(--esm-card-line); border-bottom: 0; background: repeating-linear-gradient(135deg, var(--esm-canvas) 0 6px, var(--esm-hover) 6px 12px); }
+.esm-analytics-axis small { display: block; color: var(--esm-faint); font-size: .6875rem; }
+.esm-analytics-state { margin: 8px 0 0; padding: 18px 20px; border: 1px dashed var(--esm-card-line); border-radius: 12px; background: var(--esm-canvas); color: var(--esm-muted); font-size: .875rem; line-height: 1.5; }
+.esm-analytics-state h4 { margin: 0 0 6px; color: var(--esm-ink); font-size: .9375rem; }
+.esm-analytics-state p { margin: 0; }
 .esm-persona-picker { display: none; }
 .esm-persona-picker .esm-avatar { box-shadow: none; }
 .esm-persona-main { display: grid; align-content: start; gap: 32px; min-width: 0; padding: 22px 24px 24px; }
@@ -1176,6 +1212,14 @@ button.esm-persona-chip:hover { background: var(--esm-hover); }
   .esm-analytics-chart, .esm-analytics-axis { gap: 4px; padding: 0; }
   .esm-analytics-bar { font-size: .6875rem; }
   .esm-analytics-axis { margin-bottom: 28px; font-size: .6875rem; }
+  .esm-analytics-totals.esm-burn-tiles-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .esm-analytics-points { margin: -16px 0 28px; }
+  .esm-burn-key { margin-bottom: 28px; }
+  /* The chart keeps a readable size and scrolls sideways; the table below holds the same numbers. */
+  .esm-burn { overflow-x: auto; }
+  .esm-burn svg { width: 600px; max-width: none; }
+  /* Twelve narrow bars leave no room for words: the hatching says not known, and the table says when the history starts. */
+  .esm-analytics-bar.esm-unknown span:first-child, .esm-analytics-axis small { display: none; }
   .esm-persona-page { display: block; }
   .esm-actions { padding: 14px 12px 20px; }
   .esm-actions-filters .esm-results { margin-left: 0; flex-basis: 100%; }
