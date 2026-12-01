@@ -2720,6 +2720,8 @@ stories:
     release: v0-8-1
     status: merged
     estimate: 1
+    tokens: 3299001
+    estimatedCostUsd: 1.4
     jobs:
       - plan-and-build
     summary: |-
@@ -2736,6 +2738,8 @@ stories:
     release: v0-8-1
     status: merged
     estimate: 2
+    tokens: 3299001
+    estimatedCostUsd: 1.4
     jobs:
       - plan-and-build
     summary: |-
