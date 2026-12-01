@@ -2268,7 +2268,7 @@ function DependencyGraphCanvas({ graph, releaseName, storyPanelIds, label }: {
       <div className="esm-dep-graph" style={{ width: graph.width, height: graph.height }}>
         <svg className="esm-dep-edges" width={graph.width} height={graph.height} viewBox={`0 0 ${graph.width} ${graph.height}`} aria-hidden="true">
           {graph.edges.map(edge => (
-            <g key={`${edge.from}-${edge.to}`} className="esm-dep-edge" data-met={edge.met ? "" : undefined}>
+            <g key={`${edge.from} ${edge.to}`} className="esm-dep-edge" data-met={edge.met ? "" : undefined}>
               <path d={edge.path} />
               <path className="esm-dep-arrow" d={edge.arrow} />
             </g>
@@ -2311,7 +2311,8 @@ function DependencyList({ graph, releaseName, storyPanelIds, caption }: {
   storyPanelIds: ReadonlyMap<string, string>;
   caption: string;
 }) {
-  const met = new Set(graph.edges.filter(edge => edge.met).map(edge => `${edge.from}-${edge.to}`));
+  // IDs can hold hyphens but not spaces, so a space keeps each pair distinct.
+  const met = new Set(graph.edges.filter(edge => edge.met).map(edge => `${edge.from} ${edge.to}`));
   return (
     <div className="esm-dep-list-wrap">
       <table className="esm-dep-list">
@@ -2336,8 +2337,8 @@ function DependencyList({ graph, releaseName, storyPanelIds, caption }: {
                     ? node.prerequisites.map((id, index) => (
                       <Fragment key={id}>
                         {index > 0 && ", "}
-                        <span className="esm-dep-link" data-met={met.has(`${id}-${node.id}`) ? "" : undefined}>
-                          {id}<span className="esm-visually-hidden">{met.has(`${id}-${node.id}`) ? " (done)" : " (not done)"}</span>
+                        <span className="esm-dep-link" data-met={met.has(`${id} ${node.id}`) ? "" : undefined}>
+                          {id}<span className="esm-visually-hidden">{met.has(`${id} ${node.id}`) ? " (done)" : " (not done)"}</span>
                         </span>
                       </Fragment>
                     ))
@@ -2396,7 +2397,7 @@ function DependenciesPage({ map, scope, filter, preservedParams, storyPanelIds, 
         </form>
         {segments("Depth", dependencyDepthChoices, scope.depth, depth => dependenciesHref(filter, preservedParams, scope, { depth }))}
         {segments("Show as", dependencyShowChoices, scope.show, show => dependenciesHref(filter, preservedParams, scope, { show }))}
-        <p className="esm-toolbar-label esm-dep-scope" role="status">{scopeNote}</p>
+        <p className="esm-toolbar-label esm-dep-scope">{scopeNote}</p>
       </div>
       <div className="esm-dep-body">
         <div className="esm-dep-main">

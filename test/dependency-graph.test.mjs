@@ -177,6 +177,11 @@ test("ESM-140: says when nothing records a dependency, or the map has no release
   const view = getStoryMapPage(sample, engineer, { searchParams: new URLSearchParams("view=dependencies") });
   const none = renderToStaticMarkup(createElement(StoryMapBoard, { map: { ...view, releases: [], stories: [] } }));
   assert.match(none, /This map has no releases yet, so there are no dependencies to show\./);
+
+  // A hand-built view's story whose activity the view lacks has no panel, so its node is not a button.
+  const orphan = getStoryMapPage(linked(), engineer, { searchParams: new URLSearchParams("view=dependencies&release=builder-mvp") });
+  const html = renderToStaticMarkup(createElement(StoryMapBoard, { map: { ...orphan, stories: orphan.stories.map(story => story.id === "FINANCE-201" ? { ...story, activity: "gone" } : story) } }));
+  assert.match(html, /<div class="esm-dep-node"[^>]*role="img" aria-label="FINANCE-201, /);
 });
 
 test("ESM-140: an unknown release opens the default one, as no release does", () => {
@@ -249,7 +254,11 @@ test("ESM-140: board.js zooms, fits and pans the graph", async t => {
   // Dragging the background pans; pressing a story does not.
   canvas.scrollLeft = 0;
   canvas.scrollTop = 0;
-  canvas.listeners.pointerdown({ button: 0, clientX: 100, clientY: 100, target: new FakeElement("svg"), pointerId: 1 });
+  const scrollbar = new FakeElement("div");
+  canvas.listeners.pointerdown({ button: 0, clientX: 100, clientY: 100, target: scrollbar, pointerId: 1 });
+  assert.equal("esmPanning" in canvas.dataset, false, "a press outside the graph, such as on a scrollbar, does not pan");
+  const background = Object.assign(new FakeElement("svg"), { closest: selector => (selector === ".esm-dep-graph" ? graph : null) });
+  canvas.listeners.pointerdown({ button: 0, clientX: 100, clientY: 100, target: background, pointerId: 1 });
   assert.equal(canvas.dataset.esmPanning, "");
   canvas.listeners.pointermove({ clientX: 60, clientY: 80 });
   assert.deepEqual([canvas.scrollLeft, canvas.scrollTop], [40, 20]);
@@ -257,7 +266,7 @@ test("ESM-140: board.js zooms, fits and pans the graph", async t => {
   assert.equal("esmPanning" in canvas.dataset, false);
   canvas.listeners.pointermove({ clientX: 0, clientY: 0 });
   assert.deepEqual([canvas.scrollLeft, canvas.scrollTop], [40, 20], "moving after release does not pan");
-  const node = Object.assign(new FakeElement("button"), { closest: () => ({}) });
+  const node = Object.assign(new FakeElement("button"), { closest: () => graph });
   canvas.listeners.pointerdown({ button: 0, clientX: 0, clientY: 0, target: node, pointerId: 2 });
   assert.equal("esmPanning" in canvas.dataset, false);
 });

@@ -1260,7 +1260,9 @@ export function enhanceStoryMapDependencyGraphs(root: ParentNode = document) {
     // Dragging the background pans; a press on a story still opens its panel.
     let drag: { x: number; y: number; left: number; top: number } | undefined;
     canvas.addEventListener("pointerdown", event => {
-      if (event.button !== 0 || (event.target instanceof Element && event.target.closest(".esm-dep-node"))) return;
+      // Only presses on the graph itself, so the canvas's own scrollbars still work.
+      const target = event.target instanceof Element ? event.target : undefined;
+      if (event.button !== 0 || !target?.closest(".esm-dep-graph") || target.closest(".esm-dep-node")) return;
       drag = { x: event.clientX, y: event.clientY, left: canvas.scrollLeft, top: canvas.scrollTop };
       canvas.dataset.esmPanning = "";
       canvas.setPointerCapture?.(event.pointerId);
