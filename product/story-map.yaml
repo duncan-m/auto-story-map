@@ -2525,6 +2525,7 @@ stories:
     activity: track
     release: v0-8-4
     status: merged
+    estimate: 3
     tokens: 22607982
     estimatedCostUsd: 8.48
     dependsOn:
@@ -2550,6 +2551,7 @@ stories:
     activity: explore
     release: v0-8-4
     status: merged
+    estimate: 3
     tokens: 15261313
     estimatedCostUsd: 5.77
     jobs:
