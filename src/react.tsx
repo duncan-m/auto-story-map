@@ -4060,7 +4060,8 @@ interface FilterChip {
 function shortText(text: string, max = 48) {
   if (text.length <= max) return text;
   const cut = text.slice(0, max);
-  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max / 2)).trimEnd()}…`;
+  const space = cut.lastIndexOf(" ");
+  return `${(space > 0 ? cut.slice(0, space) : cut).trimEnd()}…`;
 }
 
 /** The status chip's wording: as the status button would say it, or “Active and Blocked” for the default statuses and more. */
