@@ -22,30 +22,49 @@ Export the map as JSON and an agent can review your stories and tests and sugges
 **Map and board**
 
 - The story map is a validated YAML file in your repo, with a JSON Schema for editor autocomplete.
-- A board for React hosts puts activities across the top and releases down the side, with cards showing each story's status, personas and estimate.
-- Search, filter by status, persona, job or recent change, collapse release lanes, and share permalinks to stories and releases.
+- A board for React hosts puts activities across the top and releases down the side, with cards showing each story's status, personas, estimate and readiness. Activities can [expand into steps](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#split-an-activity-into-steps).
+- Search, one **Filters** menu for status, persona and recent change, with a chip for each filter that is on, and permalinks to stories, releases and filtered views.
+- A **Released** lane gathers everything shipped, and a **Version** menu [shows the map as it was](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#switch-the-board-to-an-earlier-version) at an earlier tagged version.
 - The board works without client-side JavaScript. The optional `board.js` applies filters as soon as you choose them.
 
-**Audience and access**
+**Dependencies**
 
-- The board uses your product's existing sign-in. Engineers and super admins see the internal map by default, and you can set your own permission rules.
-- Signed-in customers see a roadmap of only the stories approved for them, with no internal notes, blocked or cut stories.
+- Record which stories depend on which, and each card and panel shows whether a story is ready to start or what it waits for.
+- Each release gets a [suggested delivery order](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#suggest-a-delivery-order-for-a-release), in steps that respect its dependencies, with risks for prerequisites that are blocked, cut or in a later release.
+- A **Dependencies** tab [draws the chain as a graph](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#explore-dependencies-as-a-graph), for a whole release or focused on one story, with prerequisites from other releases marked, or as a list.
+
+**Analytics**
+
+All from the map and its Git history, with no sprints, timesheets or extra database.
+
+- **Delivered**: stories, points, tokens and spend completed each day, week or month, and velocity at the estimate each story had at the time.
+- **Release progress**: [burn-up and burn-down](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#see-a-releases-progress) for a release, with scope changes shown as they happened and an optional [baseline](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#baseline-a-release), so a release that grew is not mistaken for one that slowed. Each release lane shows its progress too.
+- **Lead time**: [how long stories take](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#measure-lead-time) from entering the map to merged, and from merged to shipped, with the median and 85th percentile.
+- **Flow**: [cumulative flow](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#see-cumulative-flow) by status, and the stories waiting longest, to show where work piles up.
+- One filter bar for every view: Release, Measure, Time and **Shipped only**.
 
 **Delivery tracking**
 
 - Status history from Git credits who changed each story, and flags stories stalled in progress.
 - Each story links to the pull requests and commits that name it, and to the tests tagged with its ID.
-- Releases record their notes and expected impact, and stories their estimate in story points.
+- Releases record their notes and expected impact, and stories their estimate, priority and the tokens used to deliver them.
 - Personas and their jobs to be done, with a Personas tab showing each job's steps, the stories that serve it and the gaps.
-- An Analytics tab of the stories, points, tokens and spend delivered each day, week or month, from the map and its Git history.
+- An **Actions** tab lists what the map is waiting for, such as drafts to confirm and estimates to agree, and stories can be triaged from their panel without editing the YAML.
+
+**Audience and access**
+
+- The board uses your product's existing sign-in. Engineers and super admins see the internal map by default, and you can set your own permission rules.
+- Signed-in customers see a roadmap of only the stories approved for them, with no internal notes, dependencies, analytics, blocked or cut stories.
 
 **For agents**
 
-- A CLI reads the map (`story`, `stories`, `releases`), validates it and edits it, with JSON output and a dry run before each write.
-- `story-map init` sets up the map, the guide, the rules in `AGENTS.md` and a GitHub Actions check that summarises story changes on each PR.
-- A JSON export, with notes on its provenance and completeness, lets an agent review the map against the code.
-- `story-map preview` shows your own map as a board on your computer.
+- A CLI reads the map (`story`, `stories`, `releases`, `versions`, `diff`), validates it and edits it, with JSON output and a dry run before each write.
+- `story-map init` sets up the map, the guide, the rules in `AGENTS.md` and a GitHub Actions check that summarises story changes on each PR, and fails a PR that makes a change only a person should make. `story-map upgrade` brings the set-up up to date and keeps your edits.
+- [Briefs](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#write-a-brief-for-an-agent) for a story or release, with its prerequisites, from the CLI or the board's **Copy brief** and **Open in Claude**.
+- Evidence for each story, and claims so several agents can work on one map without clashing.
 - `story-map mcp` serves the read, validate, evidence, edit and claim commands as MCP tools, with the same safeguards.
+- An optional [weekly audit](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#audit-the-map-on-a-schedule) runs an agent on the map and opens one PR of corrections for a person to review.
+- A JSON export, with notes on its provenance and completeness, lets an agent review the map against the code, and `story-map preview` shows your own map as a board on your computer.
 
 **Export**: JSON, Visio (`.vsdx`, for Lucidchart, Miro or Visio) and CSV.
 
@@ -53,18 +72,11 @@ Export the map as JSON and an agent can review your stories and tests and sugges
 
 ## Roadmap
 
-Merged, coming in the next release:
-
-- **Agent briefs**: copy a ready-made prompt for a story or release from its panel, or open it in Claude or ChatGPT.
-- **Story dependencies**: record which stories a story depends on, and see them on its card and panel.
-
 Planned:
 
-- **Evidence and claims**: look up the evidence for a story, suggest shipped from release tags, and let several agents claim stories without clashing.
-- **Update the map from the board**: confirm drafts and triage stories without editing the YAML, and list what validation flags on an Actions tab.
-- **Map versions and audit**: view and compare earlier versions of the map, split activities into steps, and run a scheduled audit that proposes corrections from the code.
-- **Agent integration**: an MCP server, an installable skill, a `story-map brief` command, and a survey that drafts a first map from a repo's history.
-- **Delivery metrics**: burn-up, throughput, velocity, lead time and cumulative flow from Git history, with no sprints to maintain.
+- **0.9.0: Claude Code plugin**: one plugin that brings the story map skill, the MCP server, checks that run while Claude works, and commands to start a story and fill in its pull request.
+- **0.10.0: Edit release slices visually**: create a slice and set its outcome, reorder releases and move several stories at once on the board, then review a focused Git diff.
+- **0.10.1: Review proposed maps in the browser**: compare the current and proposed release order, share a proposal as a private link, and open its draft pull request from the board.
 
 The full plan, story by story, is in [this library's own map][example-map]. Plans can change, and [the changelog][changelog] records what shipped.
 
@@ -87,9 +99,10 @@ Things to try:
 
 - Select **Link stories to their engineering overview** to open its details, then follow the **Engineering overview** link into these docs.
 - Select the **0.4.0: Delivery tracking** release title to see its notes, expected impact and progress.
-- Search for “history”, filter by status, or use **Changed** to see recent changes.
-- Tick **Blocked** and **Cut** in the status filter to see the cut stories and their reasons. They are hidden by default.
+- Search for “history”, or open **Filters** to filter by status, persona or recent change.
+- Tick **Blocked** and **Cut** under **Status** in **Filters** to see the cut stories and their reasons. They are hidden by default.
 - Open the **Personas** tab to see each persona, their jobs to be done and the stories that serve them.
+- Open the **Dependencies** tab to see a release's dependency graph, and **Analytics** for its progress, lead time and flow.
 
 The demo reads this repository’s Git history to show when each story changed and who changed it.
 
