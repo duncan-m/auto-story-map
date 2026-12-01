@@ -257,7 +257,7 @@ test("ESM-174: the internal board shows the Analytics tab, its options as a form
   assert.match(html, /<form class="esm-filters" aria-label="Analytics options" method="get"><input type="hidden" name="view" value="analytics"\/><input type="hidden" name="q" value="Story"\/>/);
   assert.match(html, /<select class="esm-select" name="period" aria-label="Period"[^>]*><option value="day">Day<\/option><option value="week" selected="">Week<\/option>/);
   assert.match(html, /<option value="spend" selected="">Chart spend<\/option>/);
-  assert.match(html, /<span class="esm-toolbar-count">last 8 weeks<\/span>/);
+  assert.match(html, /The last 8 weeks, in UTC\. History known from/);
   assert.match(html, /History known from 1 Nov 2026, from a shallow clone, so earlier changes are missing, up to 27 Nov 2026, 10:00 UTC\./);
   assert.match(html, /values today, not when it was completed/);
   assert.match(html, /<caption class="esm-visually-hidden" id="[^"]+">Stories, points, tokens and spend merged or shipped each week, last 8 weeks<\/caption>/);

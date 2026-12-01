@@ -228,7 +228,9 @@ test("ESM-135: the board's Lead time view shows the tiles, distribution and each
 
   const html = render("view=analytics&show=lead&release=builder-mvp&period=week");
   assert.match(html, /<nav class="esm-analytics-views" aria-label="Analytics views"><a class="esm-analytics-view" href="\?view=analytics&amp;period=week&amp;completed=merged&amp;chart=stories&amp;release=builder-mvp">Delivered<\/a><a class="esm-analytics-view" href="\?view=analytics&amp;show=lead&amp;period=week&amp;completed=merged&amp;chart=stories&amp;release=builder-mvp" aria-current="page">Lead time<\/a><\/nav>/);
-  assert.match(html, /<p class="esm-toolbar-label">Release Builder workflow<span class="esm-toolbar-count">merged view<\/span><\/p>/);
+  // The view tabs and the menus share one row, with no heading repeating the menus' values.
+  assert.match(html, /<div class="esm-toolbar esm-analytics-toolbar"><nav class="esm-analytics-views" aria-label="Analytics views">.*?<\/nav><form class="esm-filters" aria-label="Analytics options"/);
+  assert.doesNotMatch(html, /esm-toolbar-label|merged view/);
   // The form sends the view and keeps the Delivered view's choices.
   assert.match(html, /<input type="hidden" name="view" value="analytics"\/><input type="hidden" name="show" value="lead"\/><input type="hidden" name="period" value="week"\/><input type="hidden" name="chart" value="stories"\/>/);
   assert.match(html, /<select class="esm-select" name="release" aria-label="Release"[^>]*><option value="">All releases<\/option><option value="builder-mvp" selected="">Builder workflow<\/option>/);
@@ -250,7 +252,9 @@ test("ESM-135: the board's Lead time view shows the tiles, distribution and each
 
   // The Delivered view gets the tabs too, and its form keeps the release for Lead time.
   const delivered = render("view=analytics&release=builder-mvp");
-  assert.match(delivered, /<a class="esm-analytics-view" href="[^"]+" aria-current="page">Delivered<\/a>/);
+  assert.match(delivered, /<div class="esm-toolbar esm-analytics-toolbar"><nav class="esm-analytics-views" aria-label="Analytics views"><a class="esm-analytics-view" href="[^"]+" aria-current="page">Delivered<\/a>.*?<\/nav><form class="esm-filters"/);
+  assert.doesNotMatch(delivered, /esm-toolbar-label/);
+  assert.match(delivered, /The last 8 days, in UTC\. History known from/);
   assert.match(delivered, /<input type="hidden" name="release" value="builder-mvp"\/>/);
   assert.doesNotMatch(delivered, /<h3>Lead time<\/h3>/);
 });
@@ -273,7 +277,7 @@ test("ESM-135: the board labels blocked, reopened, added-complete and unshipped 
     timeZone: "UTC",
   }));
   const html = render("view=analytics&show=lead");
-  assert.match(html, /<p class="esm-toolbar-label">All releases<span class="esm-toolbar-count">merged view<\/span><\/p>/);
+  assert.match(html, /<select class="esm-select" name="release" aria-label="Release"[^>]*><option value="" selected="">All releases<\/option>/);
   assert.match(html, /<td>3 hours<\/td><td><span class="esm-analytics-none">shipped without a merged step<\/span><\/td>/);
   assert.match(html, /<td>50 minutes<span class="esm-analytics-cov">includes 30 minutes blocked<\/span><span class="esm-analytics-cov">reopened, to its latest completion<\/span><\/td>/);
   assert.match(html, /<td colSpan="2" class="esm-analytics-note">Added to the map already merged, on 21 Nov, 09:44<\/td>/i);

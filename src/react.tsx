@@ -2450,34 +2450,30 @@ function AnalyticsToolbar({ map, choices, params, hintId }: { map: InternalView;
       {options.map(([choice, text]) => <option key={choice} value={choice}>{text}</option>)}
     </select>
   );
-  const releaseLabel = map.releases.find(item => item.id === release);
   const releaseChoices: [string, string][] = [["", "All releases"], ...map.releases.map((item): [string, string] => [item.id, item.title])];
+  // The view tabs and the menus share one row, which wraps on narrow screens. The tabs and the
+  // menus' labels and values say what the view shows, so there is no separate heading here.
   return (
-    <>
+    <div className="esm-toolbar esm-analytics-toolbar">
       <nav className="esm-analytics-views" aria-label="Analytics views">
         {analyticsViewChoices.map(([value, label]) => (
           <a key={value} className="esm-analytics-view" href={viewHref(value)} aria-current={value === show ? "page" : undefined}>{label}</a>
         ))}
       </nav>
-      <div className="esm-toolbar esm-analytics-toolbar">
-        {show === "lead"
-          ? <p className="esm-toolbar-label">{releaseLabel ? `Release ${releaseShortName(releaseLabel.title)}` : "All releases"}<span className="esm-toolbar-count">{`${completed} view`}</span></p>
-          : <p className="esm-toolbar-label">Delivered<span className="esm-toolbar-count">{analyticsWindowText[period]}</span></p>}
-        <form className="esm-filters" method="get" aria-label="Analytics options">
-          {[...hidden].map(([name, value], index) => <input key={`${name}-${index}`} type="hidden" name={name} value={value} />)}
-          <span className="esm-visually-hidden" id={hintId} data-esm-filter-hint="" />
-          {show === "lead" ? <>
-            {select("release", "Release", release ?? "", releaseChoices)}
-            {select("completed", "Completed when", completed, analyticsMilestoneChoices)}
-          </> : <>
-            {select("period", "Period", period, analyticsPeriodChoices)}
-            {select("completed", "Completed when", completed, analyticsMilestoneChoices)}
-            {select("chart", "Chart", chart, analyticsMeasureChoices)}
-          </>}
-          <button type="submit" className="esm-button esm-apply">Apply</button>
-        </form>
-      </div>
-    </>
+      <form className="esm-filters" method="get" aria-label="Analytics options">
+        {[...hidden].map(([name, value], index) => <input key={`${name}-${index}`} type="hidden" name={name} value={value} />)}
+        <span className="esm-visually-hidden" id={hintId} data-esm-filter-hint="" />
+        {show === "lead" ? <>
+          {select("release", "Release", release ?? "", releaseChoices)}
+          {select("completed", "Completed when", completed, analyticsMilestoneChoices)}
+        </> : <>
+          {select("period", "Period", period, analyticsPeriodChoices)}
+          {select("completed", "Completed when", completed, analyticsMilestoneChoices)}
+          {select("chart", "Chart", chart, analyticsMeasureChoices)}
+        </>}
+        <button type="submit" className="esm-button esm-apply">Apply</button>
+      </form>
+    </div>
   );
 }
 
@@ -2535,7 +2531,7 @@ function AnalyticsPage({ map, filter, preservedParams, settings, baseId, storyHr
       {toolbar}
       <div className="esm-analytics">
         <p className="esm-analytics-coverage">
-          {known}Points, tokens and spend are each story’s values today, not when it was completed. Stories without an estimate or recorded tokens are left out of those totals, not counted as zero.{undated}
+          {`The ${analyticsWindowText[period]}, in UTC. `}{known}Points, tokens and spend are each story’s values today, not when it was completed. Stories without an estimate or recorded tokens are left out of those totals, not counted as zero.{undated}
         </p>
         <dl className="esm-analytics-totals">
           <div className="esm-analytics-total"><dt>Stories</dt><dd>{totals.stories}<small>{milestoneText}</small></dd></div>
