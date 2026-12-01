@@ -1,6 +1,6 @@
 # Plan: Git-native delivery metrics
 
-Status: planned. The owner agreed the plan, its format changes and every open decision but the ESM-136 estimate on 30 November 2026. Work is split into two releases:
+Status: in progress. The owner agreed the plan, its format changes and every open decision on 30 November 2026, and the ESM-136 estimate in chat on 1 December 2026: “ESM-136 at 5 points is agreed”. Work is split into two releases:
 - **0.8.3: Delivery visibility** — a spike first, ESM-174, then the full version, ESM-130 through ESM-134.
 - **0.8.4: Delivery intelligence** — ESM-135, ESM-136 and ESM-138.
 
@@ -152,13 +152,15 @@ A move is shown on both releases, as moved out of one and moved into the other, 
 
 **When the history can't answer.** With no history file, a baseline before the history starts, or a shallow clone that misses that day, the board shows “Scope on the baseline date is unknown: the history starts on …” and no counts. A baseline after today shows that there is nothing to compare yet. A story without an estimate is counted in stories and listed as missing an estimate, never as zero points.
 
+**Only a person sets it.** `story-map release-baseline` is for people: agents never run it with `--write`, as with `story-map confirm`, and the MCP server's `propose_edit` does not offer it. `story-map diff` lists a baseline set, moved or removed under **Needs a person** (`baseline-changed`), so `story-map pr-check` fails an agent commit that changes one until the pull request has the `map-approved` label.
+
 **Acceptance:** the baseline date is optional and validated as a UTC calendar date; release moves are attributed to both affected releases; baseline scope plus the changes equals today's active scope in stories and points; historical data limitations stay visible; nothing writes or overwrites a baseline except a person's map change; the release panel, Analytics and `story-map releases` show the same numbers; customer views never include the baseline or its changes.
 
 **Not included:** forecasts or on-track predictions; several baselines per release or a list of earlier baselines; an approval step beyond the pull request review; automatic baselines at a tag, at release start or on the board; setting the baseline from the board; notifications when scope changes; baselines for activities or for the whole map.
 
 **Depends on:** ESM-130 for the estimate, release and cut changes, and ESM-131 for the scope on a given day. The Analytics marker needs ESM-132's burn-up.
 
-**Estimate:** 5 points, agreed. A small schema field with validation and docs, plus scope-change counts built on the ESM-131 series.
+**Estimate:** 5 points, agreed before this spec was written and agreed again for the full scope by Duncan Malcolm, the repository owner, in chat on 1 December 2026: “ESM-136 at 5 points is agreed”. A small schema field with validation and docs, the `release-baseline` command, scope-change counts built on the ESM-131 series, the release panel line, the Analytics **Scope** view and the `story-map releases` output.
 
 ### 8. Display cumulative flow and bottlenecks
 
@@ -285,12 +287,12 @@ Consequential decision, agreed for ESM-130 and ESM-136: extend two saved formats
 
 - **Consumers:** hosts that build the history file or write maps, the board, and any host code that parses either file.
 - **Alternatives considered:** for the history file, adding the changes to `events`, not chosen because `parseStoryMapHistory` accepts only `added` and `status` events, so an older board would reject the file; and a separate precomputed metrics file, deferred until a real limit needs one. For the baseline, a Git tag or a saved list of the stories at baseline, not chosen because a tag is not reviewed in a pull request and is often missing from shallow clones, and a saved list copies the history and can drift from it; only the date is saved, and the scope is rebuilt from history.
-- **Agreed by:** the history file's new optional list (ESM-130) was agreed by Duncan Malcolm, the repository owner, in chat on 30 November 2026, so ESM-130 can go `in-progress`. `baselineDate` on releases (ESM-136) was agreed by Duncan Malcolm in chat on the same day, with the plan's other proposed 0.8.4 answers, so ESM-136 can go `in-progress` once its estimate is confirmed.
+- **Agreed by:** the history file's new optional list (ESM-130) was agreed by Duncan Malcolm, the repository owner, in chat on 30 November 2026, so ESM-130 can go `in-progress`. `baselineDate` on releases (ESM-136) was agreed by Duncan Malcolm in chat on the same day, with the plan's other proposed 0.8.4 answers, and its estimate on 1 December 2026, so ESM-136 can go `in-progress`.
 - **Revisit if** an older board rejects history files with the new list, if teams rarely set `baselineDate` or need several baselines per release, or if calculating in the board proves too slow for a large history, which is when the plan says to add a precomputed file.
 
 ## Decisions to settle before implementation
 
-The owner accepted every proposed answer below on 30 November 2026, in chat: “Accept the proposed answers for 0.8.3 and 0.8.4”. Only the ESM-136 estimate is still open.
+The owner accepted every proposed answer below on 30 November 2026, in chat: “Accept the proposed answers for 0.8.3 and 0.8.4”, and agreed the ESM-136 estimate on 1 December 2026.
 
 - Whether a 'completed' story that subsequently reopens should reduce cumulative burn-up or whether separate net-completed versus ever-completed series should be offered. Agreed by Duncan Malcolm, the repository owner, on 30 November 2026: net-completed, with status history explaining reversals.
 - When a story is moved between releases, whether its earlier delivered work appears historically in its old release. Agreed by Duncan Malcolm, the repository owner, on 30 November 2026: yes for historical snapshots, with a separate current-scope view.
@@ -303,7 +305,7 @@ The owner accepted every proposed answer below on 30 November 2026, in chat: “
 - What a baseline dated today means (ESM-136). It is the scope at the end of that UTC day, so changes later the same day still join it. Agreed by Duncan Malcolm, the repository owner, on 30 November 2026: keep the end-of-day rule, and have `release-baseline` say so when the date is today, suggesting `--date` with yesterday when the scope was agreed earlier.
 - How the Analytics tab switches between its views (ESM-132, ESM-135, ESM-136, ESM-138). Settled in both mockups: a row of view tabs (Delivered, Release progress, Scope, Lead time, Flow), each a link with a `show` query parameter, in place of a **Show** select, which gets hard to scan at five views.
 - Whether the board or `story-map actions` should prompt for a baseline once a release has a story in progress (ESM-136). Agreed by Duncan Malcolm, the repository owner, on 30 November 2026: no. The field is optional, and a prompt would nag every host that does not use baselines.
-- Whether the ESM-136 estimate still holds (ESM-136). The spec now names a release panel line, an Analytics table and a CLI command as well as the field. The team agreed 5 points before the spec was written, so it should confirm or re-agree the estimate before the story starts; the map keeps 5 until it does.
+- Whether the ESM-136 estimate still holds (ESM-136). The spec names a release panel line, an Analytics table and a CLI command as well as the field, and the team agreed 5 points before the spec was written. Agreed by Duncan Malcolm, the repository owner, in chat on 1 December 2026: “ESM-136 at 5 points is agreed”.
 
 ## Not now
 
@@ -311,7 +313,7 @@ Sprint creation, timesheets, manual daily updates, agent leaderboards, cost-per-
 
 ## Delivery checklist
 
-- All 9 stories remain `planned` until implementation begins.
+- Each story stays `planned` until its implementation begins.
 - No estimates are assigned without team agreement. The 0.8.3 and 0.8.4 estimates are agreed, except ESM-174's.
 - Validate map/schema; add linked tests at implementation time.
 - Keep delivery metrics out of customer-facing projections.

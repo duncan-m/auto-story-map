@@ -451,6 +451,21 @@ function changesBetween(
   return isIn ? staying(before, after, context) : [leaving(before, after, context)];
 }
 
+/**
+ * Every change to a release's scope and completion that the stories' timelines record, oldest
+ * first. Changes at the same time keep the order of the stories, then of their changes.
+ */
+export function releaseScopeChanges(timelines: Pick<StoryTimelines, "stories">, release: string, milestone: AnalyticsMilestone = "merged"): ReleaseScopeChange[] {
+  const complete = analyticsCompleteStatuses(milestone);
+  const changes: ReleaseScopeChange[] = [];
+  for (const timeline of timelines.stories) {
+    timeline.entries.forEach((entry, index) => {
+      changes.push(...changesBetween(timeline.entries[index - 1], entry, timeline.storyId, release, complete));
+    });
+  }
+  return changes.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+}
+
 /** The first and last day of a series, as the start of each UTC day. */
 function seriesRange(options: ReleaseScopeSeriesOptions, fallback: string | undefined) {
   const first = options.from !== undefined ? dayOf(toTime(options.from, "from")) : fallback ? dayOf(Date.parse(fallback)) : undefined;
@@ -515,17 +530,8 @@ export function releaseScopeSeries(
 ): ReleaseScopeSeries {
   const { release } = options;
   const milestone = options.milestone ?? "merged";
-  const complete = analyticsCompleteStatuses(milestone);
   const timelines = storyTimelines(stories, history);
-
-  // Every change to the release, oldest first.
-  const changes: ReleaseScopeChange[] = [];
-  for (const timeline of timelines.stories) {
-    timeline.entries.forEach((entry, index) => {
-      changes.push(...changesBetween(timeline.entries[index - 1], entry, timeline.storyId, release, complete));
-    });
-  }
-  changes.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const changes = releaseScopeChanges(timelines, release, milestone);
   const firstStoryAt = changes.find(change => change.scope.stories > 0)?.at;
   const range = seriesRange(options, firstStoryAt ?? timelines.knownFrom);
   const days = seriesDays(timelines, changes, range, { release, milestone, generatedAt: Date.parse(history.generatedAt) });

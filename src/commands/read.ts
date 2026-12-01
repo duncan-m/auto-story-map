@@ -1,6 +1,7 @@
 import type { StoryMapJsonStory } from "../export-json.js";
 import { deliveryOrderCaveat, deliveryOutsideText, deliveryRiskText, deliveryStepLabel } from "../delivery-order.js";
 import { releaseEstimatesText } from "../export.js";
+import { baselineChangeLabels, baselineChangePoints, baselineGapText, baselineScopeText, baselineSinceText, type BaselineChange } from "../release-baseline.js";
 import { changedWithinOptions, type ChangedWithinDays } from "../filter.js";
 import { jobStatement } from "../personas.js";
 import { storyReadinessStates, storyReadinessText, type StoryReadinessState } from "../readiness.js";
@@ -294,6 +295,33 @@ function deliveryOrderLines(view: Extract<StoryMapView, { audience: "internal" }
   return lines;
 }
 
+/** One scope change, such as “2026-11-27  ESM-157  Moved in from v0-8-0  no estimate  #166”. */
+function baselineChangeText(view: Extract<StoryMapView, { audience: "internal" }>, change: BaselineChange) {
+  const other = change.release ? ` ${change.kind === "moved-in" ? "from" : "to"} ${labelled(view, "releases", change.release)}` : "";
+  const label = change.reinstated ? "Added (reinstated)" : baselineChangeLabels[change.kind];
+  const source = change.pullRequest !== undefined ? `#${change.pullRequest}` : change.commit.slice(0, 7);
+  return `${change.at.slice(0, 10)}  ${escapeText(change.storyId)}  ${label}${other}  ${baselineChangePoints(change)}  ${source}`;
+}
+
+/** The release's baseline and each change since, as `story-map releases` prints them (ESM-136). */
+function baselineLines(view: Extract<StoryMapView, { audience: "internal" }>, release: InternalReleaseLabel): string[] {
+  const baseline = release.baseline;
+  if (!baseline) return [];
+  const day = (at: string) => at.slice(0, 10);
+  if (!baseline.scope || !baseline.today || !baseline.totals) return [`  Baseline: ${baseline.date}. ${baselineGapText(baseline, day)}`];
+  const lines = [
+    `  Baseline: ${baseline.date}: ${baselineScopeText(baseline.scope)}`,
+    `    Since:  ${baselineSinceText(baseline.totals)}`,
+    `    Today:  ${baselineScopeText(baseline.today)}`,
+  ];
+  if (baseline.changes.length) {
+    lines.push("    Changes, newest first:");
+    for (const change of baseline.changes) lines.push(`      ${baselineChangeText(view, change)}`);
+  }
+  if (baseline.undated.length) lines.push(`    Not in the history: ${baseline.undated.map(escapeText).join(", ")}. Run story-map history again to count them.`);
+  return lines;
+}
+
 function releaseText(view: Extract<StoryMapView, { audience: "internal" }>, release: InternalReleaseLabel): string {
   const total = Object.values(release.storyCounts).reduce((sum, n) => sum + n, 0);
   const counts = storyStatuses.filter(status => release.storyCounts[status]).map(status => `${release.storyCounts[status]} ${storyStatusLabels[status].toLowerCase()}`);
@@ -313,6 +341,7 @@ function releaseText(view: Extract<StoryMapView, { audience: "internal" }>, rele
       if (item.actual) lines.push(`      Actual:   ${escapeText(item.actual)}`);
     }
   }
+  lines.push(...baselineLines(view, release));
   lines.push(...deliveryOrderLines(view, release));
   return lines.join("\n");
 }
