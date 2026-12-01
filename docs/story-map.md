@@ -50,7 +50,7 @@ How Auto Story Map works in this repository
 To decide: whether to use delivery plans and the story ID policy.
 More: docs/story-map.md
 
-Parts of the set-up, from auto-story-map 0.7.11
+Parts of the set-up, from auto-story-map 0.8.4
 
 Part               State       Change
 AGENTS.md section  not added   add
@@ -78,9 +78,9 @@ In both modes, the product choices, [delivery plans](#choose-whether-to-use-deli
 
 | Part | Where the version is recorded |
 | --- | --- |
-| The story map section of `AGENTS.md` | The start marker: `<!-- auto-story-map:start 0.7.11 sha256:… -->` |
-| `docs/story-map.md` | A comment on the first line: `<!-- auto-story-map 0.7.11 sha256:… -->` |
-| `.github/workflows/story-map.yml` | A comment on the first line: `# auto-story-map 0.7.11 sha256:…` |
+| The story map section of `AGENTS.md` | The start marker: `<!-- auto-story-map:start 0.8.4 sha256:… -->` |
+| `docs/story-map.md` | A comment on the first line: `<!-- auto-story-map 0.8.4 sha256:… -->` |
+| `.github/workflows/story-map.yml` | A comment on the first line: `# auto-story-map 0.8.4 sha256:…` |
 
 The hash is `sha256:` and the SHA-256 of the part's body, with line endings evened out: for `AGENTS.md`, the text between the start marker's line and `<!-- auto-story-map:end -->`; for the guide and the workflow, everything after the first line. While the body still matches its hash, the part is as the package wrote it, so an upgrade can replace it safely. Once someone edits it, the hash no longer matches, and the edit is kept. Leave the markers in place, and edit the text around them as you like. Your own choices, such as `settings.plans`, stay in the map, not in these files.
 
@@ -90,7 +90,7 @@ In code, `readSetupFileVersion(part, text, known)` from `auto-story-map` reads a
 
 Once a part comes from an older version than the installed package, and the package has changed that part's template since, `story-map validate` prints one `setup-behind` notice, such as:
 
-> This repository's set-up is from 0.7.5, and the package is 0.7.11, which changes the story map section of AGENTS.md and docs/story-map.md. Run `story-map upgrade` to see what changes.
+> This repository's set-up is from 0.7.5, and the package is 0.8.4, which changes the story map section of AGENTS.md and docs/story-map.md. Run `story-map upgrade` to see what changes.
 
 It names every part that is behind, in one notice, and never fails validation, even with `--strict`. It stays quiet for a part that is current, missing, or unmarked and matching an earlier template that has not changed since. A part that matches no known template is from an unknown version, so it never triggers the notice either: run `story-map upgrade` to compare it. Your edits to a part do not matter here, only the version it came from. In code, `findSetupBehind(root)` returns the parts that are behind.
 
@@ -112,10 +112,10 @@ Kept as you have them: 1 part you edited, Guide. Run story-map upgrade --diff to
 To decide: whether to use delivery plans.
 More: docs/story-map.md#review-the-set-up-after-an-upgrade
 
-Set-up compared with auto-story-map 0.7.11
+Set-up compared with auto-story-map 0.8.4
 
 Part               State                            Change
-AGENTS.md section  outdated, from 0.7.5             replace with 0.7.11
+AGENTS.md section  outdated, from 0.7.5             replace with 0.8.4
 Guide              edited, from 0.7.5               none; your edits are kept
 CI workflow        edited and outdated, from 0.7.5  add the story-map diff step
 Story map skill    not added                        none; AGENTS.md has the full rules (see Install a story map skill)
@@ -237,7 +237,7 @@ More: docs/story-map.md#review-the-set-up-after-an-upgrade
 Changes:
 
 Part               Action   Change
-AGENTS.md section  replace  replace with 0.7.11
+AGENTS.md section  replace  replace with 0.8.4
 CI workflow        update   add the story-map diff step
 
 To ask the person, and record only their answer:
@@ -278,6 +278,18 @@ Each file it replaces or adds records this version in its [marker](#what-the-set
 `answers.upgrade` records the person's choice of mode, and the result's `modeRecorded` names it when the map changes.
 
 In code, `applyUpgrade({ root, map, mode, parts, answers, write })` does the same and returns the result. The interactive walk-through and [`init`](#choose-the-parts-at-install) build on it: in advanced mode, an empty `parts` keeps every part, as when the person takes none.
+
+## Upgrade to 0.8.4
+
+These steps work from 0.7.11. From an earlier version, follow [Upgrade to 0.7.11](#upgrade-to-0711) first. 0.8.1 to 0.8.3 were not published on their own, so their changes are here too. Existing maps and history files stay valid.
+
+1. From your host repo, run `npm install auto-story-map@0.8.4` and commit the dependency and lockfile changes together.
+2. Run `npx --no-install story-map upgrade`. It offers the guide's new sections, such as [Split an activity into steps](#split-an-activity-into-steps), [Explore dependencies as a graph](#explore-dependencies-as-a-graph), [Switch the board to an earlier version](#switch-the-board-to-an-earlier-version), [Baseline a release](#baseline-a-release) and [Audit the map on a schedule](#audit-the-map-on-a-schedule). The `AGENTS.md` section and the CI workflow are unchanged.
+3. Internal boards render new filter controls. The Story map tab's Status, For and Changed menus are now one `details.esm-filters-menu`, whose **Changed** choices are radio buttons named `changed`, with `a.esm-chip` links in `.esm-filter-results`. Release lanes show `esm-lane-progress` instead of the `esm-release-count` chip, and the Analytics tab's Delivered view shows **Velocity** instead of a **Points** tile. Update host CSS or end-to-end tests that target the old controls. Customer boards are unchanged, and links from earlier versions open the same view.
+4. `StoryMapDraftTarget` has a fourth form, `{ allImpactOf: string }`. Host code that switches over every form needs a branch for it.
+5. A release or activity brief with nothing to build prints one line and `story-map brief` exits 4. In `--format json` and the MCP server's `get_brief`, its `branch` is `null`. Scripts that run `brief` should treat exit 4 as nothing to do.
+6. To use the board's **Version** menu, add `--snapshots named` where your build runs `story-map history`. To add the weekly audit, run `npx --no-install story-map init --audit` and review the workflow it adds.
+7. Run `npx --no-install story-map validate --check-sources product/story-map.yaml`.
 
 ## Upgrade to 0.7.11
 

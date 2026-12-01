@@ -1,6 +1,6 @@
 # Plan: Confirm a release's drafted impact in one step
 
-Status: merged. The work is ESM-196 in the **0.8.2: Map versions, steps and audit** release of the map. Its estimate, 2 points, was agreed by Duncan Malcolm, the repository owner, in chat on 30 November 2026.
+Status: shipped. Released in 0.8.4. The work is ESM-196 in the **0.8.2: Map versions, steps and audit** release of the map. Its estimate, 2 points, was agreed by Duncan Malcolm, the repository owner, in chat on 30 November 2026.
 
 Agents draft each release's expected impact, and only a person confirms it. Today `story-map confirm` takes one impact item at a time, and asks the person to type the release ID back for each one. Confirming the eight drafted items in 0.8.1 to 0.8.4 took eight commands, with the ID typed eight times, and the person never saw a release's items side by side before approving them. This story lets the person read a release's summary, notes and every drafted impact item together, and confirm them all with one typed-back ID.
 
