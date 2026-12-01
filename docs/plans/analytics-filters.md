@@ -1,6 +1,6 @@
 # Plan: Combine the board's filters
 
-Status: proposed. The work is ESM-224 for the Analytics tab and ESM-226 for the Story map tab, both placed for now in the **0.8.4: Delivery intelligence** release of the map. Their release and estimates are still to be agreed.
+Status: design agreed. The work is ESM-224 for the Analytics tab and ESM-226 for the Story map tab, both placed for now in the **0.8.4: Delivery intelligence** release of the map. Duncan Malcolm, the repository owner, approved both mockups in chat on 1 December 2026 and asked for the work to start. Their release and estimates are still to be agreed.
 
 The Analytics tab has grown a view at a time, and each view brought its own menus. Release progress now shows Release, Chart, Units and Window, Delivered shows Period, Completed when and Chart, and the views that ESM-136 and ESM-138 add bring more. The same choice has different names on different views, such as Chart on one and Units on another for what is counted. On 1 December 2026 Duncan Malcolm, the repository owner, said the filters are getting busy and asked how they could be combined, then asked for this mockup, and then for the same on the Story map tab.
 
@@ -97,9 +97,14 @@ None: keeps the existing design because the change stays inside the board's tool
 - **Security boundaries**: none. The new parameters are read through the same allow-lists as the old ones.
 - **How to undo it**: revert the PR. Links made with the new names would then open the default view, so keep reading them for one release if the revert comes after a release.
 
-## Decisions to make
+## Decisions
 
-1. **Fold Scope into Release progress?** The mockup does, which saves a tab and shows scope change on the chart people already read. The alternative is to keep Scope as its own tab with the shared bar.
-2. **Which release?** The stories sit in 0.8.4 so it can land with ESM-136 and ESM-138. It could instead start the next release, so 0.8.4 ships as planned.
-3. **Estimates.** Neither story has one yet.
-4. **Status inside Filters?** Status is the filter people change most. The mockup puts it in the menu to keep the bar short. It could stay on the bar as its own menu, labelled Status.
+Settled by Duncan Malcolm approving both mockups in chat on 1 December 2026:
+
+1. **Scope folds into Release progress**, as a baseline line and tile, leaving four Analytics views.
+2. **Status goes inside the Filters menu** on the story map, with For and Changed.
+
+Still open:
+
+3. **Which release?** The stories sit in 0.8.4 so they can land with ESM-136 and ESM-138. They could instead start the next release, so 0.8.4 ships as planned.
+4. **Estimates.** Neither story has one yet.
