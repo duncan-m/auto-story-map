@@ -74,6 +74,7 @@
     "known-versions": "npm run build && node scripts/known-versions.mjs"
   },
   "dependencies": {
+    "lodash": "4.17.20",
     "yaml": "^2.8.0",
     "zod": "^4.6.7"
   },
