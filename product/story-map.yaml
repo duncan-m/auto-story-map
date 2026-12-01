@@ -2516,6 +2516,29 @@ stories:
     sources:
       - docs/plans/delivery-metrics.md#8-display-cumulative-flow-and-bottlenecks
       - docs/plans/delivery-metrics.md#delivery-intelligence-mockup-084
+  - id: ESM-224
+    title: Combine the Analytics filters into one bar
+    activity: track
+    release: v0-8-4
+    status: planned
+    dependsOn:
+      - ESM-136
+      - ESM-138
+    jobs:
+      - get-oriented
+      - agree-first-release-plan
+    personas:
+      - founder
+      - pm-inheriting-project
+    summary: |-
+      Internal viewers get one filter bar on every Analytics view, with the same Release, Measure and Time menus in the same order, and a Shipped only switch.
+      Each view has grown its own menus, so the bar is busy and the same choice has different names on different views.
+      Done when: each view shows only the menus it uses on one row, choices carry across views, and every old Analytics link still opens the same view.
+      Not included: new measures or time ranges, or saving choices between visits.
+    sources:
+      - docs/plans/analytics-filters.md
+      - docs/plans/analytics-filters.md#ui-mockup
+      - docs/plans/analytics-filters-mockup.html
 
   # Proposed visual dependency map (planning only)
   - id: ESM-139
