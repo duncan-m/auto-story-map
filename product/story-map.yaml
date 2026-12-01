@@ -2520,6 +2520,49 @@ stories:
     sources:
       - docs/plans/delivery-metrics.md#8-display-cumulative-flow-and-bottlenecks
       - docs/plans/delivery-metrics.md#delivery-intelligence-mockup-084
+  - id: ESM-224
+    title: Combine the Analytics filters into one bar
+    activity: track
+    release: v0-8-4
+    status: planned
+    dependsOn:
+      - ESM-136
+      - ESM-138
+    jobs:
+      - get-oriented
+      - agree-first-release-plan
+    personas:
+      - founder
+      - pm-inheriting-project
+    summary: |-
+      Internal viewers get one filter bar on every Analytics view, with the same Release, Measure and Time menus in the same order, and a Shipped only switch.
+      Each view has grown its own menus, so the bar is busy and the same choice has different names on different views.
+      Done when: each view shows only the menus it uses on one row, choices carry across views, and every old Analytics link still opens the same view.
+      Not included: new measures or time ranges, or saving choices between visits.
+    sources:
+      - docs/plans/analytics-filters.md
+      - docs/plans/analytics-filters.md#ui-mockup
+      - docs/plans/analytics-filters-mockup.html
+  - id: ESM-226
+    title: Combine the story map filters into one menu
+    activity: explore
+    release: v0-8-4
+    status: planned
+    jobs:
+      - get-oriented
+      - agree-first-release-plan
+    personas:
+      - founder
+      - pm-inheriting-project
+    summary: |-
+      Internal viewers filter the Story map tab from one Filters menu that holds Status, For and Changed, with a chip under the bar for each filter that is on.
+      Today the bar has three filter menus labelled only by their values, such as Active, Everyone and All time, so the bar is busy and unclear.
+      Done when: the bar fits on one row, each filter that is on shows as a chip that removes it, and every story map link opens the same stories.
+      Not included: new filters, or the customer view's bar.
+    sources:
+      - docs/plans/analytics-filters.md#one-filters-menu-on-the-story-map
+      - docs/plans/analytics-filters.md#ui-mockup
+      - docs/plans/story-map-filters-mockup.html
 
   # Proposed visual dependency map (planning only)
   - id: ESM-139
