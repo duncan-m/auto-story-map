@@ -1,6 +1,6 @@
 # Plan: see earlier versions of the map
 
-Status: merged. ESM-113, ESM-114 and ESM-115 are merged. ESM-115's decisions and mockup were agreed by Duncan Malcolm, the repository owner, in chat on 1 December 2026. The work is ESM-113, ESM-114 and ESM-115 in the **0.8.2: Map versions, steps and audit** release of the map. The estimates are agreed.
+Status: shipped. Released in 0.8.4. ESM-113, ESM-114 and ESM-115 are shipped. ESM-115's decisions and mockup were agreed by Duncan Malcolm, the repository owner, in chat on 1 December 2026. The work is ESM-113, ESM-114 and ESM-115 in the **0.8.2: Map versions, steps and audit** release of the map. The estimates are agreed.
 
 The map already has a version every time it changes, because it lives in Git. But only an agent or someone at ease with Git can use those versions today: `story-map diff` compares the map with one ref, and the history file records each story's status changes. A product manager can't easily answer "what did the plan look like when we agreed 0.7.0?", "what changed in the map last month?" or "which stories did we drop since the last review?" without checking out an old commit.
 

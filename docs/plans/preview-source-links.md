@@ -1,6 +1,6 @@
 # Plan: link story sources in the local preview
 
-Status: merged. The work is ESM-195 in the **0.8.1: Dependency planning and graph** release of the map. Its estimate of 3 points is agreed. Duncan Malcolm, the repository owner, agreed approach (b), decisions A to E as proposed and the 3 points in chat on 30 November 2026. The route is in `src/preview-files.ts`, and its tests are in `test/preview-files.test.mjs`.
+Status: shipped. Released in 0.8.4. The work is ESM-195 in the **0.8.1: Dependency planning and graph** release of the map. Its estimate of 3 points is agreed. Duncan Malcolm, the repository owner, agreed approach (b), decisions A to E as proposed and the 3 points in chat on 30 November 2026. The route is in `src/preview-files.ts`, and its tests are in `test/preview-files.test.mjs`.
 
 `story-map preview` is often the first board a team sees, and the place an agent's new plan is checked before it is pushed. Its story panels show each source and the **Engineering overview** as plain `<code>`, because `resolveSources` in `src/react.tsx` only links `http:` and `https:` URLs, and a repository-relative path such as `docs/plans/released-lane.md#ui-mockup` needs a base URL. Unless the preview starts with `--source-base-url`, a reader can see that a story has a plan and a mockup, but can't open either.
 
