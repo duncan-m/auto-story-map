@@ -1726,7 +1726,9 @@ A story counts in the period when its history last moved it into the milestone, 
 What the numbers mean, which the view states:
 
 - **Points are velocity at the time** (ESM-133): each story's agreed `estimate` when it was completed, including one set in the commit that completed it. A story estimated only after it was completed is in no period's points, and the table counts it as “estimated later”. A history file from before 0.8.3 has no estimate changes, so points are then today's estimates, and the view says so.
-- **Velocity is a rate,** the points at the time a day, week or month, averaged over the whole periods the history covers. The period the history starts in, the one that holds today, and those before the history are left out, because they are not whole. With no whole period yet, the tile shows a dash rather than zero.
+- **Velocity is a rate,** the points at the time a day, week or month: the window's points over how much of it the history covers.
+  A period the history covers in part, such as the one it starts in, the one the file was made in or the current one, counts as that share, so 2 days of a week count as 2/7 of a week and do not drag the rate down.
+  When the history covers none of the window, the tile shows a dash rather than zero.
 - **Tokens and spend** are each story's values in the map today, from its [`tokens` and `estimatedCostUsd`](#record-the-tokens-used-on-a-story).
 - A story with no estimate or no tokens adds nothing to that total, and is never counted as zero. Each period shows how many of its stories have one, such as “1 of 3 estimated”, and a dash when none do.
 - **Periods outside the history are not known,** never zero: those before it starts, and those after the file was made. The chart hatches them, and the table groups each run in one row. The period the history starts in says from which day, the one the file was made in says to which day, and the current one says “so far”.

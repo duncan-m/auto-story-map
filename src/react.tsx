@@ -2747,13 +2747,16 @@ function deliveredFinding(analytics: StoryMapAnalytics, milestoneText: string, f
   return `${plural(totals.stories, "story was", "stories were")} ${milestoneText}, ${most}.`;
 }
 
-/** The velocity tile: points at the time a period, averaged over the whole periods the history covers. */
+/**
+ * The velocity tile: points at the time a period, over the periods the history covers, with a
+ * partly covered period counted as its share.
+ */
 function VelocityTile({ analytics, formats }: { analytics: StoryMapAnalytics; formats: AnalyticsFormats }) {
   const { rate, period } = analytics;
   const value = rate && rate.estimated > 0 ? formats.rate(rate.points) : "—";
-  const text = !rate
-    ? `no whole ${period} in the history yet`
-    : rate.estimated === 0 ? `no estimates, over ${plural(rate.periods, `whole ${period}`)}` : `points a ${period}, over ${plural(rate.periods, `whole ${period}`)}`;
+  const periods = rate && formats.rate(rate.periods);
+  const over = `over the ${periods} ${period}${periods === "1" ? "" : "s"} the history covers`;
+  const text = !rate ? `nothing in the history yet` : rate.estimated === 0 ? `no estimates, ${over}` : `points a ${period}, ${over}`;
   return <div className="esm-analytics-total"><dt>Velocity</dt><dd>{value}<small>{text}</small></dd></div>;
 }
 

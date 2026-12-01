@@ -94,9 +94,11 @@ export interface StoryMapAnalytics {
   /** Everything completed in the window. */
   totals: AnalyticsTotals;
   /**
-   * Velocity as a rate: the points at the time completed in each whole period the history covers,
-   * on average. Periods the history does not cover, the ones it starts or ends in and the one that
-   * holds `now` are left out, because they are not whole. Absent when no whole period is known.
+   * Velocity as a rate: the points at the time completed in the window, divided by how many periods
+   * of it the history covers. A period the history covers only in part, such as the one it starts
+   * in, the one the file was made in or the one that holds `now`, counts as that share of a period,
+   * so 2 days of a week count as 2/7 of a week. `periods` is that sum, so it can be fractional.
+   * Absent when the history covers none of the window.
    */
   rate?: { points: number; periods: number; stories: number; estimated: number };
   /** False when the history file has no values at the time, so points at the time are today's estimates. */
@@ -226,11 +228,27 @@ function windowBuckets(period: AnalyticsPeriod, now: number, weeks: AnalyticsWee
   });
 }
 
-/** Velocity as a rate: the average points at the time over whole periods. Undefined without any. */
-function velocityRate(whole: readonly AnalyticsTotals[]): StoryMapAnalytics["rate"] {
-  if (!whole.length) return undefined;
-  const sum = (field: "pointsAtTheTime" | "stories" | "estimatedAtTheTime") => whole.reduce((total, item) => total + item[field], 0);
-  return { points: sum("pointsAtTheTime") / whole.length, periods: whole.length, stories: sum("stories"), estimated: sum("estimatedAtTheTime") };
+/**
+ * How much of the period, from `start` to `end`, the history covers, from 0 to 1: from when it
+ * starts to the earlier of when the file was made and `now`.
+ */
+function bucketShare(start: number, end: number, now: number, knownFrom: number | undefined, generatedAt: number) {
+  if (knownFrom === undefined) return 0;
+  const covered = Math.min(end, now, generatedAt) - Math.max(start, knownFrom);
+  return Math.max(0, Math.min(1, covered / (end - start)));
+}
+
+/**
+ * Velocity as a rate: the points at the time completed in the periods the history covers, over the
+ * share of those periods it covers, so a partial period does not drag the rate down. Undefined when
+ * it covers none.
+ */
+function velocityRate(covered: readonly { totals: AnalyticsTotals; share: number }[]): StoryMapAnalytics["rate"] {
+  const known = covered.filter(item => item.share > 0);
+  const periods = known.reduce((total, item) => total + item.share, 0);
+  if (!periods) return undefined;
+  const sum = (field: "pointsAtTheTime" | "stories" | "estimatedAtTheTime") => known.reduce((total, item) => total + item.totals[field], 0);
+  return { points: sum("pointsAtTheTime") / periods, periods, stories: sum("stories"), estimated: sum("estimatedAtTheTime") };
 }
 
 /**
@@ -293,8 +311,9 @@ export function storyMapAnalytics(
     addStory(totals, story, estimateThen);
   }
 
-  const covered = buckets.map(bucket => ({ ...bucket, coverage: bucketCoverage(bucket.start, bucket.end, now, knownFrom, Date.parse(view.history.generatedAt)) }));
-  const rate = velocityRate(covered.filter(bucket => !bucket.coverage).map(bucket => bucket.totals));
+  const generatedAt = Date.parse(view.history.generatedAt);
+  const covered = buckets.map(bucket => ({ ...bucket, coverage: bucketCoverage(bucket.start, bucket.end, now, knownFrom, generatedAt) }));
+  const rate = velocityRate(covered.map(bucket => ({ totals: bucket.totals, share: bucketShare(bucket.start, bucket.end, now, knownFrom, generatedAt) })));
 
   return {
     period,

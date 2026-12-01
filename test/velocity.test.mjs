@@ -94,14 +94,19 @@ test("ESM-133: velocity counts each story's estimate when it was completed, once
   assert.equal(result.undated, 1);
 });
 
-test("ESM-133: velocity is a rate over the whole weeks the history covers, in an 8 or 12 week window", () => {
+test("ESM-133: velocity is a rate over the share of each week the history covers, in an 8 or 12 week window", () => {
   const result = analytics();
   assert.equal(result.buckets.length, 8);
   // Weeks that end before the history starts are not known; the week it starts in, and this week, are not whole.
   assert.deepEqual(result.buckets.map(bucket => bucket.coverage ?? "whole"), [
     "before-history", "before-history", "before-history", "before-history", "partial", "whole", "whole", "so-far",
   ]);
-  assert.deepEqual(result.rate, { points: 5.5, periods: 2, stories: 3, estimated: 2 });
+  // The partial weeks count as the share the history covers: Wed 4 Nov 10:00 to Mon 9 Nov is 110
+  // of 168 hours, and Mon 23 Nov to when the file was made, Fri 27 Nov 10:00, is 106.
+  const weeks = 110 / 168 + 2 + 106 / 168;
+  assert.ok(Math.abs(result.rate.periods - weeks) < 1e-9);
+  assert.ok(Math.abs(result.rate.points - 12 / weeks) < 1e-9);
+  assert.deepEqual([result.rate.stories, result.rate.estimated], [4, 3]);
   assert.equal(result.knownFrom, at(4));
 
   const twelve = analytics({ weeks: 12 });
@@ -110,8 +115,12 @@ test("ESM-133: velocity is a rate over the whole weeks the history covers, in an
   assert.equal(twelve.buckets.filter(bucket => bucket.coverage === "before-history").length, 8);
   // Days and months keep their windows.
   assert.equal(analytics({ period: "day", weeks: 12 }).buckets.length, 8);
-  // With no whole period yet, there is no rate rather than a rate of zero.
-  assert.equal(analytics({ period: "month" }).rate, undefined);
+  // A partial month counts as its share too: 4 to 27 November is 23 of 30 days.
+  const month = analytics({ period: "month" }).rate;
+  assert.ok(Math.abs(month.periods - 23 / 30) < 1e-9);
+  // With no history in the window, there is no rate rather than a rate of zero.
+  const empty = parseStoryMapHistory({ version: 1, generatedAt: at(27), complete: true, firstVersion: { commit: c(1), at: at(27, 11) }, events: [] });
+  assert.equal(storyMapAnalytics(getStoryMapForViewer(map, engineer, { history: empty }), { period: "week", now: new Date(at(27, 10)) }).rate, undefined);
 });
 
 test("ESM-133: the Delivered view puts its heading below the filters and shows velocity as points a week", () => {
@@ -120,7 +129,7 @@ test("ESM-133: the Delivered view puts its heading below the filters and shows v
   assert.match(html, /<\/form><\/div><div class="esm-analytics esm-analytics-part"><h3>Delivered<\/h3><p class="esm-analytics-intro">/);
   assert.match(html, /Hatched weeks are outside the history, so they are unknown, not zero\./);
   assert.match(html, /<strong>In the last 12 weeks:<\/strong> 4 stories were merged or shipped, 2 of them in the week of 9 Nov\./);
-  assert.match(html, /<dt>Velocity<\/dt><dd>5\.5<small>points a week, over 2 whole weeks<\/small><\/dd>/);
+  assert.match(html, /<dt>Velocity<\/dt><dd>3\.7<small>points a week, over the 3\.3 weeks the history covers<\/small><\/dd>/);
   assert.doesNotMatch(html, /<dt>Points<\/dt>/);
   assert.match(html, /Velocity counts the 3 of 4 stories that had an estimate when they were merged\. 1 more was estimated later, so it is not in velocity\./);
   // Weeks before the history are hatched in the chart and grouped in one table row, never zero.
@@ -147,8 +156,8 @@ test("ESM-133: periods after the history file was made are not known, and stay o
   assert.deepEqual(result.buckets.map(bucket => bucket.coverage ?? "whole"), [
     "before-history", "partial", "whole", "whole", "partial", "after-history", "after-history", "after-history",
   ]);
-  // The week the file was made in is not whole either, so velocity is over the same two weeks.
-  assert.deepEqual(result.rate, { points: 5.5, periods: 2, stories: 3, estimated: 2 });
+  // Weeks after the file was made add nothing, so velocity is over the same 3.3 weeks.
+  assert.deepEqual(result.rate, analytics().rate);
   const html = renderToStaticMarkup(createElement(StoryMapBoard, {
     map: getStoryMapPage(map, engineer, { history, searchParams: new URLSearchParams("view=analytics&period=week"), now: later }),
     now: later,
