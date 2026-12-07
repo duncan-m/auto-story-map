@@ -3702,7 +3702,9 @@ stories:
     title: Let agents confirm drafts a person approved in chat
     activity: review
     release: claude-code-plugin
-    status: in-progress
+    status: merged
+    tokens: 6615090
+    estimatedCostUsd: 2.74
     dependsOn:
       - ESM-197
       - ESM-110
