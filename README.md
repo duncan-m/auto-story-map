@@ -1,6 +1,8 @@
 # Auto Story Map
 Turn an existing repo into a visual product roadmap. See the user journey, what has shipped and what is planned, with links from stories to the pull requests and tests behind them. Your coding agent can draft the first map and help keep it current in the same PRs that ship features.
 
+The board runs inside your app behind your existing sign-in, so there are no extra accounts, and the map exports to JSON for agents, or to Lucidchart, Miro, Visio or a spreadsheet. See [Export the map](#export-the-map).
+
 [Explore the live map](https://autostorymap.com/demo/) · [Map your own repo](#map-your-own-repo)
 
 ## Map your own repo
@@ -18,7 +20,8 @@ npx story-map init
 
 ```text
 Draft the first product story map in product/story-map.yaml.
-Follow the first-run workflow in docs/story-map.md. Run npx story-map survey
+Follow the first-run workflow in docs/story-map.md, or in
+node_modules/auto-story-map/docs/story-map.md if the repo has no copy. Run npx story-map survey
 to see the repo's history, then read the docs, routes and tests for its
 main user journey. Group stories into releases and distinguish shipped work
 from plans. Link the evidence, flag uncertain statuses for my review, and run
