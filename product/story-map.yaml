@@ -655,6 +655,17 @@ releases:
         expected: Review lead time, scope change since baseline and observed flow in one place
         solves: Guessing delivery dates from recent commits or individual stories
         draft: true
+  - id: v0-8-6
+    title: "0.8.6: Board fixes"
+    summary: Small fixes to how the board behaves in the browser, found while using 0.8.4.
+    notes: |
+      Not agreed. A small release after 0.8.5 that ships the board fixes the repository owner raises, with the other recent fixes, so they do not wait for 0.9.0.
+      Plan: docs/plans/board-fixes.md
+    impact:
+      - metric: Board changes that move the page
+        expected: Switching tabs or views keeps the page where it was
+        solves: Losing your place each time you change tab or view
+        draft: true
   - id: claude-code-plugin
     title: "0.9.0: Claude Code plugin"
     summary: Teams install one Claude Code plugin that brings the story map skill, the MCP server, checks that run while Claude works, and commands to start a story and fill in its pull request.
@@ -3719,3 +3730,19 @@ stories:
       It leaves estimates and the map-approved label as they are.
     sources:
       - docs/story-map.md#confirm-a-draft
+  - id: ESM-228
+    title: Keep the page still when you switch tab or view
+    activity: explore
+    release: v0-8-6
+    status: planned
+    jobs:
+      - get-oriented
+    personas:
+      - founder
+    summary: |-
+      Readers can switch tab, or Analytics view or option, without the page jumping to the top.
+      Today each switch loads a new page, so a reader scrolled down to the tabs loses their place.
+      Done when: after a switch, the tabs or options stay where they were in the window, with focus on the chosen link.
+      Not included: the Filters menu.
+    sources:
+      - docs/plans/board-fixes.md#1-keep-the-page-still-when-you-switch-tab-or-view
