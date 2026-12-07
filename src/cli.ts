@@ -576,8 +576,9 @@ add
   common edit options in story-map help edit.
 
 release-impact
-  Adds an expected impact item to a release, always with draft: true. Only a
-  person confirms it, with story-map confirm. Takes the common edit options
+  Adds an expected impact item to a release, always with draft: true. A
+  person confirms it with story-map confirm, or an agent does with --approved
+  once they approve it in chat. Takes the common edit options
   in story-map help edit.
 
 release-baseline

@@ -290,7 +290,7 @@ test("ESM-116: story-map mcp serves the tools over standard input and output", a
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--read-only"], cwd: root, env, stderr: "pipe" }));
   t.after(() => client.close());
   assert.equal(client.getServerVersion().name, "story-map");
-  assert.match(client.getInstructions(), /only a person confirms them/);
+  assert.match(client.getInstructions(), /propose_edit never confirms them.*--approved once they approve each one in chat/);
   const { tools } = await client.listTools();
   assert.ok(!tools.some(tool => tool.name === "propose_edit"), "read-only");
   const response = await client.callTool({ name: "get_story", arguments: { ids: ["ESM-1"] } });
