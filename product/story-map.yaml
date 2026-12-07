@@ -655,6 +655,19 @@ releases:
         expected: Review lead time, scope change since baseline and observed flow in one place
         solves: Guessing delivery dates from recent commits or individual stories
         draft: true
+  - id: v0-8-5
+    title: "0.8.5: Approve drafts in chat"
+    summary: Agents confirm drafted jobs, persona context and release impact, and add the map-approved label, once a person approves the change in chat.
+    notes: |
+      Confirm a draft with story-map confirm --write --approved, quoting the person's words, and the approve-in-chat rule in the AGENTS.md template (ESM-227).
+      Teams that want a person at a terminal set settings.draftConfirmation: terminal.
+      Builds on ESM-110, confirming drafts from the command line, and ESM-197, approving map changes in chat.
+      Also includes the README updates for 0.8.4, a first-map quickstart in the README, a contributor guide, and dependency updates.
+    impact:
+      - metric: Approvals that send a person out of the chat to a terminal or GitHub
+        expected: "None, unless the map sets draftConfirmation: terminal"
+        solves: Agents blocked on drafts and estimates a person had already agreed in chat
+        draft: true
   - id: v0-8-6
     title: "0.8.6: Board fixes"
     summary: Small fixes to how the board behaves in the browser, found while using 0.8.4.
@@ -3712,8 +3725,8 @@ stories:
   - id: ESM-227
     title: Let agents confirm drafts a person approved in chat
     activity: review
-    release: claude-code-plugin
-    status: merged
+    release: v0-8-5
+    status: shipped
     tokens: 6615090
     estimatedCostUsd: 2.74
     dependsOn:

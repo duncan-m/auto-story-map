@@ -2,6 +2,17 @@
 
 All notable changes to `auto-story-map` are recorded here. The project follows [semantic versioning](https://semver.org). Before 1.0.0, a minor version can include breaking changes, and each one is listed with its upgrade steps.
 
+## 0.8.5
+
+0.8.5 lets agents confirm drafts, and add the `map-approved` label, once a person approves the change in chat, so nobody has to leave the conversation for a terminal or GitHub. Existing maps stay valid: a map that leaves the new setting out allows confirming in chat, and one that sets it to `terminal` keeps the old behaviour.
+
+- **Confirm a draft a person approved in chat:** `story-map confirm <ID> --write --approved "<their words>"` confirms a drafted job, persona context or release impact item without typing the ID back, and prints the approval for the agent to quote in the pull request. With `--format json`, it reports `written: true` and `approved`.
+- **Keep confirmations on a terminal:** a map that sets `settings.draftConfirmation: terminal` refuses `--approved`, so only a person at a terminal confirms drafts. `chat`, the default, allows it. Only `confirm` reads the setting: `pr-check` does not.
+- **Approve changes in chat in every host:** the `AGENTS.md` section gains the approve-in-chat rule, which was only in this repository's own `AGENTS.md`. Agents may add `map-approved` for each change a person approved in chat, quoting their words under **Story map changes**. `story-map upgrade` offers it.
+- **A clearer pr-check error:** a change that needs a person now says how to record an approval from chat, instead of only naming the label.
+
+Hosts upgrade with `npm install auto-story-map@0.8.5` and `npx --no-install story-map upgrade`, which offers the new rule and the guide's updated sections. Host code or tests that compare `pr-check`'s needs-a-person message text need its new wording.
+
 ## 0.8.4
 
 0.8.4 shows a release's dependencies, delivery order and progress, lets you read and switch to earlier versions of the map, and adds Analytics views for lead time, baselines and where work piles up. It brings together 0.8.1 to 0.8.3, which were not published on their own.

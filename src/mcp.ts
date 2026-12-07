@@ -83,7 +83,7 @@ export function createStoryMapMcpServer(options: StoryMapMcpServerOptions = {}):
     {
       instructions:
         "Tools for the repository's story map, product/story-map.yaml by default. Find a story with list_stories before adding one, and read get_story before changing it. " +
-        "propose_edit is a dry run unless you set write. Drafted jobs and impact items stay drafts: only a person confirms them, with story-map confirm in a terminal. " +
+        "propose_edit is a dry run unless you set write. Drafted jobs, persona context and impact items stay drafts: propose_edit never confirms them. A person confirms them with story-map confirm, or you do with story-map confirm --write --approved once they approve each one in chat. " +
         untrusted,
     },
   );
