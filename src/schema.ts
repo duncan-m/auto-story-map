@@ -96,7 +96,7 @@ function formatSchemas(strict: boolean) {
     solves: z.string().trim().min(1).max(300).optional().describe("Optional. The problem this addresses."),
     actual: z.string().trim().min(1).max(200).optional().describe("Optional. The measured result, added after shipping."),
     draft: z.boolean().optional()
-      .describe("true when an agent drafted this item and nobody has confirmed it yet. Only a person removes it."),
+      .describe("true when an agent drafted this item and nobody has confirmed it yet. A person removes it, or an agent they asked to in chat."),
   });
 
   const statementPart = (lead: string, guidance: string, example: string) => z.string().trim().min(1).max(jobStatementMaxLength)
@@ -115,7 +115,7 @@ function formatSchemas(strict: boolean) {
     motivation: statementPart("I want", "What they want to do in that moment, in their words, without naming a feature.", "to agree its scope in the PR that changes the map"),
     outcome: statementPart("so that", "What gets better for them and what is at stake if it does not.", "engineers and product start from the same list, rather than finding out at the demo that they meant different things"),
     draft: z.boolean().optional()
-      .describe("true when an agent drafted this job and nobody has confirmed it yet. Only a person removes it."),
+      .describe("true when an agent drafted this job and nobody has confirmed it yet. A person removes it, or an agent they asked to in chat."),
     steps: z.array(jobStep).max(jobStepsMaxItems).optional()
       .describe(`Optional. Up to ${jobStepsMaxItems} workflow steps, in order, each pointing to the activity where its stories live. Any job can have steps, not only the core job.`),
   }).describe("A job to be done: “When <situation>, I want <motivation>, so that <outcome>.” Internal only.");
@@ -129,7 +129,7 @@ function formatSchemas(strict: boolean) {
     constraints: z.array(contextLine).max(personaConstraintsMaxItems).optional()
       .describe(`Optional. Up to ${personaConstraintsMaxItems} constraints they work under, which change what a story can assume.`),
     draft: z.boolean().optional()
-      .describe("true when an agent drafted this context and nobody has confirmed it yet. Only a person removes it."),
+      .describe("true when an agent drafted this context and nobody has confirmed it yet. A person removes it, or an agent they asked to in chat."),
   }).describe("What success means to them, what they use today and their constraints. Needs at least one of success, usesToday and constraints. Internal only.");
 
   const persona = object({
@@ -198,6 +198,8 @@ function formatSchemas(strict: boolean) {
       .describe("How `story-map add` numbers a new story when --id is left out. next, the default, takes one after the highest number. lowest-free takes the lowest unused number above the lowest one in use. Both use the prefix most stories have and count cut stories, so an ID is never reused."),
     architectureDecisions: z.enum(["recommended", "required"]).optional()
       .describe("How `validate --plans` treats an open plan whose Architecture decisions section is missing, empty, still holds the scaffold's hints, or answers None: with no reason. recommended, the default, reports it as a notice, which never fails. required reports it as a warning, which fails with --strict. See Check the architecture section in plans in docs/story-map.md."),
+    draftConfirmation: z.enum(["chat", "terminal"]).optional()
+      .describe("Who may confirm a drafted job, persona context or impact item. chat, the default, lets an agent confirm one with `story-map confirm --write --approved <quote>` once a person has approved it in chat. terminal keeps confirming for a person at a terminal, who types the ID back. See Confirm a draft in docs/story-map.md."),
     upgrade: z.enum(["simple", "advanced"]).optional()
       .describe("How `story-map upgrade` reviews the set-up. simple shows what changes for the team and applies the recommended changes, keeping the host's own edits. advanced also shows each part's diff, to accept or keep one at a time. Leave it out until a person has chosen, and the review asks. --mode overrides it for one run. Set it with `story-map settings --upgrade`. See Choose simple or advanced mode in docs/story-map.md."),
   }).describe("Optional settings for everyone who views the map. Hosts can override them.");

@@ -613,7 +613,7 @@ test("ESM-117: init --skill writes the skill and a short pointer in AGENTS.md", 
   const agents = await readFile(join(root, "AGENTS.md"), "utf8");
   assert.match(agents, /^<!-- auto-story-map:start \S+ sha256:[0-9a-f]{64} -->\n## Story map\n/);
   assert.match(agents, /\[story map skill\]\(\.claude\/skills\/story-map\/SKILL\.md\)/);
-  assert.match(agents, /Never remove `draft` yourself/);
+  assert.match(agents, /Remove `draft`, or add the `map-approved` label, only for what the person approved in chat/);
   assert.match(agents, /story-map validate --check-sources product\/story-map\.yaml/);
   const full = await readFile(new URL("../templates/AGENTS.md", import.meta.url), "utf8");
   assert.ok(agents.split(/\s+/).length * 4 < full.split(/\s+/).length);
