@@ -1,11 +1,32 @@
 # Auto Story Map
-A live, Git-backed user story map that lives inside your app and stays up to date as you ship. Built in TypeScript, it maps your core user journey and stacks release slices from top to bottom—no separate whiteboard or manual grooming required.
+Turn an existing repo into a visual product roadmap. See the user journey, what has shipped and what is planned, with links from stories to the pull requests and tests behind them. Your coding agent can draft the first map and help keep it current in the same PRs that ship features.
 
-Because it sits directly inside your product, there are no extra accounts to manage. Access hooks straight into your existing sign-in, exposing the full internal map to engineer and super-admin roles out of the box with customizable permission rules.
+[Explore the live map](https://autostorymap.com/demo/) · [Map your own repo](#map-your-own-repo)
 
-Export the map as JSON and an agent can review your stories and tests and suggest what to build next, with notes in the file on where the data came from and what it leaves out. You can also export it to Lucidchart, Miro, Visio or a spreadsheet. See [Export the map](#export-the-map).
+## Map your own repo
 
-[Try the live demo](https://autostorymap.com/demo), which shows this library's own story map.
+From the root of your project, using Node.js 20 or newer, install Auto Story Map and create the starter files. The local board also needs React and React DOM, both at version 18 or both at version 19. If your project already has a supported pair, use it.
+
+```sh
+npm install auto-story-map
+# Run this line if your project needs React and React DOM for the preview.
+npm install react@19 react-dom@19
+npx story-map init
+```
+
+`init` writes a starter map. To draft a map of your actual product, open your coding agent in the same checkout and paste this prompt.
+
+```text
+Draft the first product story map in product/story-map.yaml.
+Follow the first-run workflow in docs/story-map.md. Run npx story-map survey
+to see the repo's history, then read the docs, routes and tests for its
+main user journey. Group stories into releases and distinguish shipped work
+from plans. Link the evidence, flag uncertain statuses for my review, and run
+npx story-map validate --check-sources product/story-map.yaml. If the repo
+already has its own map, keep it and ask me what I want to update.
+```
+
+Open the draft with `npx story-map preview`. Go to [the local board](http://127.0.0.1:4173/story-map), check a few cards against their sources, and review the proposed release order before you commit the map. See the [full first-run guide][first-run] for the survey, validation and review steps.
 
 ## Code checks
 
@@ -183,9 +204,7 @@ First it prints how Auto Story Map works and the list of parts. Simple mode, the
 
 For a repo that already has history, `npx story-map survey --format json` lists its release tags and changelog versions, its docs and their headings, and its open plans and `TODO` comments, for the agent to draft the map from. It reads and suggests only. See [Survey a repository](docs/story-map.md#survey-a-repository).
 
-Start an agent in the host repo and give it this task.
-
-> Populate `product/story-map.yaml` for this product using the [first-run workflow][first-run]. Survey the repository first, then start with the primary user journey and cite the evidence for each story. Use a [Markdown heading link][engineering-overview] where an engineering overview exists. Validate the map, open a few story cards if the host renders the board, and flag any uncertain release or status decisions for review.
+Use the [copyable agent prompt](#map-your-own-repo) to draft your map and review it locally.
 
 ## Read the map from the command line
 
@@ -258,7 +277,7 @@ You can’t edit the map in the deployed app. The map ships with each deployment
 
 ## Changes and releases
 
-See [the changelog][changelog] for what changed in each version and [the release steps][releasing] for publishing a new one. To work on the library itself, start with [the engineering overview][overview].
+See [the changelog][changelog] for what changed in each version and [the release steps][releasing] for publishing a new one. To work on the library itself, start with [Contributing](CONTRIBUTING.md) and [the engineering overview][overview].
 
 ## Licence
 
@@ -286,7 +305,6 @@ The [GNU Affero General Public License, version 3][license], in particular its s
 [upgrade]: https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#upgrade-to-070
 [upgrade-084]: https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#upgrade-to-084
 [upgrade-0711]: https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#upgrade-to-0711
-[engineering-overview]: https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#link-an-engineering-overview
 [delivery-plan]: https://github.com/duncan-m/auto-story-map/blob/main/docs/example-builder-estimate-plan.md
 [host]: https://github.com/duncan-m/auto-story-map/blob/main/example/host.mjs
 [changelog]: https://github.com/duncan-m/auto-story-map/blob/main/CHANGELOG.md
