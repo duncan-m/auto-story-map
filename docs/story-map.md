@@ -50,7 +50,7 @@ How Auto Story Map works in this repository
 To decide: whether to use delivery plans and the story ID policy.
 More: docs/story-map.md
 
-Parts of the set-up, from auto-story-map 0.8.4
+Parts of the set-up, from auto-story-map 0.8.5
 
 Part               State       Change
 AGENTS.md section  not added   add
@@ -78,9 +78,9 @@ In both modes, the product choices, [delivery plans](#choose-whether-to-use-deli
 
 | Part | Where the version is recorded |
 | --- | --- |
-| The story map section of `AGENTS.md` | The start marker: `<!-- auto-story-map:start 0.8.4 sha256:… -->` |
-| `docs/story-map.md` | A comment on the first line: `<!-- auto-story-map 0.8.4 sha256:… -->` |
-| `.github/workflows/story-map.yml` | A comment on the first line: `# auto-story-map 0.8.4 sha256:…` |
+| The story map section of `AGENTS.md` | The start marker: `<!-- auto-story-map:start 0.8.5 sha256:… -->` |
+| `docs/story-map.md` | A comment on the first line: `<!-- auto-story-map 0.8.5 sha256:… -->` |
+| `.github/workflows/story-map.yml` | A comment on the first line: `# auto-story-map 0.8.5 sha256:…` |
 
 The hash is `sha256:` and the SHA-256 of the part's body, with line endings evened out: for `AGENTS.md`, the text between the start marker's line and `<!-- auto-story-map:end -->`; for the guide and the workflow, everything after the first line. While the body still matches its hash, the part is as the package wrote it, so an upgrade can replace it safely. Once someone edits it, the hash no longer matches, and the edit is kept. Leave the markers in place, and edit the text around them as you like. Your own choices, such as `settings.plans`, stay in the map, not in these files.
 
@@ -90,7 +90,7 @@ In code, `readSetupFileVersion(part, text, known)` from `auto-story-map` reads a
 
 Once a part comes from an older version than the installed package, and the package has changed that part's template since, `story-map validate` prints one `setup-behind` notice, such as:
 
-> This repository's set-up is from 0.7.5, and the package is 0.8.4, which changes the story map section of AGENTS.md and docs/story-map.md. Run `story-map upgrade` to see what changes.
+> This repository's set-up is from 0.7.5, and the package is 0.8.5, which changes the story map section of AGENTS.md and docs/story-map.md. Run `story-map upgrade` to see what changes.
 
 It names every part that is behind, in one notice, and never fails validation, even with `--strict`. It stays quiet for a part that is current, missing, or unmarked and matching an earlier template that has not changed since. A part that matches no known template is from an unknown version, so it never triggers the notice either: run `story-map upgrade` to compare it. Your edits to a part do not matter here, only the version it came from. In code, `findSetupBehind(root)` returns the parts that are behind.
 
@@ -112,10 +112,10 @@ Kept as you have them: 1 part you edited, Guide. Run story-map upgrade --diff to
 To decide: whether to use delivery plans.
 More: docs/story-map.md#review-the-set-up-after-an-upgrade
 
-Set-up compared with auto-story-map 0.8.4
+Set-up compared with auto-story-map 0.8.5
 
 Part               State                            Change
-AGENTS.md section  outdated, from 0.7.5             replace with 0.8.4
+AGENTS.md section  outdated, from 0.7.5             replace with 0.8.5
 Guide              edited, from 0.7.5               none; your edits are kept
 CI workflow        edited and outdated, from 0.7.5  add the story-map diff step
 Story map skill    not added                        none; AGENTS.md has the full rules (see Install a story map skill)
@@ -237,7 +237,7 @@ More: docs/story-map.md#review-the-set-up-after-an-upgrade
 Changes:
 
 Part               Action   Change
-AGENTS.md section  replace  replace with 0.8.4
+AGENTS.md section  replace  replace with 0.8.5
 CI workflow        update   add the story-map diff step
 
 To ask the person, and record only their answer:
