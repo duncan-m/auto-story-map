@@ -662,7 +662,7 @@ releases:
       Confirm a draft with story-map confirm --write --approved, quoting the person's words, and the approve-in-chat rule in the AGENTS.md template (ESM-227).
       Teams that want a person at a terminal set settings.draftConfirmation: terminal.
       Builds on ESM-110, confirming drafts from the command line, and ESM-197, approving map changes in chat.
-      Also includes the README updates for 0.8.4 and dependency updates.
+      Also includes the README updates for 0.8.4, a first-map quickstart in the README, a contributor guide, and dependency updates.
     impact:
       - metric: Approvals that send a person out of the chat to a terminal or GitHub
         expected: "None, unless the map sets draftConfirmation: terminal"
