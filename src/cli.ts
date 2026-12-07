@@ -649,8 +649,9 @@ confirm
                      --approved is given.
   --approved <text>  With --write, save without the prompt, for an agent
                      whose person approved the draft in chat: give their
-                     words, and quote them in the PR. Refused when the map
-                     sets settings.draftConfirmation: terminal.
+                     words, and quote them in the PR. Use --approved=<text>
+                     for words that start with a hyphen. Refused when the
+                     map sets settings.draftConfirmation: terminal.
   --format json      Print the drafts and the change as JSON. Writes only
                      with --write and --approved.
   --map <path>       Map to edit. Defaults to product/story-map.yaml.

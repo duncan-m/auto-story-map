@@ -93,7 +93,7 @@
           ]
         },
         "draftConfirmation": {
-          "description": "Who may confirm a drafted job, persona context or impact item. chat, the default, lets an agent confirm one with `story-map confirm --write --approved <quote>` once a person has approved it in chat. terminal keeps confirming for a person at a terminal, who types the ID back. See Confirm a draft in docs/story-map.md.",
+          "description": "Who may confirm a drafted job, persona context or impact item. chat, the default, lets an agent confirm one with `story-map confirm --write --approved <quote>` once a person has approved it in chat. terminal keeps confirming for a person at a terminal, who types the ID back. Only `story-map confirm` reads it, not `pr-check`. See Confirm a draft in docs/story-map.md.",
           "type": "string",
           "enum": [
             "chat",
