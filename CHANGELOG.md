@@ -4,7 +4,7 @@ All notable changes to `auto-story-map` are recorded here. The project follows [
 
 ## 0.8.5
 
-0.8.5 lets agents confirm drafts, and add the `map-approved` label, once a person approves the change in chat, so nobody has to leave the conversation for a terminal or GitHub. Nothing breaks: a map that leaves the new setting out allows confirming in chat, and one that sets it to `terminal` keeps the old behaviour.
+0.8.5 lets agents confirm drafts, and add the `map-approved` label, once a person approves the change in chat, so nobody has to leave the conversation for a terminal or GitHub. Existing maps stay valid: a map that leaves the new setting out allows confirming in chat, and one that sets it to `terminal` keeps the old behaviour.
 
 - **Confirm a draft a person approved in chat:** `story-map confirm <ID> --write --approved "<their words>"` confirms a drafted job, persona context or release impact item without typing the ID back, and prints the approval for the agent to quote in the pull request. With `--format json`, it reports `written: true` and `approved`.
 - **Keep confirmations on a terminal:** a map that sets `settings.draftConfirmation: terminal` refuses `--approved`, so only a person at a terminal confirms drafts. `chat`, the default, allows it. Only `confirm` reads the setting: `pr-check` does not.
