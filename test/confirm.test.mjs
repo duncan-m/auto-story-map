@@ -135,6 +135,49 @@ test("ESM-110: --write refuses without a terminal and writes nothing", async t =
   assert.equal(run("confirm", "price-a-job", "--write", "--format", "json").status, 2);
 });
 
+const draftLineNumbers = () => map.split("\n").flatMap((line, index) => (line.trim().startsWith("draft: true") ? [index + 1] : []));
+const withSetting = value => map.replace("visibility: internal\n", `visibility: internal\nsettings:\n  draftConfirmation: ${value}\n`);
+
+test("ESM-227: --approved confirms without a terminal once a person approved in chat", async t => {
+  const { run, read } = await scratch(t);
+  const [, priceLine] = draftLineNumbers();
+  const result = run("confirm", "price-a-job", "--write", "--approved", "price-a-job reads right, confirm it");
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(await read(), withoutLines(priceLine));
+  assert.match(result.stderr, /Wrote product\/story-map\.yaml\./);
+  assert.match(result.stderr, /Approved in chat: “price-a-job reads right, confirm it”/);
+});
+
+test("ESM-227: JSON with --write and --approved writes and reports the approval", async t => {
+  const { run, read } = await scratch(t);
+  const impactLine = draftLineNumbers()[3];
+  const result = run("confirm", "r1", "--impact", "2", "--write", "--approved", "impact 2 is fine", "--format", "json");
+  assert.equal(result.status, 0, result.stderr);
+  const output = JSON.parse(result.stdout);
+  assert.equal(output.written, true);
+  assert.equal(output.approved, "impact 2 is fine");
+  assert.equal(await read(), withoutLines(impactLine));
+});
+
+test("ESM-227: settings.draftConfirmation: terminal refuses --approved and writes nothing", async t => {
+  const source = withSetting("terminal");
+  const { run, read } = await scratch(t, source);
+  const result = run("confirm", "price-a-job", "--write", "--approved", "fine");
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /draftConfirmation: terminal/);
+  assert.equal(await read(), source);
+  // chat, like leaving it out, lets the approval through.
+  const chat = await scratch(t, withSetting("chat"));
+  assert.equal(chat.run("confirm", "price-a-job", "--write", "--approved", "fine").status, 0);
+});
+
+test("ESM-227: --approved needs words and --write", async t => {
+  const { run, read } = await scratch(t);
+  assert.equal(run("confirm", "price-a-job", "--approved", "fine").status, 2);
+  assert.equal(run("confirm", "price-a-job", "--write", "--approved", "  ").status, 2);
+  assert.equal(await read(), map);
+});
+
 test("ESM-110: only the exact ID typed back confirms", async () => {
   const answer = text => async () => text;
   assert.equal(await personConfirms("price-a-job", answer("price-a-job\n")), true);

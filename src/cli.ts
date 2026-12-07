@@ -51,7 +51,7 @@ const usage = `Usage:
   story-map release-baseline <release ID> [--date <YYYY-MM-DD>] [common edit options]
   story-map settings [--plans <folder>|off] [--story-ids next|lowest-free] [--upgrade simple|advanced] [--architecture-decisions recommended|required] [common edit options]
   story-map plan [--map <path>] [--release <ID>] [<ID> ...]
-  story-map confirm [--format text|json] [--map <path>] [--write] <job ID> | <persona ID> | <release ID> --impact <n>|all | --all-in <persona ID>
+  story-map confirm [--format text|json] [--map <path>] [--write [--approved <text>]] <job ID> | <persona ID> | <release ID> --impact <n>|all | --all-in <persona ID>
   story-map preview [--port <n>] [--at <ref or date>] [--history <file>] [--tests-index <file>] [--source-base-url <url>] [--read-only] [<map.yaml>]
   story-map mcp [--root <path>] [--map <path>] [--read-only]
   story-map help [<command>]
@@ -332,8 +332,9 @@ actions
   Lists what the map is waiting for, as the board's Actions tab does: every
   validate warning about the map, grouped by kind, each with its line and the
   command that fixes it. Kinds marked "needs a person", such as drafts to
-  confirm and estimates to agree, are for people only. Agents act on the
-  others and leave these alone. Exits 0 whatever it finds.
+  confirm and estimates to agree, wait for a person. Agents act on the
+  others, and on these only once the person approves each in chat. Exits 0
+  whatever it finds.
 
   --format json      Print the groups and actions as JSON.
   --map <path>       Map to read. Defaults to product/story-map.yaml.
@@ -644,10 +645,15 @@ confirm
   --all-in <persona ID>
                      Confirm every drafted job of the persona.
   --write            Save, after you type the ID back. It needs a terminal,
-                     so it refuses when standard input is not one. Agents
-                     must never confirm drafts, and there is no way to skip
-                     the prompt.
-  --format json      Print the drafts and the change as JSON. Never writes.
+                     so it refuses when standard input is not one, unless
+                     --approved is given.
+  --approved <text>  With --write, save without the prompt, for an agent
+                     whose person approved the draft in chat: give their
+                     words, and quote them in the PR. Use --approved=<text>
+                     for words that start with a hyphen. Refused when the
+                     map sets settings.draftConfirmation: terminal.
+  --format json      Print the drafts and the change as JSON. Writes only
+                     with --write and --approved.
   --map <path>       Map to edit. Defaults to product/story-map.yaml.
 
   Exit codes: 0 for a dry run or a confirmed draft, 1 for a refusal or a

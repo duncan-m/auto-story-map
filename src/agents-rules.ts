@@ -45,6 +45,7 @@ export const agentsRules = {
   "jobs-to-be-done": { form: "full", title: "Tag stories with jobs to be done", openings: ["Tag each story you add or change"] },
   "outstanding-actions": { form: "full", title: "Find outstanding map work", openings: ["To find outstanding map work"] },
   "agreed-estimates": { form: "full", title: "Only agreed estimates", openings: ["A story's `estimate`"] },
+  "approve-in-chat": { form: "full", title: "Approve changes in chat", openings: ["`story-map pr-check` fails a PR whose agent-written commits"] },
   "record-tokens": { form: "full", title: "Record the tokens used", openings: ["When you open the pull request that finishes a story"] },
   "test-names": { form: "full", title: "Story IDs in test names", openings: ["When you add or change a test"] },
   "validate-after-change": { form: "full", title: "Validate after every map change", openings: ["Run `npx --no-install story-map validate"] },

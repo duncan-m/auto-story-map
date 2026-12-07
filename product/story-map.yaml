@@ -3698,3 +3698,24 @@ stories:
     notes: Needs a person with a paid Claude plan to submit it. Each version waits for a reviewer, because the plugin installs npm packages.
     sources:
       - docs/plans/claude-code-plugin.md#6-list-the-plugin-in-claudes-plugin-directory
+  - id: ESM-227
+    title: Let agents confirm drafts a person approved in chat
+    activity: review
+    release: claude-code-plugin
+    status: merged
+    tokens: 6615090
+    estimatedCostUsd: 2.74
+    dependsOn:
+      - ESM-197
+      - ESM-110
+    jobs:
+      - plan-and-build
+    personas:
+      - founder
+    summary: |-
+      For teams whose agents draft personas, jobs and release impact: confirming a draft meant the person typing its ID on a terminal, even after approving it in chat.
+      An agent may now confirm a draft once the person approves it in chat, quoting their words, and pr-check's error says how.
+      Projects that want the terminal step keep it with settings.draftConfirmation: terminal.
+      It leaves estimates and the map-approved label as they are.
+    sources:
+      - docs/story-map.md#confirm-a-draft

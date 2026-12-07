@@ -84,7 +84,7 @@ test("ESM-163: a change that needs a person fails only when an agent commit chan
   assert.equal(failed.passed, false);
   assert.deepEqual(rules(failed), [["estimate-changed", "S-1"]]);
   assert.deepEqual(failed.issues[0].path, ["stories", 0]);
-  assert.match(failed.issues[0].message, /^Estimate: none → 3\. Only a person should make this change.*aaaaaaa \(Claude\).*map-approved label\.$/);
+  assert.match(failed.issues[0].message, /^Estimate: none → 3\. A person must agree this change.*aaaaaaa \(Claude\).*If a person approved it in chat, quote their words.*add the map-approved label\..*make it themselves\.$/);
   assert.deepEqual(failed.agentCommits, [{ sha: agent.sha, agent: "Claude" }]);
 
   const approved = check(estimate, { commits: [agent], approved: true });

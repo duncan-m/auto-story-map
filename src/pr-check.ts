@@ -269,7 +269,7 @@ export function checkPullRequest(options: PrCheckOptions): PrCheckResult {
         severity: "error",
         ...changePath(change, after),
         rule: change.rule,
-        message: `${needsPersonLabels[change.rule]}: ${change.change}. Only a person should make this change, and the map was changed in commits written with an agent: ${shown}${more}. Have a person make it, or approve it with the map-approved label.`,
+        message: `${needsPersonLabels[change.rule]}: ${change.change}. A person must agree this change, and the map was changed in commits written with an agent: ${shown}${more}. If a person approved it in chat, quote their words under it in the PR's Story map changes section and add the map-approved label. Otherwise ask them to approve it, or to make it themselves.`,
       });
     }
   }

@@ -92,6 +92,14 @@
             "required"
           ]
         },
+        "draftConfirmation": {
+          "description": "Who may confirm a drafted job, persona context or impact item. chat, the default, lets an agent confirm one with `story-map confirm --write --approved <quote>` once a person has approved it in chat. terminal keeps confirming for a person at a terminal, who types the ID back. Only `story-map confirm` reads it, not `pr-check`. See Confirm a draft in docs/story-map.md.",
+          "type": "string",
+          "enum": [
+            "chat",
+            "terminal"
+          ]
+        },
         "upgrade": {
           "description": "How `story-map upgrade` reviews the set-up. simple shows what changes for the team and applies the recommended changes, keeping the host's own edits. advanced also shows each part's diff, to accept or keep one at a time. Leave it out until a person has chosen, and the review asks. --mode overrides it for one run. Set it with `story-map settings --upgrade`. See Choose simple or advanced mode in docs/story-map.md.",
           "type": "string",
@@ -158,7 +166,7 @@
                 }
               },
               "draft": {
-                "description": "true when an agent drafted this context and nobody has confirmed it yet. Only a person removes it.",
+                "description": "true when an agent drafted this context and nobody has confirmed it yet. A person removes it, or an agent they asked to in chat.",
                 "type": "boolean"
               }
             },
@@ -195,7 +203,7 @@
                   "description": "Written without its lead word, which the board adds: “so that …”. What gets better for them and what is at stake if it does not. Such as “engineers and product start from the same list, rather than finding out at the demo that they meant different things”."
                 },
                 "draft": {
-                  "description": "true when an agent drafted this job and nobody has confirmed it yet. Only a person removes it.",
+                  "description": "true when an agent drafted this job and nobody has confirmed it yet. A person removes it, or an agent they asked to in chat.",
                   "type": "boolean"
                 },
                 "steps": {
@@ -437,7 +445,7 @@
                   "maxLength": 200
                 },
                 "draft": {
-                  "description": "true when an agent drafted this item and nobody has confirmed it yet. Only a person removes it.",
+                  "description": "true when an agent drafted this item and nobody has confirmed it yet. A person removes it, or an agent they asked to in chat.",
                   "type": "boolean"
                 }
               },
