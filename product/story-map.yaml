@@ -3778,7 +3778,9 @@ stories:
     title: Merge parallel map changes story by story
     activity: plan
     release: v0-8-6
-    status: in-progress
+    status: merged
+    tokens: 14139772
+    estimatedCostUsd: 5.87
     jobs:
       - update-the-map
     summary: |-
