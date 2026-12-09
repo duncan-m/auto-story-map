@@ -139,7 +139,12 @@ Next, ask an agent in this repository to populate the map:
   status decisions for review.${asks.length ? `
   Then ask me ${asks.join(" and ")},
   linking to the guide sections listed above, and record my answers with
-  \`story-map settings\`.` : ""}`);
+  \`story-map settings\`.` : ""}
+
+If several agents or branches change the map at once, merge it story by story
+so their pull requests stop clashing: commit the .gitattributes line and set up
+each clone once with story-map merge-driver --install. See "Merge map changes
+story by story" in docs/story-map.md.`);
   },
 });
 

@@ -18,6 +18,12 @@ npm test
 
 Run `npm run demo` and open [the local story map](http://127.0.0.1:4173/story-map) to try the library's own map. Use a full clone so the demo can read its history.
 
+The repository's `.gitattributes` merges `product/story-map.yaml` story by story. To turn that on in your clone, run this once after the build:
+
+```sh
+node dist/cli.js merge-driver --install --command "node dist/cli.js"
+```
+
 ## Open a pull request
 
 1. Make your change on a descriptive branch, such as `docs/clarify-preview-setup`.

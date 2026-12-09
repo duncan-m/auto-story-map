@@ -1664,6 +1664,44 @@ Claims are shared with everyone who can read the remote. `--agent` names the age
 
 In code, `claimStory(source, id, options)`, `listStoryClaims(options)` and `releaseStoryClaim(id, options)` do the same, and throw `StoryClaimHeldError`, with the `claim` in the way, when someone else holds it.
 
+## Merge map changes story by story
+
+When several agents or branches change the map at once, Git merges it line by line, so two pull requests that each add a story at the end of the stories clash, though they touch different stories. A story map merge driver merges it story by story instead. Stories, activities, releases, personas and jobs are matched by ID, and settings and each story's fields by key, so:
+
+- Stories added on both sides are both kept, ours first, and a story added on one side stays after the story it followed.
+- Changes to different stories, or to different fields of one story, are each taken. Sources, jobs and dependencies added on both sides are all kept.
+- Each side's lines are kept as written, with their comments and formatting.
+- Git still stops with conflict markers when both sides change the same field of one story differently, such as two statuses, or add the same story ID with different content. The markers surround only that field, or that story. Resolve it by hand, then run `story-map validate`.
+
+The status history reads each commit's map, so a merged map dates every status change as before. A map the driver cannot split, such as one with Windows line endings or one story ID listed twice, is merged line by line as Git would.
+
+**Set it up.** Run this once in each clone, and commit `.gitattributes`:
+
+```bash
+npx --no-install story-map merge-driver --install
+```
+
+It adds `product/story-map.yaml merge=story-map` to `.gitattributes`, or the path given with `--map`, and sets the driver in the clone's Git config:
+
+```bash
+git config merge.story-map.name "Auto Story Map: merge the story map story by story"
+git config merge.story-map.driver "npx --no-install story-map merge-driver %O %A %B %L %P"
+```
+
+Git config is not committed, so each clone, and each CI job or agent sandbox with its own clone, runs `--install` once. Worktrees of one clone share it. A clone without the config ignores the `.gitattributes` line and merges line by line, as before. If the driver's command fails, such as before `npm install` in a fresh clone, Git reports a conflict and leaves your side of the map without markers: run `story-map resolve` on it, as below, rather than adding it as it is.
+
+**GitHub still shows a conflict.** GitHub's merge button and its conflict check ignore merge drivers, so a pull request whose map clashes with main still shows as conflicting there. Merge main into its branch locally, where the driver runs, and push:
+
+```bash
+git fetch origin
+git merge origin/main
+git push
+```
+
+A rebase onto `origin/main` works too. When a merge or rebase has already stopped with conflict markers in the map, because the driver was not set up, `npx --no-install story-map resolve product/story-map.yaml` merges it again story by story, from the base, ours and theirs versions Git keeps for the file. It exits 1 if conflicts are left. Check the result with `story-map validate`, then `git add` it and continue.
+
+**Undo it** by removing the line from `.gitattributes`. The driver changes no saved format, so the map stays the same either way.
+
 ## Serve the map over MCP
 
 `story-map mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io) server over standard input and output, for agents that call tools rather than run commands. It needs the MCP SDK, an optional peer dependency that only this command loads:

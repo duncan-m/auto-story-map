@@ -3774,3 +3774,19 @@ stories:
       a before-and-after screenshot for UI changes, and a one-line Architecture note. The map still gets the status and a short summary.
       Done when the AGENTS.md template, the skill, the guide and this repository's AGENTS.md say so.
       Bigger work and the plan format are unchanged.
+  - id: ESM-231
+    title: Merge parallel map changes story by story
+    activity: plan
+    release: v0-8-6
+    status: in-progress
+    jobs:
+      - update-the-map
+    summary: |-
+      Teams running several agents open pull requests that each change the map, and two that each add a story clash.
+      A Git merge driver now merges the map story by story, keeping comments and formatting.
+      Only a field both sides changed differently, or one ID added twice, still conflicts.
+      Done when four pull requests from one commit merge cleanly.
+      GitHub's merge button ignores merge drivers, so merge main into a branch locally.
+    notes: "Chosen over keeping the map in several files (ESM-229), which stays open as a fallback. Touches no saved format: undo it by removing the .gitattributes line."
+    sources:
+      - docs/story-map.md#merge-map-changes-story-by-story

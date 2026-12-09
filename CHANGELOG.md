@@ -2,6 +2,12 @@
 
 All notable changes to `auto-story-map` are recorded here. The project follows [semantic versioning](https://semver.org). Before 1.0.0, a minor version can include breaking changes, and each one is listed with its upgrade steps.
 
+## Unreleased
+
+- **Merge the map story by story:** `story-map merge-driver` is a Git merge driver for the story map. It matches stories, activities, releases, personas and jobs by ID and fields by key, so pull requests that add different stories, or change different stories or fields, merge cleanly, keeping each side's lines and comments. It conflicts only where both sides changed the same field differently, or added one ID with different content. `story-map merge-driver --install` adds `product/story-map.yaml merge=story-map` to `.gitattributes` and sets the driver in the clone's Git config. GitHub's merge button ignores merge drivers, so merge main into a branch locally. See [Merge map changes story by story](docs/story-map.md#merge-map-changes-story-by-story).
+- **Resolve a map full of conflict markers:** `story-map resolve <file>` merges a map that a merge or rebase stopped on, story by story, from the versions Git keeps for it.
+- The `AGENTS.md` section tells agents to run `story-map resolve` when a merge stops on the map, and `story-map upgrade` offers it. `init` mentions the driver.
+
 ## 0.8.5
 
 0.8.5 lets agents confirm drafts, and add the `map-approved` label, once a person approves the change in chat, so nobody has to leave the conversation for a terminal or GitHub. Existing maps stay valid: a map that leaves the new setting out allows confirming in chat, and one that sets it to `terminal` keeps the old behaviour.
