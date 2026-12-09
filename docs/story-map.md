@@ -408,7 +408,7 @@ The save goes to the preview's `POST /api/story-map/edit`, which accepts only st
 
 ## Write a delivery plan
 
-A delivery plan is a Markdown document, kept in the repository, for one piece of work that spans several stories, changes the UI or needs a decision. It is what [Where an edit belongs](#where-an-edit-belongs) means by “the delivery plan”, and what a story's `sources` link to as its [Engineering overview](#link-an-engineering-overview).
+A delivery plan is a Markdown document, kept in the repository, for one piece of work that spans several stories, adds a screen or a flow, or needs a decision. It is what [Where an edit belongs](#where-an-edit-belongs) means by “the delivery plan”, and what a story's `sources` link to as its [Engineering overview](#link-an-engineering-overview).
 
 ### Choose whether to use delivery plans
 
@@ -416,11 +416,11 @@ Plans are optional. They let reviewers see what is new and what was already ther
 
 Nothing changes until a person chooses. While the map's `settings.plans` is left out, `story-map init`, `story-map validate` and the `AGENTS.md` section ask an agent to put this question to the person, word for word:
 
-> Auto Story Map can keep a delivery plan in this repository for each piece of work that spans several stories, changes the UI or needs a decision. Each plan names its stories, what they build on, a mockup for UI changes, open decisions, what was left out and the effort. See [Write a delivery plan](docs/story-map.md#write-a-delivery-plan), and an example in `node_modules/auto-story-map/docs/example-builder-estimate-plan.md`. Do you want to use delivery plans here? If so, which folder should they go in? The default is `docs/plans`.
+> Auto Story Map can keep a delivery plan in this repository for each piece of work that spans several stories, adds a screen or a flow, or needs a decision. Small work, such as a bug fix or a tweak, needs one only if you ask. Each plan names its stories, what they build on, a mockup for UI changes, open decisions, what was left out and the effort. See [Write a delivery plan](docs/story-map.md#write-a-delivery-plan), and an example in `node_modules/auto-story-map/docs/example-builder-estimate-plan.md`. Do you want to use delivery plans here? If so, which folder should they go in? The default is `docs/plans`.
 
 Record the answer the person gives, and only that answer:
 
-- **Yes**: `npx --no-install story-map settings --plans docs/plans --write`, with the folder they chose. Agents then write a plan there for work bigger than a small fix, and `validate --check-sources` checks the story IDs in it.
+- **Yes**: `npx --no-install story-map settings --plans docs/plans --write`, with the folder they chose. Agents then write a plan there for work that spans several stories, adds a screen or a flow, or needs a decision, and ask before planning [small work](#planning-is-optional-for-small-work). `validate --check-sources` checks the story IDs in the folder.
 - **No**: `npx --no-install story-map settings --plans off --write`. Nothing asks again.
 - **Not now**: change nothing. The setting stays unset, so the next session asks again.
 
@@ -432,6 +432,19 @@ settings:
 ```
 
 `validate` reports an unset choice as a `notice`, a question for a person rather than a problem with the map. It is printed first, as `notice:` in text and a `::notice` annotation with `--format github`, and counted apart from warnings. It never fails validation, even with `--strict`.
+
+### Planning is optional for small work
+
+Small work needs no plan unless the person wants one. Before you start it, ask them in a line, such as “This is a small change. Do you want a delivery plan for it, or shall I go straight to the PR?”, and follow their answer. If they have already said, don't ask again. Small work is:
+
+- a bug fix, or a wording, colour or layout tweak;
+- adding, moving or removing controls on a screen that already exists;
+- a settings, dependency, build or ops change;
+- anything the person calls minor, quick or a tweak.
+
+Without a plan, the pull request description covers it: what changed and why, a before-and-after screenshot for a UI change, and a one-line **Architecture** note, as [Record architecture decisions](#record-architecture-decisions) shows. The map still gets updated: the story's status and a short summary, with no plan section in its `sources`.
+
+Work that spans several stories, adds a screen or a flow, or needs a decision still gets a plan. So does any change that makes a consequential [architecture decision](#record-architecture-decisions), however small it looks. When it is unclear which kind of work a change is, ask.
 
 ### The parts of a plan
 

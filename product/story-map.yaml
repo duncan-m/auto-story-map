@@ -3759,3 +3759,16 @@ stories:
       Not included: the Filters menu.
     sources:
       - docs/plans/board-fixes.md#1-keep-the-page-still-when-you-switch-tab-or-view
+  - id: ESM-230
+    title: Let the person skip a plan for small work
+    activity: set-up
+    release: v0-8-6
+    status: in-progress
+    jobs:
+      - plan-and-build
+    summary: |-
+      Agents wrote delivery plans for small work, such as a wording fix or a new button.
+      Now they ask whether the person wants one. Without one, the PR covers what changed and why,
+      a before-and-after screenshot for UI changes, and a one-line Architecture note. The map still gets the status and a short summary.
+      Done when the AGENTS.md template, the skill, the guide and this repository's AGENTS.md say so.
+      Bigger work and the plan format are unchanged.
