@@ -442,7 +442,7 @@ Small work needs no plan unless the person wants one. Before you start it, ask t
 - a settings, dependency, build or ops change;
 - anything the person calls minor, quick or a tweak.
 
-Without a plan, the pull request description covers it: what changed and why, a before-and-after screenshot for a UI change, and a one-line **Architecture** note, as [Record architecture decisions](#record-architecture-decisions) shows. The map still gets updated: the story's status and a short summary, with no plan section in its `sources`.
+Without a plan, the pull request description covers it: what changed and why, a before-and-after screenshot for a UI change, and a one-line **Architecture** note, as [Record architecture decisions](#record-architecture-decisions) shows. When the work has a story, the map still gets updated: its status and a short summary, with no plan section in its `sources`. Maintenance with no story can leave the map alone, as [Where an edit belongs](#where-an-edit-belongs) says.
 
 Work that spans several stories, adds a screen or a flow, or needs a decision still gets a plan. So does any change that makes a consequential [architecture decision](#record-architecture-decisions), however small it looks. When it is unclear which kind of work a change is, ask.
 

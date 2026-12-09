@@ -298,8 +298,12 @@ test("ESM-230: agents ask before planning small work, in the guide, the AGENTS.m
   const agents = await readFile(new URL("templates/AGENTS.md", packageRoot), "utf8");
   const { skillFile } = await import("../dist/init.js");
   const skill = await skillFile();
-  for (const text of [agents, skill]) {
-    assert.match(text, /ask (whether they want a plan|them before you start)/);
+  const start = skill.indexOf("## Delivery plans in detail");
+  const detail = skill.slice(start, skill.indexOf("\n## ", start + 1));
+  for (const text of [agents, detail]) {
+    assert.match(text, /ask (whether they want a plan|them before you start), unless they have already said/);
+    assert.match(text, /consequential architecture decision still gets a plan/);
+    assert.match(text, /when the work has a story, the map still gets its status/);
     assert.match(text, /docs\/story-map\.md#planning-is-optional-for-small-work/);
     assert.match(text, /one-line \*\*Architecture\*\* note/);
   }
