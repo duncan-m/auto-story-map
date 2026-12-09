@@ -3763,7 +3763,9 @@ stories:
     title: Let the person skip a plan for small work
     activity: set-up
     release: v0-8-6
-    status: in-progress
+    status: merged
+    tokens: 4460401
+    estimatedCostUsd: 1.99
     jobs:
       - plan-and-build
     summary: |-
