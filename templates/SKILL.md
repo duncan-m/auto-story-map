@@ -49,6 +49,7 @@ npx --no-install story-map story <ID>
 npx --no-install story-map releases
 npx --no-install story-map evidence <ID>
 npx --no-install story-map claim <ID> --agent <name>
+npx --no-install story-map resolve product/story-map.yaml
 npx --no-install story-map edit <ID> --status in-progress
 npx --no-install story-map add --title <text> --activity <ID> --release <ID>
 npx --no-install story-map plan <ID...>

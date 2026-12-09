@@ -10,6 +10,7 @@ import exportMap from "./commands/export.js";
 import history from "./commands/history.js";
 import init from "./commands/init.js";
 import mcp from "./commands/mcp.js";
+import { mergeDriver, resolve } from "./commands/merge.js";
 import plan from "./commands/plan.js";
 import prCheck from "./commands/pr-check.js";
 import preview from "./commands/preview.js";
@@ -54,6 +55,9 @@ const usage = `Usage:
   story-map confirm [--format text|json] [--map <path>] [--write [--approved <text>]] <job ID> | <persona ID> | <release ID> --impact <n>|all | --all-in <persona ID>
   story-map preview [--port <n>] [--at <ref or date>] [--history <file>] [--tests-index <file>] [--source-base-url <url>] [--read-only] [<map.yaml>]
   story-map mcp [--root <path>] [--map <path>] [--read-only]
+  story-map merge-driver <base> <ours> <theirs> [<marker size>] [<path>]
+  story-map merge-driver --install [--map <path>] [--command <command>]
+  story-map resolve <file>
   story-map help [<command>]
 
 init
@@ -702,11 +706,43 @@ mcp
                      product/story-map.yaml.
   --read-only        Leaves out propose_edit and claim_story.
 
+merge-driver
+  Merges the story map story by story, for Git to run as a merge driver on
+  its %O, %A and %B files, so that pull requests that each add or change
+  different stories stop clashing. It matches stories, activities, releases,
+  personas and their jobs by ID, and settings and other fields by key, and
+  writes the result over <ours>, keeping each side's lines and comments as
+  written. Two sides that add different stories keep both, ours first.
+  Changes to different stories, or to different fields of one story, are
+  each taken. It exits 1 with conflict markers only around a field both
+  sides changed differently, or a story ID both sides added with different
+  content. A map it cannot split, such as one with Windows line endings, is
+  merged line by line as git merge-file does.
+
+  --install          Adds "<map> merge=story-map" to .gitattributes and sets
+                     merge.story-map.driver in this clone's Git config. Run
+                     it once in each clone, and commit .gitattributes.
+                     GitHub's merge button ignores merge drivers, so merge
+                     or rebase the pull request's branch on main locally.
+  --map <path>       Map to install the driver for. Defaults to
+                     product/story-map.yaml.
+  --command <command>
+                     How Git runs story-map. Defaults to node and the path
+                     of this installed story-map, as Git runs drivers from
+                     the repository's top level.
+
+resolve
+  Merges a story map that a merge or rebase left with conflict markers,
+  story by story as merge-driver does, from the base, ours and theirs
+  versions Git keeps for it. Use it when the driver was not installed for
+  the merge. It exits 1 when conflicts are left, and 2 when Git has no
+  conflict in progress for the file. Stage the file with git add yourself.
+
 help
   Prints this text, or just the section for <command>.`;
 
 // biome-ignore lint/suspicious/noExplicitAny: each command has its own options type, and Command is invariant in it, so no narrower type holds them all.
-const commands: Record<string, Command<any>> = { init, upgrade, validate, diff, versions, "pr-check": prCheck, history, tests, export: exportMap, story, stories, releases, actions, evidence, brief, survey, claim, claims, unclaim, tokens, preview, mcp, edit, add, "release-impact": releaseImpact, "release-baseline": releaseBaseline, settings, plan, confirm };
+const commands: Record<string, Command<any>> = { init, upgrade, validate, diff, versions, "pr-check": prCheck, history, tests, export: exportMap, story, stories, releases, actions, evidence, brief, survey, claim, claims, unclaim, tokens, preview, mcp, "merge-driver": mergeDriver, resolve, edit, add, "release-impact": releaseImpact, "release-baseline": releaseBaseline, settings, plan, confirm };
 
 /** The usage line and section for one command, or null for an unknown one. */
 function commandUsage(name: string): string | null {
