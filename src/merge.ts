@@ -194,7 +194,8 @@ function fieldParts(text: string, indent: number) {
   const all = lines(text);
   const start = all.findIndex(line => keyOf(line, indent) !== null);
   const keyLine = all[start];
-  const afterColon = keyLine.slice(keyLine.indexOf(":", indent) + 1).replace(/(^|\s)#.*$/, "").trim();
+  const keyEnd = indent + (keyPattern.exec(keyLine.slice(indent))?.[0].length ?? 0);
+  const afterColon = keyLine.slice(keyEnd).replace(/(^|\s)#.*$/, "").trim();
   const rest = all.slice(start + 1);
   const first = rest.find(line => !isBlank(line) && !isComment(line));
   return {

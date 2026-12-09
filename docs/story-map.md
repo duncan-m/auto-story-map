@@ -1675,20 +1675,20 @@ When several agents or branches change the map at once, Git merges it line by li
 
 The status history reads each commit's map, so a merged map dates every status change as before. A map the driver cannot split, such as one with Windows line endings or one story ID listed twice, is merged line by line as Git would.
 
-**Set it up.** Run this once in each clone, and commit `.gitattributes`:
+**Set it up.** Run this once in each clone, from the folder where the package is installed, and commit `.gitattributes`:
 
 ```bash
 npx --no-install story-map merge-driver --install
 ```
 
-It adds `product/story-map.yaml merge=story-map` to `.gitattributes`, or the path given with `--map`, and sets the driver in the clone's Git config:
+It adds `product/story-map.yaml merge=story-map` to `.gitattributes`, or the path given with `--map`, and sets the driver in the clone's Git config. Git runs merge drivers from the repository's top level, so the driver runs the installed `story-map` by its full path, which also works when the package is installed in a subfolder. Pass `--command` to run it another way:
 
 ```bash
 git config merge.story-map.name "Auto Story Map: merge the story map story by story"
-git config merge.story-map.driver "npx --no-install story-map merge-driver %O %A %B %L %P"
+git config merge.story-map.driver 'node "<path to node_modules>/auto-story-map/dist/cli.js" merge-driver %O %A %B %L'
 ```
 
-Git config is not committed, so each clone, and each CI job or agent sandbox with its own clone, runs `--install` once. Worktrees of one clone share it. A clone without the config ignores the `.gitattributes` line and merges line by line, as before. If the driver's command fails, such as before `npm install` in a fresh clone, Git reports a conflict and leaves your side of the map without markers: run `story-map resolve` on it, as below, rather than adding it as it is.
+Git config is not committed, so each clone, and each CI job or agent sandbox with its own clone, runs `--install` once. Worktrees of one clone share it. A clone without the config ignores the `.gitattributes` line and merges line by line, as before. If the driver's command cannot run, such as before `npm install` in a fresh clone or after the package folder moves, Git reports a conflict and leaves your side of the map without markers: run `story-map resolve` on it, as below, rather than adding it as it is.
 
 **GitHub still shows a conflict.** GitHub's merge button and its conflict check ignore merge drivers, so a pull request whose map clashes with main still shows as conflicting there. Merge main into its branch locally, where the driver runs, and push:
 

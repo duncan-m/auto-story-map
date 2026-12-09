@@ -299,5 +299,5 @@ test("ESM-231: merge-driver --install writes the .gitattributes line once and se
   assert.match(first, /Added to \.gitattributes: product\/story-map\.yaml merge=story-map/);
   storyMapOk("merge-driver", "--install");
   assert.equal(await readFile(join(root, ".gitattributes"), "utf8"), "*.png binary\nproduct/story-map.yaml merge=story-map\n");
-  assert.equal(ok(["config", "merge.story-map.driver"]).trim(), "npx --no-install story-map merge-driver %O %A %B %L %P");
+  assert.equal(ok(["config", "merge.story-map.driver"]).trim(), `node "${cli}" merge-driver %O %A %B %L`);
 });

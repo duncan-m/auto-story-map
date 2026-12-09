@@ -1,13 +1,23 @@
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative, resolve as resolvePath, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { mergeStoryMaps } from "../merge.js";
 import { ArgumentError, count, defineCommand, escapeText, optionValue } from "./shared.js";
 
 /** The name Git knows the driver by, in `merge=story-map` and `merge.story-map.driver`. */
 export const mergeDriverName = "story-map";
-const defaultCommand = "npx --no-install story-map";
+/**
+ * Git runs merge drivers from the repository's top level, where `npx` may not find the package,
+ * such as when it is installed in a subfolder. So the driver runs this installed CLI by its path.
+ * Git config is per clone, so the absolute path never leaves the machine.
+ */
+function defaultCommand() {
+  const cli = fileURLToPath(new URL("../cli.js", import.meta.url));
+  if (/["$`\\]/.test(cli)) throw new ArgumentError("the story-map path has a character a Git command cannot quote, so pass --command");
+  return `node "${cli}"`;
+}
 
 function git(args: string[], cwd = process.cwd()) {
   return spawnSync("git", args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
@@ -61,7 +71,13 @@ async function install(options: InstallOptions) {
     return;
   }
   const root = top.stdout.trim();
-  const pattern = relative(root, resolvePath(options.map)).split(sep).join("/");
+  // Both sides resolved, so a checkout reached through a symbolic link still gives a path inside the root.
+  const pattern = relative(await realpath(root), resolvePath(await realpath(process.cwd()), options.map)).split(sep).join("/");
+  if (pattern.startsWith("../")) {
+    console.error(`story-map: ${escapeText(options.map)} is outside the repository`);
+    process.exitCode = 2;
+    return;
+  }
   const attributesPath = join(root, ".gitattributes");
   const attributes = await readFile(attributesPath, "utf8").catch(() => "");
   const line = `${pattern} merge=${mergeDriverName}`;
@@ -72,7 +88,7 @@ async function install(options: InstallOptions) {
     await writeFile(attributesPath, `${attributes}${attributes && !attributes.endsWith("\n") ? "\n" : ""}${line}\n`);
     console.log(`Added to .gitattributes: ${escapeText(line)}\nCommit it, so every clone uses the driver once it is configured.`);
   }
-  const driver = `${options.command} merge-driver %O %A %B %L %P`;
+  const driver = `${options.command} merge-driver %O %A %B %L`;
   for (const [key, value] of [[`merge.${mergeDriverName}.name`, "Auto Story Map: merge the story map story by story"], [`merge.${mergeDriverName}.driver`, driver]]) {
     const result = git(["config", key, value], root);
     if (result.status !== 0) {
@@ -86,7 +102,7 @@ async function install(options: InstallOptions) {
 
 /** Reads merge-driver's options and files. Returns null for an unknown option. */
 function readDriverArgs(rest: string[]) {
-  const read = { installing: false, map: "product/story-map.yaml", command: defaultCommand, positional: [] as string[] };
+  const read = { installing: false, map: "product/story-map.yaml", command: undefined as string | undefined, positional: [] as string[] };
   for (let index = 0; index < rest.length; index++) {
     const arg = rest[index];
     const name = arg.split("=")[0];
@@ -113,10 +129,12 @@ export const mergeDriver = defineCommand({
     if (installing) {
       if (positional.length) return null;
       if (/\s/.test(map)) throw new ArgumentError("--map cannot contain spaces, which .gitattributes cannot match");
-      return { install: true, map, command };
+      return { install: true, map, command: command ?? defaultCommand() };
     }
-    if (positional.length < 3 || positional.length > 5) return null;
-    const [base, ours, theirs, size, path] = positional;
+    if (positional.length < 3) return null;
+    // A path with spaces arrives as several arguments.
+    const [base, ours, theirs, size, ...pathParts] = positional;
+    const path = pathParts.length ? pathParts.join(" ") : undefined;
     const markerSize = size === undefined ? 7 : Number(size);
     if (!Number.isInteger(markerSize) || markerSize < 1 || markerSize > 100) throw new ArgumentError(`the marker size must be a whole number from 1 to 100, not ${size}`);
     return { install: false, base, ours, theirs, markerSize, path };
@@ -127,7 +145,19 @@ export const mergeDriver = defineCommand({
       await install(options);
       return;
     }
-    const conflicts = await mergeFiles(options.base, options.ours, options.theirs, options.markerSize);
+    let conflicts: number;
+    try {
+      conflicts = await mergeFiles(options.base, options.ours, options.theirs, options.markerSize);
+    } catch (error) {
+      // Git keeps whatever is in <ours> when a driver fails, so never leave it holding only our side.
+      const marker = options.markerSize;
+      const [ours, theirs] = await Promise.all([readFile(options.ours, "utf8"), readFile(options.theirs, "utf8")]);
+      const line = (text: string) => (text.endsWith("\n") || !text ? text : `${text}\n`);
+      await writeFile(options.ours, `${"<".repeat(marker)} ours\n${line(ours)}${"=".repeat(marker)}\n${line(theirs)}${">".repeat(marker)} theirs\n`);
+      console.error(`story-map: could not merge, so the whole file is marked as a conflict: ${escapeText(error instanceof Error ? error.message : String(error))}`);
+      process.exitCode = 1;
+      return;
+    }
     if (conflicts) {
       console.error(`story-map: ${count(conflicts, "conflict", "conflicts")} in ${escapeText(options.path ?? "the story map")}, where both sides changed the same field of a story differently`);
       process.exitCode = 1;

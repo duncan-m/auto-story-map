@@ -727,8 +727,9 @@ merge-driver
   --map <path>       Map to install the driver for. Defaults to
                      product/story-map.yaml.
   --command <command>
-                     How Git runs story-map. Defaults to
-                     npx --no-install story-map.
+                     How Git runs story-map. Defaults to node and the path
+                     of this installed story-map, as Git runs drivers from
+                     the repository's top level.
 
 resolve
   Merges a story map that a merge or rebase left with conflict markers,
