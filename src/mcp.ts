@@ -1,4 +1,4 @@
-import { readFile, realpath, writeFile } from "node:fs/promises";
+import { readFile, realpath } from "node:fs/promises";
 import { resolve } from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
@@ -13,6 +13,7 @@ import { parseStoryMapHistory } from "./history.js";
 import { findStories, getStories } from "./read.js";
 import { storyReadinessStates } from "./readiness.js";
 import { resolveRootedPath } from "./references.js";
+import { readStoryMapSource, writeStoryMapSource } from "./split-map.js";
 import { loadStoryMap, StoryMapValidationError } from "./schema.js";
 import { storyStatuses, type StoryStatusFilter } from "./status.js";
 import { parseStoryMapTests } from "./tests-index.js";
@@ -98,7 +99,7 @@ export function createStoryMapMcpServer(options: StoryMapMcpServerOptions = {}):
   async function readInside(path: string, label: string) {
     const full = await inside(path, label);
     try {
-      return { path: full, text: await readFile(full, "utf8") };
+      return { path: full, text: label === "map" ? await readStoryMapSource(full) : await readFile(full, "utf8") };
     } catch (error) {
       throw new ToolRefusal({ error: `${label} ${path}: ${(error as NodeJS.ErrnoException).code === "ENOENT" ? "no such file." : (error as Error).message}` });
     }
@@ -381,7 +382,7 @@ export function createStoryMapMcpServer(options: StoryMapMcpServerOptions = {}):
         return result("edit", { written: false, refused: { message: error.message, ...(error.operation === undefined ? {} : { operation: error.operation }) } }, true);
       }
       const written = args.write === true && edited.valid && edited.changed;
-      if (written) await writeFile(map.path, edited.source);
+      if (written) await writeStoryMapSource(map.path, edited.source);
       return result("edit", {
         written,
         valid: edited.valid,

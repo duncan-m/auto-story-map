@@ -1,11 +1,12 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { parseStoryMapHistory, type StoryMapHistory } from "../history.js";
 import { storyMapRuleLinker } from "../check.js";
 import type { ReferenceIssue } from "../references.js";
 import { describeIssueTarget, loadStoryMap, StoryMapValidationError, type LoadedStoryMap } from "../schema.js";
 import { parseStoryMapTests, type StoryMapTests } from "../tests-index.js";
 import { StoryMapHistoryError } from "../history-git.js";
+import { readStoryMapFiles, storyFilesPath, type AssembledStoryMap } from "../split-map.js";
 import { describeStoryMapVersion, droppedNote, historyAsOf, loadStoryMapVersion, StoryMapVersionError, versionName, type StoryMapVersion } from "../versions.js";
 import type { StoryMapDocument } from "../schema.js";
 
@@ -84,6 +85,21 @@ export function report(mapPath: string, issue: ReferenceIssue & { help?: string 
   }
 }
 
+/**
+ * Points an issue found in a split map's assembled text at the file and line it came from, such
+ * as `product/stories/receive.yaml:12`. Issues in a single-file map are unchanged.
+ */
+export function inSplitFile<Issue extends { line?: number; column?: number; file?: string }>(mapPath: string, files: AssembledStoryMap | undefined, issue: Issue): Issue {
+  if (!files || !issue.line || issue.file) return issue;
+  const origin = files.origin(issue.line);
+  return {
+    ...issue,
+    line: origin.line,
+    ...(issue.column ? { column: Math.max(1, issue.column - origin.indent) } : {}),
+    ...(origin.file ? { file: join(storyFilesPath(mapPath), origin.file) } : {}),
+  };
+}
+
 /** Prints a problem with a file that is not the map, such as an unreadable history file. */
 export function reportFile(path: string, error: unknown) {
   console.error(`${escapeText(path)}: ${escapeText(error instanceof Error ? error.message : String(error))}`);
@@ -91,13 +107,15 @@ export function reportFile(path: string, error: unknown) {
 
 /** Reads and validates the map, printing its errors and setting exit code 1 when it cannot be used. */
 export async function loadMapOrReport(path: string): Promise<LoadedStoryMap | null> {
+  let files: AssembledStoryMap | undefined;
   try {
-    return loadStoryMap(await readFile(path, "utf8"));
+    files = await readStoryMapFiles(path);
+    return loadStoryMap(files.source);
   } catch (error) {
     process.exitCode = 1;
     if (error instanceof StoryMapValidationError) {
       const link = await storyMapRuleLinker(process.cwd());
-      for (const issue of error.issues) report(path, { ...issue, help: link(issue.rule) });
+      for (const issue of error.issues) report(path, inSplitFile(path, files, { ...issue, help: link(issue.rule) }));
     } else {
       reportFile(path, error);
     }

@@ -107,6 +107,14 @@
             "simple",
             "advanced"
           ]
+        },
+        "storyFiles": {
+          "description": "Pilot, a proposal not yet agreed: keeps the stories out of this file, in a stories folder beside it. activity keeps one file per activity, stories/<activity>.yaml. story keeps one file per story, stories/<ID>.yaml. Leave it out to keep every story in this file. Convert a map with `story-map split`. See docs/plans/split-map-files.md.",
+          "type": "string",
+          "enum": [
+            "activity",
+            "story"
+          ]
         }
       },
       "additionalProperties": false,

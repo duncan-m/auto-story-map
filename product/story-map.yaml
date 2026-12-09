@@ -3613,6 +3613,24 @@ stories:
     sources:
       - docs/plans/delivery-metrics.md#7-baseline-releases-and-expose-scope-changes
       - docs/plans/delivery-metrics.md#8-display-cumulative-flow-and-bottlenecks
+  - id: ESM-229
+    title: Try keeping the map in several files
+    activity: plan
+    release: icebox
+    status: planned
+    jobs:
+      - update-the-map
+      - pick-up-work
+    summary: |-
+      Agents working in parallel clash on a map's one file: 48 of Kamili's last 60 merged pull requests changed it.
+      A pilot keeps each story, or each activity, in its own file, read as one map by every command, the board and history.
+      Done when: two pull requests that change different stories in one activity both merge, and history survives the split.
+      Not included: shipping it before the format change is agreed.
+    notes: "A proposal. The pilot recommends one file per story: one file per activity still clashes when two pull requests add stories to one activity."
+    sources:
+      - docs/plans/split-map-files.md
+      - docs/plans/split-map-files.md#the-experiment
+      - test/split-map.test.mjs
   # Proposed Claude Code plugin (planning only)
   - id: ESM-225
     title: Install the story map plugin in Claude Code

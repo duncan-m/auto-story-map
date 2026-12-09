@@ -1,7 +1,7 @@
-import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { checkStoryMap, storyMapRuleLinker, type StoryMapCheckResult } from "../check.js";
-import { count, defineCommand, listWords, optionValue, printJson, readFormat, report, type ReportFormat } from "./shared.js";
+import { count, defineCommand, inSplitFile, listWords, optionValue, printJson, readFormat, report, type ReportFormat } from "./shared.js";
+import { readStoryMapFiles } from "../split-map.js";
 
 const formats = ["text", "github", "json"] as const;
 
@@ -44,13 +44,15 @@ export default defineCommand({
     for (const path of options.paths) {
       let result: StoryMapCheckResult;
       try {
-        result = await checkStoryMap(await readFile(path, "utf8"), {
+        const files = await readStoryMapFiles(path);
+        result = await checkStoryMap(files.source, {
           root: options.root,
           checkSources: options.checkSourceFiles,
           plans: options.plans,
           tests: options.tests,
           strict: options.strict,
         });
+        result = { ...result, issues: result.issues.map(issue => inSplitFile(path, files, issue)) };
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         const help = (await storyMapRuleLinker(options.root))("unreadable-map");

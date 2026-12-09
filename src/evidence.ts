@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
-import { extname, isAbsolute, relative, resolve, sep } from "node:path";
+import { extname, isAbsolute, posix, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
+import { storyFilesFolder } from "./split-map.js";
 import { claimTime, listStoryClaims, type StoryClaim } from "./claims.js";
 import type { StoryMapHistory } from "./history.js";
 import { mergedBranch, pullRequestNumber } from "./history-git.js";
@@ -388,8 +389,9 @@ export async function gatherStoryEvidence(source: string | LoadedStoryMap, optio
     if (defaultBranch) {
       const mapFile = relative(root, resolve(root, options.map ?? "product/story-map.yaml")).split(sep).join("/");
       const folders = planningFolders(root, plans);
+      const storyFolder = `${posix.join(posix.dirname(mapFile), storyFilesFolder)}/`;
       const isPlanning = (file: string) =>
-        file === mapFile || markdownExtensions.has(extname(file).toLowerCase()) || folders.some(folder => file.startsWith(`${folder}/`));
+        file === mapFile || (file.startsWith(storyFolder) && file.endsWith(".yaml")) || markdownExtensions.has(extname(file).toLowerCase()) || folders.some(folder => file.startsWith(`${folder}/`));
       commits = await readCommits(root, defaultBranch, loaded, lookup, isPlanning);
     } else {
       notes.push("No default branch found: origin/HEAD, main and master are all missing, so merged commits were not read. Pass --default-branch.");

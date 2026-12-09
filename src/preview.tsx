@@ -10,6 +10,7 @@ import { parseStoryMapHistory, type StoryMapHistory } from "./history.js";
 import { createPreviewFiles, previewFilesPath, previewRepositoryRoot } from "./preview-files.js";
 import { StoryMapBoard } from "./react.js";
 import { loadStoryMap } from "./schema.js";
+import { readStoryMapSource } from "./split-map.js";
 import { parseStoryMapTests } from "./tests-index.js";
 import { getStoryMapForViewer, getStoryMapPage, storyMapResponseHeaders } from "./view.js";
 import { historyAsOf, versionDate, versionName, type StoryMapVersion } from "./versions.js";
@@ -245,7 +246,7 @@ export function createStoryMapPreviewServer(options: StoryMapPreviewOptions): Se
     // At an earlier version, ?version=current shows the map on disk; anything else shows the version.
     const at = options.at && url.searchParams.get("version") !== "current" ? options.at : undefined;
     const currentParam = options.at && !at ? "current" : undefined;
-    const source = at ? undefined : await readFile(options.map, "utf8");
+    const source = at ? undefined : await readStoryMapSource(options.map);
     const checked = source === undefined ? undefined : await checkStoryMap(source);
     if (checked && !checked.valid) {
       if (isApi || isExport) {

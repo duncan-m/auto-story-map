@@ -7,6 +7,7 @@ import { diffStoryMaps } from "../diff.js";
 import { checkPullRequest, type PrCheckCommit, type PrCheckResult } from "../pr-check.js";
 import { loadStoryMap, StoryMapValidationError, type LoadedStoryMap } from "../schema.js";
 import { readMapAt } from "./diff.js";
+import { GitStoryMapReader, readStoryMapSource } from "../split-map.js";
 import { ArgumentError, count, defineCommand, optionValue, printJson, readFormat, report, UsageError, type ReportFormat } from "./shared.js";
 
 const formats = ["text", "github", "json"] as const;
@@ -19,7 +20,7 @@ async function mapCommits(base: string, head: string, mapPath: string): Promise<
   const gitPath = `./${relative(process.cwd(), resolve(mapPath)).split(sep).join("/")}`;
   let stdout: string;
   try {
-    ({ stdout } = await promisify(execFile)("git", ["log", "-z", "--no-merges", "--format=%H%x1f%an%x1f%ae%x1f%B", `${base}..${head}`, "--", gitPath], { maxBuffer: 64 * 1024 * 1024 }));
+    ({ stdout } = await promisify(execFile)("git", ["log", "-z", "--no-merges", "--format=%H%x1f%an%x1f%ae%x1f%B", `${base}..${head}`, "--", ...GitStoryMapReader.logPaths(gitPath)], { maxBuffer: 64 * 1024 * 1024 }));
   } catch (error) {
     throw new UsageError(String((error as { stderr?: unknown }).stderr ?? "").trim() || `Could not read the commits in ${base}..${head}.`);
   }
@@ -82,7 +83,7 @@ export default defineCommand({
     let loaded: LoadedStoryMap;
     const link = await storyMapRuleLinker(process.cwd());
     try {
-      loaded = loadStoryMap(await readFile(options.map, "utf8"));
+      loaded = loadStoryMap(await readStoryMapSource(options.map));
     } catch (error) {
       process.exitCode = 1;
       if (error instanceof StoryMapValidationError) {

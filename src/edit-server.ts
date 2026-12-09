@@ -1,8 +1,8 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { localEditOperations, proposeStoryMapEdit, StoryMapEditError } from "./edit.js";
 import { parseStoryMap, type StoryMapDocument } from "./schema.js";
+import { readStoryMapSource, writeStoryMapSource } from "./split-map.js";
 
 /** The route the board's edit forms post to. */
 export const storyMapEditPath = "/api/story-map/edit";
@@ -205,7 +205,7 @@ export function createStoryMapEditServer(options: StoryMapEditServerOptions): St
     if (!operations.every(operation => (localEditOperations as readonly unknown[]).includes((operation as { op?: unknown })?.op))) {
       return json(400, { error: `Only ${localEditOperations.join(", ")} edits can be saved here.` });
     }
-    const source = await readFile(map, "utf8");
+    const source = await readStoryMapSource(map);
     if (body.revision !== storyMapRevision(source)) {
       return json(409, { error: "The map file changed on disk since this page loaded. Reload to see the latest version, then make the edit again. Nothing was saved." });
     }
@@ -220,13 +220,13 @@ export function createStoryMapEditServer(options: StoryMapEditServerOptions): St
       const errors = result.check.issues.filter(issue => issue.severity === "error");
       return json(422, { error: errors.map(issue => issue.message).join(" ") || "The edit would make the map invalid.", issues: errors });
     }
-    if (result.changed) await writeFile(map, result.source, "utf8");
+    if (result.changed) await writeStoryMapSource(map, result.source);
     return json(200, { changed: result.changed, revision: storyMapRevision(result.source), summary: result.summary ?? "", addedPersonaIds: result.addedPersonaIds });
   }
 
   return {
     async read(request) {
-      const source = await readFile(map, "utf8");
+      const source = await readStoryMapSource(map);
       const document = parseStoryMap(source);
       return { source, document, editing: request && await allowed(request) ? editing(source) : undefined };
     },
