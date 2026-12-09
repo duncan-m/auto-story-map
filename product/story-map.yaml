@@ -3764,8 +3764,8 @@ stories:
     activity: set-up
     release: v0-8-6
     status: merged
-    tokens: 4460401
-    estimatedCostUsd: 1.99
+    tokens: 5879576
+    estimatedCostUsd: 2.59
     jobs:
       - plan-and-build
     summary: |-
