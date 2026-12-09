@@ -286,3 +286,25 @@ test("ESM-151: plan escapes table characters in titles and trims the folder's tr
   assert.match(path, /^plans\/[^/]/);
   assert.match(markdown, /release of the map\. It has no agreed estimate yet\.\n/);
 });
+
+test("ESM-230: agents ask before planning small work, in the guide, the AGENTS.md template and the skill", async () => {
+  const section = guide.slice(guide.indexOf("\n### Planning is optional for small work\n"), guide.indexOf("\n### The parts of a plan\n"));
+  assert.ok(section.length > 100, "the guide has the section before The parts of a plan");
+  for (const kind of ["a bug fix", "adding, moving or removing controls on a screen that already exists", "a settings, dependency, build or ops change", "minor, quick or a tweak"]) {
+    assert.ok(section.includes(kind), `the guide names: ${kind}`);
+  }
+  assert.match(section, /before-and-after screenshot/);
+  assert.match(section, /consequential \[architecture decision\]/, "a consequential decision still needs a plan");
+  const agents = await readFile(new URL("templates/AGENTS.md", packageRoot), "utf8");
+  const { skillFile } = await import("../dist/init.js");
+  const skill = await skillFile();
+  const start = skill.indexOf("## Delivery plans in detail");
+  const detail = skill.slice(start, skill.indexOf("\n## ", start + 1));
+  for (const text of [agents, detail]) {
+    assert.match(text, /ask (whether they want a plan|them before you start), unless they have already said/);
+    assert.match(text, /consequential architecture decision still gets a plan/);
+    assert.match(text, /when the work has a story, the map still gets its status/);
+    assert.match(text, /docs\/story-map\.md#planning-is-optional-for-small-work/);
+    assert.match(text, /one-line \*\*Architecture\*\* note/);
+  }
+});
