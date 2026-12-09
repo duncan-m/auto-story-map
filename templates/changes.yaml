@@ -29,8 +29,10 @@ releases:
   "0.8.6":
     agents:
       - When a merge or rebase stops on a conflict in the map, agents run story-map resolve, which merges it story by story, and resolve by hand only what it leaves.
+      - Agents ask whether the person wants a delivery plan for small work, such as a bug fix or a wording tweak, and without one cover what changed and why in the pull request. Work that spans several stories, adds a screen or needs a decision still gets a plan.
     guide:
       - The guide explains how to set up the story map merge driver, so pull requests that add or change different stories stop clashing, and how to merge main into a branch that GitHub shows as conflicting.
+      - The guide defines the small work that needs no delivery plan unless the person wants one, and what the pull request covers instead.
   "0.8.5":
     agents:
       - Agents may confirm a drafted job, persona context or impact item, and add the map-approved label, once a person approves that change in chat, quoting their words in the pull request. Set settings.draftConfirmation to terminal to keep confirming drafts for a person at a terminal.

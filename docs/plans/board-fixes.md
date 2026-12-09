@@ -1,6 +1,6 @@
 # Plan: board fixes
 
-Status: planned. The work is in the **0.8.6: Board fixes** release of the map, which collects small fixes to how the board behaves in the browser. No story has an agreed estimate yet.
+Status: planned. The work is in the **0.8.7: Board fixes** release of the map, which collects small fixes to how the board behaves in the browser. No story has an agreed estimate yet.
 
 ## 1. Keep the page still when you switch tab or view
 
@@ -58,9 +58,9 @@ ESM-228. None: keeps the existing design because the change is a progressive enh
 ## Questions for review
 
 - **Forms.** The story map's Filters menu, the Analytics selects and the Dependencies tab's release and story choices submit a form, which also reloads at the top. Should ESM-228 cover them too? It would save the toolbar's position the same way.
-- **Release.** Placed in a new **0.8.6: Board fixes** release, after 0.8.5.
+- **Release.** Placed in a new **0.8.7: Board fixes** release, after 0.8.6. It was 0.8.6 until the merge driver took that number.
   The repository owner said on 7 December 2026 that it goes out in a new release once it is done, with the other recent fixes, rather than waiting for 0.9.0.
-  They called it a minor release, but 0.9.0 is the Claude Code plugin, so the map numbers it 0.8.6. Is that the right number?
+  They called it a minor release, but 0.9.0 is the Claude Code plugin, so the map numbers it 0.8.7, after the merge driver release. Is that the right number?
 
 ## Estimate
 

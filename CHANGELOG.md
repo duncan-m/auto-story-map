@@ -2,11 +2,16 @@
 
 All notable changes to `auto-story-map` are recorded here. The project follows [semantic versioning](https://semver.org). Before 1.0.0, a minor version can include breaking changes, and each one is listed with its upgrade steps.
 
-## Unreleased
+## 0.8.6
 
-- **Merge the map story by story:** `story-map merge-driver` is a Git merge driver for the story map. It matches stories, activities, releases, personas and jobs by ID and fields by key, so pull requests that add different stories, or change different stories or fields, merge cleanly, keeping each side's lines and comments. It conflicts only where both sides changed the same field differently, or added one ID with different content. `story-map merge-driver --install` adds `product/story-map.yaml merge=story-map` to `.gitattributes` and sets the driver in the clone's Git config. GitHub's merge button ignores merge drivers, so merge main into a branch locally. See [Merge map changes story by story](docs/story-map.md#merge-map-changes-story-by-story).
+0.8.6 merges the story map story by story, so pull requests from parallel agents that add or change different stories stop clashing, and lets the person skip a delivery plan for small work. Nothing breaks: the merge driver is off until a clone installs it.
+
+- **Merge the map story by story:** `story-map merge-driver` is a Git merge driver for the story map. It matches stories, activities, releases, personas and jobs by ID and fields by key, so pull requests that add different stories, or change different stories or fields, merge cleanly, keeping each side's lines and comments. It conflicts only where both sides changed the same field differently, or added one ID with different content. `story-map merge-driver --install` adds `product/story-map.yaml merge=story-map` to `.gitattributes` and sets the driver in the clone's Git config. GitHub's merge button ignores merge drivers, so merge main into a branch locally. See [Merge map changes story by story](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#merge-map-changes-story-by-story).
 - **Resolve a map full of conflict markers:** `story-map resolve <file>` merges a map that a merge or rebase stopped on, story by story, from the versions Git keeps for it.
-- The `AGENTS.md` section tells agents to run `story-map resolve` when a merge stops on the map, and `story-map upgrade` offers it. `init` mentions the driver.
+- The `AGENTS.md` section tells agents to run `story-map resolve` when a merge stops on the map, and `story-map upgrade` offers it. `init` mentions the driver (ESM-231).
+- **Plans are optional for small work:** the `AGENTS.md` section, the skill and the guide define small work, such as a bug fix, a wording or layout tweak, or a settings or dependency change, and tell agents to ask whether the person wants a plan for it. Without one, the pull request covers what changed and why, a before-and-after screenshot for a UI change and a one-line **Architecture** note. A change that makes a consequential architecture decision still gets a plan. See [Planning is optional for small work](https://github.com/duncan-m/auto-story-map/blob/main/docs/story-map.md#planning-is-optional-for-small-work) (ESM-230).
+
+Hosts upgrade with `npm install auto-story-map@0.8.6` and `npx --no-install story-map upgrade`, which offers the new rules and the guide's updated sections, then switch the driver on once per clone with `npx --no-install story-map merge-driver --install` and commit the `.gitattributes` line it adds.
 
 ## 0.8.5
 

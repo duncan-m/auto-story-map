@@ -168,7 +168,7 @@ The map lives in the product repo. The deployed product renders the file include
 
 In your host repo:
 
-1. Run `npm install auto-story-map@0.8.5`.
+1. Run `npm install auto-story-map@0.8.6`.
 2. Keep your existing `product/story-map.yaml`.
 3. Run `npx --no-install story-map upgrade` to review your set-up against this version's, keeping your own edits.
 4. Rebuild the app with the updated stylesheet.
@@ -177,6 +177,7 @@ What each version needs from you:
 
 | Version | What it adds | Upgrade steps |
 | --- | --- | --- |
+| 0.8.6 | A Git merge driver that merges the map story by story, `story-map resolve`, and optional plans for small work | None. Run `npx --no-install story-map merge-driver --install` once per clone to switch the driver on. `story-map upgrade` offers the new `AGENTS.md` rules. |
 | 0.8.5 | Agents confirm drafts and approve map changes a person agreed in chat, unless `settings.draftConfirmation` is `terminal` | `story-map upgrade` offers the new `AGENTS.md` rule. Host tests that compare `pr-check`'s needs-a-person message need its new wording. |
 | 0.8.4 | Dependency order and graph, earlier map versions, activity steps, a scheduled audit, delivery analytics and combined filters | Host CSS or end-to-end tests that target the board's old filter controls or release lane chip need updating, as does host code that switches over `StoryMapDraftTarget` or runs `story-map brief`. Follow the [0.8.4 upgrade steps][upgrade-084]. |
 | 0.7.11 | Delivery plans, the upgrade review, map rules in CI, briefs from the command line, review and architecture checks, an Analytics tab and a Released lane | Host code that switches over validate's severities or compares its text needs updating, and the board scrolls with the page. Follow the [0.7.11 upgrade steps][upgrade-0711]. |
