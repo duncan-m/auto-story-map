@@ -23,7 +23,7 @@ import {
   type StoryScopeEvent,
 } from "./history.js";
 import { storyIdPattern } from "./references.js";
-import { GitStoryMapReader } from "./split-map.js";
+import { GitStoryMapReader, StoryFilesError } from "./split-map.js";
 import { formatStoryMapIssue, loadHistoricalStoryMap, StoryMapValidationError, type StoryMapDocument } from "./schema.js";
 import { present } from "./present.js";
 
@@ -392,8 +392,8 @@ export async function buildStoryMapHistory(options: BuildHistoryOptions = {}): P
     let source: string;
     try {
       source = await reader.source(commit.sha, mapPath);
-    } catch {
-      skip(commit.sha, "The map does not exist at this commit.");
+    } catch (error) {
+      skip(commit.sha, error instanceof StoryFilesError ? `The map could not be read: ${error.message}` : "The map does not exist at this commit.");
       continue;
     }
     let current: StoryMapDocument;

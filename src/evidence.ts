@@ -391,7 +391,7 @@ export async function gatherStoryEvidence(source: string | LoadedStoryMap, optio
       const folders = planningFolders(root, plans);
       const storyFolder = `${posix.join(posix.dirname(mapFile), storyFilesFolder)}/`;
       const isPlanning = (file: string) =>
-        file === mapFile || file.startsWith(storyFolder) || markdownExtensions.has(extname(file).toLowerCase()) || folders.some(folder => file.startsWith(`${folder}/`));
+        file === mapFile || (file.startsWith(storyFolder) && file.endsWith(".yaml")) || markdownExtensions.has(extname(file).toLowerCase()) || folders.some(folder => file.startsWith(`${folder}/`));
       commits = await readCommits(root, defaultBranch, loaded, lookup, isPlanning);
     } else {
       notes.push("No default branch found: origin/HEAD, main and master are all missing, so merged commits were not read. Pass --default-branch.");

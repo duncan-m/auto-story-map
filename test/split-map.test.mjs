@@ -279,3 +279,30 @@ test("ESM-229: the board's story panel saves a status into the story's own file"
   assert.match(await readFile(join(root, "product/stories/B-104.yaml"), "utf8"), /^status: in-progress$/m);
   assert.equal(await readFile(join(root, "product/story-map.yaml"), "utf8"), before, "the root file is untouched");
 });
+
+test("ESM-229: a single-file map ignores an unrelated stories folder beside it", async t => {
+  const { root, commit } = await repository(t);
+  commit("Add the map", "2026-12-01T10:00:00Z");
+  await mkdir(join(root, "product/stories"), { recursive: true });
+  await writeFile(join(root, "product/stories/Button.stories.tsx"), "export default {};\n");
+  commit("Add a Storybook story", "2026-12-02T10:00:00Z");
+  const result = spawnSync(process.execPath, [cli, "versions", "--format", "json"], { cwd: root, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).versions.map(version => version.subject), ["Add the map"]);
+});
+
+test("ESM-229: history skips a split version whose root still lists stories, and says why", async t => {
+  const { root, commit } = await repository(t);
+  commit("Add the map", "2026-12-01T10:00:00Z");
+  const path = join(root, "product/story-map.yaml");
+  await writeFile(path, (await readFile(path, "utf8")).replace("settings:\n", "settings:\n  storyFiles: story\n"));
+  commit("Half-done split", "2026-12-02T10:00:00Z");
+  await writeFile(path, fixture);
+  commit("Undo it", "2026-12-03T10:00:00Z");
+  const history = await buildStoryMapHistory({ cwd: root, map: "product/story-map.yaml" });
+  assert.equal(history.skipped.length, 1);
+  assert.match(history.skipped[0].reason, /still lists stories/);
+  const at = spawnSync(process.execPath, [cli, "stories", "--at", "2026-12-02"], { cwd: root, encoding: "utf8" });
+  assert.match(at.stderr, /not valid|still lists stories|nearest/i);
+  assert.doesNotMatch(at.stderr, /is not a tag, branch or commit/);
+});

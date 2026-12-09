@@ -72,7 +72,7 @@ export function compareStoryIds(a: string, b: string) {
 }
 
 const withNewline = (text: string) => text === "" || text.endsWith("\n") ? text : `${text}\n`;
-const fileStem = (name: string) => name.replace(/\.ya?ml$/, "");
+const fileStem = (name: string) => name.replace(/\.yaml$/, "");
 
 function activityOrder(rootSource: string): string[] {
   try {
@@ -97,7 +97,7 @@ export function assembleStoryMap(rootSource: string, files: readonly StoryFile[]
   if (hasStoriesKey(rootSource)) {
     throw new StoryFilesError(`The root file sets settings.storyFiles: ${layout} but still lists stories. Move them into ${storyFilesFolder}/, or remove the setting.`);
   }
-  const yamlFiles = files.filter(file => /\.ya?ml$/.test(file.name));
+  const yamlFiles = files.filter(file => /\.yaml$/.test(file.name));
   let ordered: StoryFile[];
   if (layout === "activity") {
     const order = activityOrder(rootSource);
@@ -162,7 +162,9 @@ export function splitStoryMap(source: string, layout: StoryFileLayout): SplitSto
   const seq = pair.value;
   const regionStart = lineStart(source, key.range?.[0] ?? 0);
   const nextKey = pairs[at + 1]?.key as { range?: [number, number, number] } | undefined;
-  const regionEnd = nextKey?.range ? lineStart(source, nextKey.range[0]) : source.length;
+  const seqEnd = (seq as { range?: [number, number, number] } | null)?.range?.[1];
+  const afterList = seqEnd === undefined ? source.length : (source.indexOf("\n", seqEnd - 1) + 1 || source.length);
+  const regionEnd = nextKey?.range ? Math.min(lineStart(source, nextKey.range[0]), afterList) : source.length;
   const root = source.slice(0, regionStart) + source.slice(regionEnd);
   const files = new Map<string, string>();
   if (isScalar(seq) && seq.value === null) return { root, files };
@@ -236,7 +238,7 @@ export function storyFilesPath(mapPath: string) {
 async function listStoryFiles(folder: string): Promise<StoryFile[]> {
   let names: string[];
   try {
-    names = (await readdir(folder, { withFileTypes: true })).filter(entry => entry.isFile() && /\.ya?ml$/.test(entry.name)).map(entry => entry.name);
+    names = (await readdir(folder, { withFileTypes: true })).filter(entry => entry.isFile() && /\.yaml$/.test(entry.name)).map(entry => entry.name);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw error;
@@ -272,11 +274,7 @@ export async function writeStoryMapSource(path: string, source: string): Promise
   const folder = storyFilesPath(path);
   const existing = new Map((await listStoryFiles(folder)).map(file => [file.name, file.text]));
   const changed: string[] = [];
-  const current = await readFile(path, "utf8").catch(() => undefined);
-  if (current !== split.root) {
-    await writeFile(path, split.root, "utf8");
-    changed.push(path);
-  }
+  // Story files first and the root last, so a write that fails part-way leaves the root as it was.
   await mkdir(folder, { recursive: true });
   for (const [name, text] of split.files) {
     if (existing.get(name) === text) continue;
@@ -287,6 +285,11 @@ export async function writeStoryMapSource(path: string, source: string): Promise
     if (split.files.has(name)) continue;
     await unlink(join(folder, name));
     changed.push(join(folder, name));
+  }
+  const current = await readFile(path, "utf8").catch(() => undefined);
+  if (current !== split.root) {
+    await writeFile(path, split.root, "utf8");
+    changed.push(path);
   }
   return changed;
 }
@@ -316,7 +319,8 @@ export class GitStoryMapReader {
 
   /** The paths a log must follow for the map at `mapPath`, a `./`-relative Git path: the root file and its stories folder. */
   static logPaths(mapPath: string) {
-    return [mapPath, `${posix.join(posix.dirname(mapPath), storyFilesFolder)}/`];
+    // Only story files: a single-file map may sit beside an unrelated stories folder, such as Storybook's.
+    return [mapPath, `${posix.join(posix.dirname(mapPath), storyFilesFolder)}/*.yaml`];
   }
 
   async source(commit: string, mapPath: string): Promise<string> {
@@ -329,7 +333,7 @@ export class GitStoryMapReader {
       const [meta, path] = line.split("\t");
       const [, type, oid] = meta.split(" ");
       const name = posix.basename(path);
-      return type === "blob" && /\.ya?ml$/.test(name) ? [{ name, oid }] : [];
+      return type === "blob" && /\.yaml$/.test(name) ? [{ name, oid }] : [];
     });
     const missing = entries.filter(entry => !this.blobs.has(entry.oid));
     if (missing.length) {

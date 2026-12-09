@@ -61,7 +61,7 @@ Every reader assembles the files into the single-file text (`src/split-map.ts`),
 
 - **Reading**: `readStoryMapSource` replaces `readFile` in the commands, the edit server, the preview and MCP.
 - **Writing**: `writeStoryMapSource` replaces `writeFile` for the map. It writes the root and each changed story file, and removes a story file no story uses any more.
-- **Git**: `GitStoryMapReader` reads the root at a commit and, when it is split, lists the stories folder with `git ls-tree` and reads the files with one `git cat-file --batch`, caching each file version, so history reads each version of a story file once. History, versions, `pr-check` and the branch-author lookup follow the root file and the stories folder.
+- **Git**: `GitStoryMapReader` reads the root at a commit and, when it is split, lists the stories folder with `git ls-tree` and reads the files with one `git cat-file --batch`, caching each file version, so history reads each version of a story file once. History, versions, `pr-check` and the branch-author lookup follow the root file and the `.yaml` files in the stories folder, so a single-file map beside an unrelated `stories/` folder, such as Storybook's, is unaffected. A split version whose files cannot be joined is skipped as unreadable, with the reason.
 - **Problems** in a story file are reported at that file and its own line, such as `product/stories/B-103.yaml:5:9`.
 - **Converting**: `story-map split --layout activity|story|single [--write]` moves stories between one file and several. A dry run says what it would write.
 

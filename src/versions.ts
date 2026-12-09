@@ -2,7 +2,7 @@ import { relative, resolve, sep } from "node:path";
 import { diffStoryMaps, type StoryMapDiff } from "./diff.js";
 import { commitFormat, git, mergedBy, parseCommits, StoryMapHistoryError, tagsByCommit, type Commit } from "./history-git.js";
 import { formatStoryMapIssue, loadHistoricalStoryMap, StoryMapValidationError, type HistoricalStoryMap, type StoryMapDocument } from "./schema.js";
-import { GitStoryMapReader } from "./split-map.js";
+import { GitStoryMapReader, StoryFilesError } from "./split-map.js";
 import { storyStatusLabels } from "./status.js";
 
 // A version of the map is a commit on the branch's first-parent history that changed the map
@@ -119,6 +119,8 @@ export async function readStoryMapAt(ref: string, map: string, options: Pick<Sto
   try {
     source = await new GitStoryMapReader(cwd).source(ref, gitMapPath(cwd, map));
   } catch (error) {
+    // A split map whose files cannot be joined is there but not valid.
+    if (error instanceof StoryFilesError) throw new Error(error.message);
     const message = error instanceof Error ? error.message : String(error);
     if (/does not exist in|exists on disk, but not in/.test(message)) return null;
     const advice = /invalid object name|unknown revision|bad revision/i.test(message) && await isShallow(cwd) ? ` ${shallowAdvice}` : "";
