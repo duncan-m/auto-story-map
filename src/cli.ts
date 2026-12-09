@@ -17,6 +17,7 @@ import { releases, stories, story } from "./commands/read.js";
 import { ArgumentError, type Command } from "./commands/shared.js";
 import tests from "./commands/tests.js";
 import tokens from "./commands/tokens.js";
+import split from "./commands/split.js";
 import survey from "./commands/survey.js";
 import upgrade from "./commands/upgrade.js";
 import validate from "./commands/validate.js";
@@ -54,6 +55,7 @@ const usage = `Usage:
   story-map confirm [--format text|json] [--map <path>] [--write [--approved <text>]] <job ID> | <persona ID> | <release ID> --impact <n>|all | --all-in <persona ID>
   story-map preview [--port <n>] [--at <ref or date>] [--history <file>] [--tests-index <file>] [--source-base-url <url>] [--read-only] [<map.yaml>]
   story-map mcp [--root <path>] [--map <path>] [--read-only]
+  story-map split --layout activity|story|single [--write] [<map.yaml>]
   story-map help [<command>]
 
 init
@@ -702,11 +704,24 @@ mcp
                      product/story-map.yaml.
   --read-only        Leaves out propose_edit and claim_story.
 
+split
+  A pilot, not yet agreed: keeps the stories in several files so pull requests
+  that edit different stories do not clash on one file. activity writes one
+  file per activity, stories/<activity>.yaml beside the map; story writes one
+  file per story, stories/<ID>.yaml. The map keeps settings, personas,
+  activities and releases, and sets settings.storyFiles. single moves every
+  story back into the map. Every command reads and edits a split map as it does
+  one file, and history follows each story across the split. A dry run says
+  what it would write. See docs/plans/split-map-files.md.
+
+  --layout <layout>  activity, story or single.
+  --write            Writes the files.
+
 help
   Prints this text, or just the section for <command>.`;
 
 // biome-ignore lint/suspicious/noExplicitAny: each command has its own options type, and Command is invariant in it, so no narrower type holds them all.
-const commands: Record<string, Command<any>> = { init, upgrade, validate, diff, versions, "pr-check": prCheck, history, tests, export: exportMap, story, stories, releases, actions, evidence, brief, survey, claim, claims, unclaim, tokens, preview, mcp, edit, add, "release-impact": releaseImpact, "release-baseline": releaseBaseline, settings, plan, confirm };
+const commands: Record<string, Command<any>> = { init, upgrade, validate, diff, versions, "pr-check": prCheck, history, tests, export: exportMap, story, stories, releases, actions, evidence, brief, survey, claim, claims, unclaim, tokens, preview, mcp, edit, add, "release-impact": releaseImpact, "release-baseline": releaseBaseline, settings, plan, confirm, split };
 
 /** The usage line and section for one command, or null for an unknown one. */
 function commandUsage(name: string): string | null {

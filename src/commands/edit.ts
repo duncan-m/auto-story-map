@@ -1,6 +1,7 @@
-import { readFile, realpath, writeFile } from "node:fs/promises";
+import { readFile, realpath } from "node:fs/promises";
 import { proposeStoryMapEdit, StoryMapEditError, type StoryMapEditOperation, type StoryMapEditResult } from "../edit.js";
 import { resolveRootedPath } from "../references.js";
+import { readStoryMapSource, writeStoryMapSource } from "../split-map.js";
 import { ArgumentError, defineCommand, escapeText, optionValue, printJson, readFormat, report } from "./shared.js";
 
 const formats = ["text", "json"] as const;
@@ -49,6 +50,12 @@ export async function readInside(root: string, path: string) {
   return { path: resolved.path, text: await readFile(resolved.path, "utf8") };
 }
 
+/** Reads the map the edit was given, refusing one outside the repository, and assembling a split map. */
+export async function readMapInside(root: string, path: string) {
+  const { path: resolved } = await readInside(root, path);
+  return { path: resolved, text: await readStoryMapSource(resolved) };
+}
+
 async function runEdit(options: CommonOptions, operations: () => Promise<StoryMapEditOperation[]>) {
   const root = process.cwd();
   const refuse = (error: unknown) => {
@@ -60,7 +67,7 @@ async function runEdit(options: CommonOptions, operations: () => Promise<StoryMa
   let result;
   let mapPath: string;
   try {
-    const map = await readInside(root, options.map);
+    const map = await readMapInside(root, options.map);
     mapPath = map.path;
     result = await proposeStoryMapEdit(map.text, await operations(), {
       allowCustomer: options.customer,
@@ -72,7 +79,7 @@ async function runEdit(options: CommonOptions, operations: () => Promise<StoryMa
     return;
   }
   const written = options.write && result.valid && result.changed;
-  if (written) await writeFile(mapPath, result.source);
+  if (written) await writeStoryMapSource(mapPath, result.source);
   if (!result.valid) process.exitCode = 1;
 
   if (options.format === "json") {

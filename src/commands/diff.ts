@@ -1,8 +1,8 @@
-import { readFile } from "node:fs/promises";
 import { code, diffStoryMaps, formatStoryMapDiff } from "../diff.js";
 import { StoryMapHistoryError } from "../history-git.js";
 import { parseStoryMap, StoryMapValidationError, type HistoricalStoryMap, type StoryMapDocument } from "../schema.js";
 import { readStoryMapAt, StoryMapVersionError } from "../versions.js";
+import { readStoryMapSource } from "../split-map.js";
 import { defineCommand, optionValue, readFormat, report, UsageError } from "./shared.js";
 
 /** Reads the base version leniently, since it may use an earlier format. The current map is always checked strictly. */
@@ -54,7 +54,7 @@ export default defineCommand({
     let afterLoaded: HistoricalStoryMap | null = null;
     if (options.head === undefined) {
       try {
-        after = parseStoryMap(await readFile(options.map, "utf8"));
+        after = parseStoryMap(await readStoryMapSource(options.map));
       } catch (error) {
         if (error instanceof StoryMapValidationError) {
           for (const issue of error.issues) report(options.map, issue);

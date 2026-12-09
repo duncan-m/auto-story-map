@@ -202,6 +202,8 @@ function formatSchemas(strict: boolean) {
       .describe("Who may confirm a drafted job, persona context or impact item. chat, the default, lets an agent confirm one with `story-map confirm --write --approved <quote>` once a person has approved it in chat. terminal keeps confirming for a person at a terminal, who types the ID back. Only `story-map confirm` reads it, not `pr-check`. See Confirm a draft in docs/story-map.md."),
     upgrade: z.enum(["simple", "advanced"]).optional()
       .describe("How `story-map upgrade` reviews the set-up. simple shows what changes for the team and applies the recommended changes, keeping the host's own edits. advanced also shows each part's diff, to accept or keep one at a time. Leave it out until a person has chosen, and the review asks. --mode overrides it for one run. Set it with `story-map settings --upgrade`. See Choose simple or advanced mode in docs/story-map.md."),
+    storyFiles: z.enum(["activity", "story"]).optional()
+      .describe("Pilot, a proposal not yet agreed: keeps the stories out of this file, in a stories folder beside it. activity keeps one file per activity, stories/<activity>.yaml. story keeps one file per story, stories/<ID>.yaml. Leave it out to keep every story in this file. Convert a map with `story-map split`. See docs/plans/split-map-files.md."),
   }).describe("Optional settings for everyone who views the map. Hosts can override them.");
 
   const map = object({

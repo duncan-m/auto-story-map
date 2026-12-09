@@ -2,6 +2,10 @@
 
 All notable changes to `auto-story-map` are recorded here. The project follows [semantic versioning](https://semver.org). Before 1.0.0, a minor version can include breaking changes, and each one is listed with its upgrade steps.
 
+## Unreleased
+
+- **Pilot: keep the map in several files (ESM-229):** a map can set `settings.storyFiles: activity` or `story` to keep its stories in a `stories/` folder beside it, one file per activity or one per story, so pull requests that change different stories stop clashing on one file. Every command, the board's editing, the preview, MCP, `history`, `versions`, `diff` and `pr-check` read the files as one map, and history follows each story across the split. `story-map split --layout activity|story|single [--write]` converts a map. This is a proposal, not yet agreed, and may change or be removed before a release. Maps without the setting are unchanged. See [the pilot's findings](docs/plans/split-map-files.md).
+
 ## 0.8.5
 
 0.8.5 lets agents confirm drafts, and add the `map-approved` label, once a person approves the change in chat, so nobody has to leave the conversation for a terminal or GitHub. Existing maps stay valid: a map that leaves the new setting out allows confirming in chat, and one that sets it to `terminal` keeps the old behaviour.

@@ -1,9 +1,9 @@
-import { writeFile } from "node:fs/promises";
 import { createInterface } from "node:readline/promises";
 import { proposeDraftConfirmation, StoryMapEditError, type StoryMapDraft, type StoryMapDraftTarget } from "../edit.js";
 import { jobStatement } from "../personas.js";
 import { parseStoryMap, type StoryMapDocument } from "../schema.js";
-import { printEditResult, readInside } from "./edit.js";
+import { printEditResult, readMapInside } from "./edit.js";
+import { writeStoryMapSource } from "../split-map.js";
 import { ArgumentError, defineCommand, escapeLines, escapeText, optionValue, printJson, readFormat } from "./shared.js";
 
 const formats = ["text", "json"] as const;
@@ -192,7 +192,7 @@ export default defineCommand({
     let result;
     let release: ReturnType<typeof releaseContext>;
     try {
-      const map = await readInside(root, options.map);
+      const map = await readMapInside(root, options.map);
       mapPath = map.path;
       result = await proposeDraftConfirmation(map.text, options.target, { check: { root } });
       release = releaseContext(map.text, options.target);
@@ -207,7 +207,7 @@ export default defineCommand({
 
     // An agent with an approval from chat writes here, with nothing typed back.
     const writeApproved = options.write && options.approved !== undefined && result.valid && result.changed;
-    if (writeApproved) await writeFile(mapPath, result.source);
+    if (writeApproved) await writeStoryMapSource(mapPath, result.source);
     if (options.format === "json") {
       printJson("confirm", {
         written: writeApproved,
@@ -239,7 +239,7 @@ export default defineCommand({
       console.error("That is not the ID, so nothing was written.");
       return;
     }
-    await writeFile(mapPath, result.source);
+    await writeStoryMapSource(mapPath, result.source);
     console.error(`Wrote ${escapeText(options.map)}.`);
   },
 });

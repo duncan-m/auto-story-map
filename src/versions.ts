@@ -2,6 +2,7 @@ import { relative, resolve, sep } from "node:path";
 import { diffStoryMaps, type StoryMapDiff } from "./diff.js";
 import { commitFormat, git, mergedBy, parseCommits, StoryMapHistoryError, tagsByCommit, type Commit } from "./history-git.js";
 import { formatStoryMapIssue, loadHistoricalStoryMap, StoryMapValidationError, type HistoricalStoryMap, type StoryMapDocument } from "./schema.js";
+import { GitStoryMapReader } from "./split-map.js";
 import { storyStatusLabels } from "./status.js";
 
 // A version of the map is a commit on the branch's first-parent history that changed the map
@@ -70,7 +71,7 @@ const shallowAdvice = "This is a shallow clone, so the map's earlier versions ma
 
 /** The first-parent commits of `ref` that changed the map, newest first. */
 async function mapCommits(cwd: string, mapPath: string, ref = "HEAD"): Promise<Commit[]> {
-  return parseCommits(await git(cwd, ["log", "-z", "--first-parent", `--format=${commitFormat}`, ref, "--", mapPath]));
+  return parseCommits(await git(cwd, ["log", "-z", "--first-parent", `--format=${commitFormat}`, ref, "--", ...GitStoryMapReader.logPaths(mapPath)]));
 }
 
 /**
@@ -116,7 +117,7 @@ export async function readStoryMapAt(ref: string, map: string, options: Pick<Sto
   const cwd = resolve(options.cwd ?? ".");
   let source: string;
   try {
-    source = await git(cwd, ["show", `${ref}:${gitMapPath(cwd, map)}`], 16 * 1024 * 1024);
+    source = await new GitStoryMapReader(cwd).source(ref, gitMapPath(cwd, map));
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (/does not exist in|exists on disk, but not in/.test(message)) return null;
@@ -274,7 +275,7 @@ function versionCredit(cwd: string, mapPath: string, botNames: readonly string[]
   return async (commit: Commit) => {
     let author = commit.authorName;
     if (commit.parents.length > 1) {
-      author = (await git(cwd, ["log", "-1", "--format=%an", `${commit.parents[0]}..${commit.sha}`, "--no-merges", "--", mapPath])).trim() || author;
+      author = (await git(cwd, ["log", "-1", "--format=%an", `${commit.parents[0]}..${commit.sha}`, "--no-merges", "--", ...GitStoryMapReader.logPaths(mapPath)])).trim() || author;
     }
     const merger = mergedBy(commit);
     return isBot(author) && merger && !isBot(merger) ? merger : author;
