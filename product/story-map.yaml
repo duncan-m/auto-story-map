@@ -669,10 +669,24 @@ releases:
         solves: Agents blocked on drafts and estimates a person had already agreed in chat
         draft: true
   - id: v0-8-6
-    title: "0.8.6: Board fixes"
+    title: "0.8.6: Merge the map story by story"
+    summary: A Git merge driver merges the story map story by story, so parallel pull requests that add or change different stories stop clashing, and agents ask before writing a plan for small work.
+    notes: |
+      The story-map merge-driver and story-map resolve commands, and the AGENTS.md rule to run resolve when a merge stops on the map (ESM-231).
+      Teams switch the driver on once per clone with story-map merge-driver --install. GitHub's merge button ignores merge drivers, so merge main into a branch locally.
+      Plans are optional for small work, defined in the AGENTS.md section, the skill and the guide (ESM-230).
+      Builds on ESM-150, the planning rules in AGENTS.md. The driver was chosen over splitting the map into several files, drafted in pull request 270.
+      The board fixes planned for this release moved to 0.8.7, so the merge driver ships without waiting for them.
+    impact:
+      - metric: Story map conflicts when parallel pull requests change different stories
+        expected: None, once the driver is installed and main is merged locally
+        solves: Agents and people resolving map conflicts by hand on every other pull request
+        draft: true
+  - id: v0-8-7
+    title: "0.8.7: Board fixes"
     summary: Small fixes to how the board behaves in the browser, found while using 0.8.4.
     notes: |
-      Not agreed. A small release after 0.8.5 that ships the board fixes the repository owner raises, with the other recent fixes, so they do not wait for 0.9.0.
+      Not agreed. A small release after 0.8.6 that ships the board fixes the repository owner raises, with the other recent fixes, so they do not wait for 0.9.0.
       Plan: docs/plans/board-fixes.md
     impact:
       - metric: Board changes that move the page
@@ -3746,7 +3760,7 @@ stories:
   - id: ESM-228
     title: Keep the page still when you switch tab or view
     activity: explore
-    release: v0-8-6
+    release: v0-8-7
     status: planned
     jobs:
       - get-oriented
@@ -3763,7 +3777,7 @@ stories:
     title: Let the person skip a plan for small work
     activity: set-up
     release: v0-8-6
-    status: merged
+    status: shipped
     tokens: 7131970
     estimatedCostUsd: 3.03
     jobs:
@@ -3778,7 +3792,7 @@ stories:
     title: Merge parallel map changes story by story
     activity: plan
     release: v0-8-6
-    status: merged
+    status: shipped
     tokens: 14139772
     estimatedCostUsd: 5.87
     jobs:
